@@ -1,6 +1,6 @@
 # Plan: turn the 30-day course into a Next.js interview prep app
 
-Written 2026-12-26. Status: proposed, nothing built yet.
+Written 2026-12-26. Phase 1 is under way.
 
 ## Goal
 
@@ -8,7 +8,9 @@ A statically generated Next.js app with several interview tracks. **Software Eng
 
 **Not in the first release:** accounts, a database, running code in the browser, or new lesson content. Progress stays in the browser, as it does today.
 
-## What exists today
+## Starting point
+
+These files were at the repository root when the plan was written. They are now in `legacy/`.
 
 | File | What it holds | What happens to it |
 |---|---|---|
@@ -19,7 +21,6 @@ A statically generated Next.js app with several interview tracks. **Software Eng
 - Days 1–7 are written. Days 8–30 have only a title, summary and problem list.
 - The written lessons contain 44 problems, each with one "Done" checkbox and one notes box.
 - The lesson markup is consistent: the same classes for problems, hints, solutions, quizzes and code. That makes automatic conversion practical.
-- The folder is not a git repository yet. `../course-30-days` is an identical copy of the original and serves as a backup.
 
 ## Main decisions
 
@@ -38,7 +39,7 @@ Checked against npm and the Vercel docs on 2026-12-26.
 
 | Package | Use | Note |
 |---|---|---|
-| Node | 26.x | Vercel's default, and the major version installed locally |
+| Node | 26.x | Vercel's default |
 | Next.js / React | 16.5 / 19.3 | |
 | TypeScript | **6.0.x, not 7** | The lint tooling behind `eslint-config-next` requires a version below 6.1 |
 | ESLint | 10.x | Version 9 is no longer supported. Installing prints peer warnings, but linting works |
@@ -234,10 +235,8 @@ Details are in the [Phase 1 guide](implementation-phase-1.md).
 | Changing a problem ID later loses saved progress | Treat IDs such as `d1-p1` as permanent |
 | The new tracks look empty at launch | Each has a useful information page, and unfinished options are clearly labelled |
 
-## Decisions for you
+## Defaults
 
-The plan proceeds with the defaults unless you change them.
-
-1. **Public or private repository?** Default: private. GitHub's free plan only enforces branch protection on public repositories, so with a free private one, step 4 relies on habit. If you go public, check which email address your commits will show.
-2. **Which advanced track gets a full course first?** Default: AI Engineer.
-3. **Should unfinished tracks be visible at launch?** Default: yes, with their information page.
+1. **Repository:** public. GitHub's free plan only enforces branch protection on public repositories.
+2. **First advanced track to get a full course:** AI Engineer.
+3. **Unfinished tracks:** visible at launch, with their information page.

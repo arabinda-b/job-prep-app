@@ -1,14 +1,12 @@
 # Phase 1: basic app, GitHub Actions and Vercel
 
-A step-by-step guide to follow yourself. The wider plan is in [nextjs-migration-plan.md](nextjs-migration-plan.md).
+A step-by-step setup guide. The wider plan is in [nextjs-migration-plan.md](nextjs-migration-plan.md).
 
-**At the end you will have** a small Next.js app with a home page and three track pages, live on Vercel. GitHub Actions checks every change. Vercel gives every pull request a preview URL and deploys every merge to `main` to production. All Vercel setup is done in the browser.
+**Result:** a small Next.js app with a home page and three track pages, live on Vercel. GitHub Actions checks every change. Vercel gives every pull request a preview URL and deploys every merge to `main` to production. All Vercel setup is done in the browser.
 
 **Not in this phase:** the 30-day course itself. It is moved to `legacy/` and still opens from there; its card says "Coming soon" until Phase 2.
 
-**What was tested:** steps 3 to 5 were applied to a copy of this project on 2026-12-26, and the commands that the workflow's `checks` job runs all passed. Steps 6 to 8 need your GitHub and Vercel accounts, so they have not been run; the Vercel steps follow its current documentation.
-
-**Progress:** steps 1 and 2 are done. Continue from step 3.
+**What was tested:** steps 3 to 5 were applied to a copy of this project on 2026-12-26, and the commands that the workflow's `checks` job runs all passed. Steps 6 to 8 need GitHub and Vercel accounts and were not part of that test; the Vercel steps follow its documentation at the time.
 
 ## Layout
 
@@ -28,14 +26,12 @@ Run `npm` commands from `frontend/`. Each step starts with the folder to be in.
 
 ## Before you start
 
-- Node 26 (`node -v`). You have it already.
+- Node 26 (`node -v`).
 - A GitHub account and a Vercel account.
 
-## Step 1: save the original in git (done)
+## Step 1: save the original in git
 
-```bash
-cd /Users/abehera/JobPrep/Interview/job-prep-app
-```
+From the project folder:
 
 1. Create the repository and set who the commits are from. This email is visible to anyone who can see the repository, so choose it deliberately. GitHub offers a private `noreply` address under **Settings > Emails**.
 
@@ -57,9 +53,9 @@ cd /Users/abehera/JobPrep/Interview/job-prep-app
 
 **Check:** open `legacy/index.html` in a browser. The course should work as before.
 
-## Step 2: create the Next.js app (done)
+## Step 2: create the Next.js app
 
-Kept for reference. From the project root:
+From the project root:
 
 ```bash
 npx create-next-app@16.5.3 frontend --ts --eslint --app --empty \
@@ -81,7 +77,8 @@ npm install
 ## Step 3: add the basic pages
 
 ```bash
-cd /Users/abehera/JobPrep/Interview/job-prep-app/frontend
+# from the repository root
+cd frontend
 mkdir -p lib "app/tracks/[track]"
 ```
 
@@ -355,13 +352,14 @@ Stop the server with `Ctrl+C`. While editing, use `npm run dev` instead.
 ## Step 5: add the GitHub Actions checks
 
 ```bash
-cd /Users/abehera/JobPrep/Interview/job-prep-app
+# back to the repository root
+cd ..
 mkdir -p .github/workflows
 ```
 
-### `.gitignore` (done, at the repository root)
+### `.gitignore` (new, at the repository root)
 
-This file already exists. It covers everything outside the app; `frontend/.gitignore` covers the app itself.
+Use the [`.gitignore`](../.gitignore) in this repository. It covers everything outside the app; `frontend/.gitignore` covers the app itself.
 
 ### `.github/workflows/ci.yml` (new, at the repository root)
 
@@ -421,10 +419,9 @@ Vercel imports the project from GitHub, so this comes first.
 
 1. On GitHub, create a new **empty** repository named `job-prep-app`, with no README, licence or `.gitignore`.
 
-2. Push. Replace `YOUR-USERNAME` first.
+2. Push from the repository root. Replace `YOUR-USERNAME` first.
 
    ```bash
-   cd /Users/abehera/JobPrep/Interview/job-prep-app
    git remote add origin https://github.com/YOUR-USERNAME/job-prep-app.git
    git push -u origin main
    ```
