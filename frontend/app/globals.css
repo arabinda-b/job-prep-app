@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f2f4f7, #141925);
+  --sheet: light-dark(#ffffff, #1b2130);
+  --ink: light-dark(#1b2230, #e6e9ef);
+  --muted: light-dark(#5a6475, #9aa3b2);
+  --rule: light-dark(#d6dce6, #2e3647);
+  --pen: light-dark(#2946b8, #9db2ff);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.6 system-ui, sans-serif;
+}
+
+a {
+  color: var(--pen);
+}
+
+.site-header {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 600;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: 16px 20px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+.card h2,
+.card h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.tag {
+  color: var(--muted);
+  font-size: 0.85rem;
+}

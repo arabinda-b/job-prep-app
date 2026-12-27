@@ -2,25 +2,40 @@
 
 A step-by-step guide to follow yourself. The wider plan is in [nextjs-migration-plan.md](nextjs-migration-plan.md).
 
-**At the end you will have** a small Next.js app with a home page and three track pages, live on Vercel. Every pull request gets a preview URL and every merge to `main` goes to production.
+**At the end you will have** a small Next.js app with a home page and three track pages, live on Vercel. GitHub Actions checks every change. Vercel gives every pull request a preview URL and deploys every merge to `main` to production. All Vercel setup is done in the browser.
 
 **Not in this phase:** the 30-day course itself. It is moved to `legacy/` and still opens from there; its card says "Coming soon" until Phase 2.
 
-**What was tested:** steps 2 to 4 were run on a copy of this project on 2026-12-26. The app installed, linted, type-checked and built, and its pages loaded. Steps 5 to 8 need your GitHub and Vercel accounts, so they have not been run.
+**What was tested:** steps 3 to 5 were applied to a copy of this project on 2026-12-26, and the commands that the workflow's `checks` job runs all passed. Steps 6 to 8 need your GitHub and Vercel accounts, so they have not been run; the Vercel steps follow its current documentation.
+
+**Progress:** steps 1 and 2 are done. Continue from step 3.
+
+## Layout
+
+The Next.js app lives in `frontend/`. The repository root holds everything else.
+
+```text
+job-prep-app/
+  .github/workflows/ci.yml      must be at the root, or GitHub ignores it
+  docs/
+  legacy/                       the original course
+  frontend/                     the Next.js app
+    app/  lib/
+    package.json
+```
+
+Run `npm` commands from `frontend/`. Each step starts with the folder to be in.
 
 ## Before you start
 
 - Node 26 (`node -v`). You have it already.
 - A GitHub account and a Vercel account.
-- Git needs a name and email, and neither is set on this machine for this folder. Step 1 sets them.
 
-Run every command from the project folder:
+## Step 1: save the original in git (done)
 
 ```bash
 cd /Users/abehera/JobPrep/Interview/job-prep-app
 ```
-
-## Step 1: save the original in git
 
 1. Create the repository and set who the commits are from. This email is visible to anyone who can see the repository, so choose it deliberately. GitHub offers a private `noreply` address under **Settings > Emails**.
 
@@ -42,49 +57,37 @@ cd /Users/abehera/JobPrep/Interview/job-prep-app
 
 **Check:** open `legacy/index.html` in a browser. The course should work as before.
 
-## Step 2: create the Next.js app
+## Step 2: create the Next.js app (done)
 
-The generator will not run in a folder that already has other files, so create the app next to the project and copy it in.
+Kept for reference. From the project root:
 
-1. Generate and copy.
+```bash
+npx create-next-app@16.5.3 frontend --ts --eslint --app --empty \
+  --no-tailwind --no-src-dir --import-alias "@/*" --use-npm \
+  --disable-git --skip-install --yes
+cd frontend
+npm pkg set name=job-prep-app engines.node=26.x \
+  scripts.lint="eslint ." \
+  scripts.typecheck="next typegen && tsc --noEmit" \
+  devDependencies.typescript=6.0.3 \
+  devDependencies.@types/node=^26
+npm install
+```
 
-   ```bash
-   mkdir -p ../scaffold
-   npx create-next-app@16.5.3 ../scaffold/job-prep-app --ts --eslint --app --empty \
-     --no-tailwind --no-src-dir --import-alias "@/*" --use-npm \
-     --disable-git --skip-install --yes
-   rsync -a --exclude node_modules --exclude .next ../scaffold/job-prep-app/ ./
-   ```
-
-2. Set the versions and scripts, then install.
-
-   ```bash
-   npm pkg set engines.node=26.x \
-     scripts.lint="eslint ." \
-     scripts.typecheck="next typegen && tsc --noEmit" \
-     devDependencies.typescript=6.0.3 \
-     devDependencies.@types/node=^26
-   npm install
-   ```
-
-   - Keep TypeScript on 6.0.x. The lint setup does not support version 7 yet.
-   - `ERESOLVE overriding peer dependency` warnings are expected. Some lint plugins do not list ESLint 10 yet, but linting works.
-
-3. Once the install succeeds, you can delete `../scaffold`.
-
-Keep the generated `AGENTS.md`. It holds notes for coding tools, and `next dev` adds it back if you remove it.
+- Keep TypeScript on 6.0.x. The lint setup does not support version 7 yet.
+- `ERESOLVE overriding peer dependency` warnings are expected. Some lint plugins do not list ESLint 10 yet, but linting works.
+- Keep the generated `AGENTS.md`. It holds notes for coding tools, and `next dev` adds it back if you remove it.
 
 ## Step 3: add the basic pages
 
-Create the folders:
-
 ```bash
-mkdir -p lib "app/tracks/[track]" .github/workflows
+cd /Users/abehera/JobPrep/Interview/job-prep-app/frontend
+mkdir -p lib "app/tracks/[track]"
 ```
 
-Then create or **replace the whole contents** of these files.
+Create or **replace the whole contents** of these files.
 
-### `next.config.ts` (replace)
+### `frontend/next.config.ts` (replace)
 
 The generated file turns on Cache Components, which cannot be combined with the `dynamicParams` setting used on the track page.
 
@@ -96,32 +99,7 @@ const nextConfig: NextConfig = {};
 export default nextConfig;
 ```
 
-### `eslint.config.mjs` (replace)
-
-This adds `legacy/` and `.vercel/` to the ignored folders.
-
-```js
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
-
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  globalIgnores([
-    ".next/**",
-    ".vercel/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-    "legacy/**",
-  ]),
-]);
-
-export default eslintConfig;
-```
-
-### `lib/tracks.ts` (new)
+### `frontend/lib/tracks.ts` (new)
 
 All the track text lives here. To add a track, add an entry.
 
@@ -182,7 +160,7 @@ export function getTrack(slug: string) {
 }
 ```
 
-### `app/layout.tsx` (replace)
+### `frontend/app/layout.tsx` (replace)
 
 ```tsx
 import type { Metadata } from "next";
@@ -210,7 +188,7 @@ export default function RootLayout({
 }
 ```
 
-### `app/page.tsx` (replace)
+### `frontend/app/page.tsx` (replace)
 
 ```tsx
 import Link from "next/link";
@@ -237,7 +215,7 @@ export default function HomePage() {
 }
 ```
 
-### `app/tracks/[track]/page.tsx` (new)
+### `frontend/app/tracks/[track]/page.tsx` (new)
 
 ```tsx
 import type { Metadata } from "next";
@@ -288,7 +266,7 @@ export default async function TrackPage({ params }: Props) {
 }
 ```
 
-### `app/globals.css` (new)
+### `frontend/app/globals.css` (new)
 
 ```css
 :root {
@@ -357,6 +335,8 @@ main {
 
 ## Step 4: check it locally
 
+Still in `frontend/`:
+
 ```bash
 npm run lint
 npm run typecheck
@@ -372,24 +352,27 @@ Open http://localhost:3000 and check that:
 
 Stop the server with `Ctrl+C`. While editing, use `npm run dev` instead.
 
-## Step 5: add the deployment files
+## Step 5: add the GitHub Actions checks
 
-### `vercel.json` (new)
-
-This turns off Vercel's own Git deployments, so only GitHub Actions deploys.
-
-```json
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
-  "git": { "deploymentEnabled": false }
-}
+```bash
+cd /Users/abehera/JobPrep/Interview/job-prep-app
+mkdir -p .github/workflows
 ```
 
-### `.github/workflows/ci-cd.yml` (new)
+### `.gitignore` (new, at the repository root)
+
+`frontend/.gitignore` already covers the app. This one covers the rest.
+
+```text
+.DS_Store
+```
+
+### `.github/workflows/ci.yml` (new, at the repository root)
+
+This only runs checks. Vercel does the deploying, so the workflow needs no secrets. `working-directory` makes every `run` command execute inside `frontend/`. It does not affect `uses` steps, so the npm cache needs its own path to the lockfile.
 
 ```yaml
-name: CI/CD
+name: CI
 
 on:
   pull_request:
@@ -398,6 +381,10 @@ on:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: frontend
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -413,106 +400,70 @@ jobs:
         with:
           node-version: 26
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
-
-  deploy:
-    needs: checks
-    # Pull requests from forks cannot read secrets, so they are checked but not deployed.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm install --global vercel@69
-
-      - name: Deploy preview
-        if: github.event_name == 'pull_request'
-        run: |
-          vercel pull --yes --environment=preview --git-branch="$GITHUB_HEAD_REF"
-          vercel build
-          url=$(vercel deploy --prebuilt)
-          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Deploy production
-        if: github.event_name == 'push'
-        run: |
-          vercel pull --yes --environment=production
-          vercel build --prod
-          url=$(vercel deploy --prebuilt --prod)
-          echo "Production: $url" >> "$GITHUB_STEP_SUMMARY"
 ```
 
-Commit, but **do not push yet**. The first push deploys, so the secrets must be in place first.
+Keep the `push` trigger. Vercel waits for this check on `main` before it updates production (step 7).
+
+Commit from the project root:
 
 ```bash
 git add -A
-git status
-git commit -m "Add basic Next.js app and CI/CD"
+git status --short
+git commit -m "Add basic Next.js app and CI"
 ```
 
-`git status` should not list `node_modules`, `.next` or `.vercel`.
+The list should not include `node_modules` or `.next`.
 
-## Step 6: create the Vercel project
+## Step 6: push to GitHub
 
-1. Install the CLI, sign in and link the folder.
-
-   ```bash
-   npm install --global vercel@69
-   vercel login
-   vercel link
-   ```
-
-   Choose to create a new project named `job-prep-app` and accept the detected settings. If it offers to connect a Git repository, decline; GitHub Actions does that job.
-
-2. Show the two IDs you need next:
-
-   ```bash
-   cat .vercel/project.json
-   ```
-
-3. In the Vercel dashboard, open your account settings, then **Tokens**, and create a token. Limit it to the team that owns this project and set an expiry date. Copy it now, because it is shown only once.
-
-Never commit the token or paste it into a file in this project.
-
-## Step 7: create the GitHub repository and deploy
+Vercel imports the project from GitHub, so this comes first.
 
 1. On GitHub, create a new **empty** repository named `job-prep-app`, with no README, licence or `.gitignore`.
 
-2. In the repository, go to **Settings > Secrets and variables > Actions** and add three repository secrets:
-
-   | Name | Value |
-   |---|---|
-   | `VERCEL_TOKEN` | The token from step 6 |
-   | `VERCEL_ORG_ID` | `orgId` from `.vercel/project.json` |
-   | `VERCEL_PROJECT_ID` | `projectId` from `.vercel/project.json` |
-
-3. Push. Replace `YOUR-USERNAME` first.
+2. Push. Replace `YOUR-USERNAME` first.
 
    ```bash
+   cd /Users/abehera/JobPrep/Interview/job-prep-app
    git remote add origin https://github.com/YOUR-USERNAME/job-prep-app.git
    git push -u origin main
    ```
 
    If Git asks for a password, GitHub needs a personal access token instead, with permission to change **workflows** as well as contents. Alternatively, run `brew install gh` and `gh auth login`, then push again.
 
-4. Open the **Actions** tab. `checks` runs first, then `deploy`. The production URL appears in the run summary.
+**Check:** in the repository's **Actions** tab, the `CI` run finishes with a green `checks` job. Fix any failure before going on.
 
-**Check:** open your project's production domain, shown in the Vercel dashboard, in a private browser window. The home page should load without signing in.
+## Step 7: set up Vercel in the browser
+
+1. In the [Vercel dashboard](https://vercel.com/dashboard), choose **Create New > Project**.
+
+2. Under **Import Git Repository**, find `job-prep-app` and click **Import**. If it is not listed, click **Adjust GitHub App Permissions** or **Configure GitHub App**, give Vercel access to this repository only, and save.
+
+3. Before deploying, check these settings:
+
+   | Setting | Value |
+   |---|---|
+   | Project name | `job-prep-app` |
+   | Root Directory | Click **Edit** and select `frontend` |
+   | Framework | Next.js, which should be detected once the root directory is set |
+   | Build and install commands | Leave the defaults |
+   | Environment variables | None |
+
+4. Click **Deploy** and wait for it to finish.
+
+   **Check:** open the production domain in a private browser window. The home page should load without signing in.
+
+5. Make production wait for GitHub Actions. In the project, go to **Settings > Build and Deployment > Deployment Checks**, click **Add Checks**, choose **GitHub**, and select `checks`. This also needs automatic aliasing to be on in the production environment settings.
+
+   From then on, if `checks` fails on `main`, Vercel still builds the deployment but does not move your production domain to it. Vercel's documentation describes this for custom domains. It does not say whether the free `.vercel.app` address is held back too, or which plans include the feature. Either way, only merge when `checks` is green; the rule in step 8 can enforce that.
 
 ## Step 8: test the pull request flow
 
-1. Make a small change on a branch, such as editing a summary in `lib/tracks.ts`.
+1. Make a small change on a branch, such as editing a summary in `frontend/lib/tracks.ts`. Then, from the project root:
 
    ```bash
    git switch -c test-preview
@@ -520,9 +471,9 @@ Never commit the token or paste it into a file in this project.
    git push -u origin test-preview
    ```
 
-2. Open a pull request on GitHub. When the run finishes, its summary shows a preview URL. Vercel may ask you to sign in to view previews; that is its default protection.
+2. Open a pull request on GitHub. The `checks` job runs, and Vercel adds a comment with a preview URL. The preview may ask you to sign in to Vercel; **Settings > Deployment Protection** controls that. Vercel builds previews without waiting for `checks`, so a preview can appear even when `checks` fails.
 
-3. Merge it and confirm the change reaches production.
+3. When `checks` passes, merge it and confirm the change reaches production.
 
 4. Protect `main`: under **Settings > Rules > Rulesets**, create a ruleset for the default branch that requires a pull request and the `checks` status check. Do not require approvals if you work alone, because you cannot approve your own pull request. On GitHub's free plan, rulesets are enforced only for public repositories.
 
@@ -530,20 +481,22 @@ Never commit the token or paste it into a file in this project.
 
 | Problem | Likely cause and fix |
 |---|---|
-| `create-next-app` says the path is not writable | `../scaffold` does not exist. Run the `mkdir` command in step 2 |
-| The build reports that `dynamicParams` is not compatible with `cacheComponents` | `next.config.ts` still has the generated contents. Replace it as in step 3 |
-| Lint reports problems in `lessons.js` | `legacy/**` is missing from `eslint.config.mjs` |
-| `npm ci` fails in Actions | `package-lock.json` is missing or out of date. Run `npm install` and commit it |
-| `deploy` fails with a token or project error | A secret is missing, misspelled or expired, or the token belongs to a different team |
-| Each push deploys twice | `vercel.json` was not committed, or `deploymentEnabled` is not `false` |
-| A bad version reached production | Run `vercel rollback <previous-deployment-url>`, then revert the commit on `main` |
+| The build reports that `dynamicParams` is not compatible with `cacheComponents` | `frontend/next.config.ts` still has the generated contents. Replace it as in step 3 |
+| The workflow never starts | It is in `frontend/.github/`. Move it to `.github/workflows/` at the root |
+| `setup-node` cannot find a lockfile | `cache-dependency-path` is missing or wrong |
+| Vercel shows a 404 or cannot find Next.js | Root Directory is not `frontend`. Change it under **Settings > Build and Deployment**, then redeploy |
+| `npm ci` fails in Actions | `frontend/package-lock.json` is missing or out of date. Run `npm install` in `frontend/` and commit it |
+| Vercel does not deploy after a push | Check under **Settings > Git** that the repository is connected, and that Vercel's GitHub app has access to it |
+| A merge does not reach production | `checks` failed or is still running on `main`. Fix the failure and push again |
+| A bad version reached production | On the project overview, click **Instant Rollback** on the production tile. Then revert the commit on `main` |
+| New merges stop reaching production after a rollback | Vercel turns off automatic promotion after a rollback. Click **Manage** on the production tile, select the newest good deployment and confirm |
 
 ## Finished when
 
 - [ ] The three track pages work on the production URL
 - [ ] An unknown track URL shows a 404
 - [ ] A pull request runs `checks` and produces a preview
-- [ ] A merge to `main` updates production
+- [ ] A merge to `main` updates production after `checks` passes
 - [ ] `legacy/` still holds the original course
 
 **Next:** Phase 2 moves the 30-day course content into the app. Automated tests start there too, once there is content to test.

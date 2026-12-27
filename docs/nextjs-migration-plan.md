@@ -4,7 +4,7 @@ Written 2026-12-26. Status: proposed, nothing built yet.
 
 ## Goal
 
-A statically generated Next.js app with several interview tracks. **Software Engineer** is the default track and holds the existing 30-day course. **AI Engineer** and **Backend Engineer** come next. The code lives on GitHub, GitHub Actions tests and deploys it, and Vercel hosts it.
+A statically generated Next.js app with several interview tracks. **Software Engineer** is the default track and holds the existing 30-day course. **AI Engineer** and **Backend Engineer** come next. The code lives on GitHub, GitHub Actions tests it, and Vercel deploys and hosts it.
 
 **Not in the first release:** accounts, a database, running code in the browser, or new lesson content. Progress stays in the browser, as it does today.
 
@@ -13,7 +13,7 @@ A statically generated Next.js app with several interview tracks. **Software Eng
 | File | What it holds | What happens to it |
 |---|---|---|
 | `index.html` | Styles, the roadmap for all 30 days, a JSON list of days, and all the page logic | Split into data, components and CSS, then removed |
-| `days/day01.html` to `day07.html` | The seven written lessons, as HTML fragments | Moved into `content/`, wording unchanged |
+| `days/day01.html` to `day07.html` | The seven written lessons, as HTML fragments | Moved into `frontend/content/`, wording unchanged |
 | `days/lessons.js`, `build.py` | A copy of the lessons so the page works from disk | Removed; Next.js does this job at build time |
 
 - Days 1–7 are written. Days 8–30 have only a title, summary and problem list.
@@ -30,7 +30,7 @@ A statically generated Next.js app with several interview tracks. **Software Eng
 | Course and track data | JSON files checked with Zod | A mistake fails the build instead of breaking a page |
 | Styling | Move the existing CSS over, with fonts through `next/font` | It already handles dark mode and phones. Tailwind would mean a restyle |
 | Progress | `localStorage` behind one small module | A database can replace it later without touching the pages |
-| Deployment | GitHub Actions deploys with the Vercel CLI; Vercel's own Git deploys are off | One pipeline, and nothing ships unless the checks pass |
+| Deployment | Vercel deploys from the connected GitHub repository; GitHub Actions runs the checks | Set up entirely in the browser, with no CLI, tokens or secrets |
 
 ### Versions
 
@@ -70,28 +70,33 @@ Days 22–27 of the default course cover system design, object-oriented design a
 
 ## Project layout
 
+The Next.js app is in `frontend/`. `npm` commands run from there.
+
 ```text
-app/
-  layout.tsx  page.tsx  globals.css  not-found.tsx
-  tracks/[track]/page.tsx
-  tracks/[track]/[course]/page.tsx
-  tracks/[track]/[course]/[lesson]/page.tsx
-components/        CourseMap, LessonBody, CodeBlock, DoneCheckbox, NoteBox, ProgressMeter
-content/tracks/
-  software-engineer/
-    track.json
-    30-day-course/
-      course.json          weeks, days, summaries, problem lists
-      lessons/day-01.html ...
-  ai-engineer/track.json
-  backend-engineer/track.json
-lib/
-  content.ts       loads and validates content (server only)
-  schema.ts        Zod schemas
-  progress.ts      all localStorage access
-scripts/           one-off extraction script
-tests/             unit and end-to-end tests
-.github/workflows/ci-cd.yml
+.github/workflows/ci.yml
+docs/
+legacy/              the original course, removed in Phase 4
+frontend/
+  app/
+    layout.tsx  page.tsx  globals.css  not-found.tsx
+    tracks/[track]/page.tsx
+    tracks/[track]/[course]/page.tsx
+    tracks/[track]/[course]/[lesson]/page.tsx
+  components/        CourseMap, LessonBody, CodeBlock, DoneCheckbox, NoteBox, ProgressMeter
+  content/tracks/
+    software-engineer/
+      track.json
+      30-day-course/
+        course.json          weeks, days, summaries, problem lists
+        lessons/day-01.html ...
+    ai-engineer/track.json
+    backend-engineer/track.json
+  lib/
+    content.ts       loads and validates content (server only)
+    schema.ts        Zod schemas
+    progress.ts      all localStorage access
+  scripts/           one-off extraction script
+  tests/             unit and end-to-end tests
 ```
 
 Adding a lesson means adding one HTML file and marking its day ready in `course.json`. Adding a track means adding a folder with a `track.json`. Neither needs a code change.
@@ -126,16 +131,16 @@ Adding a lesson means adding one HTML file and marking its day ready in `course.
 Step-by-step instructions: [implementation-phase-1.md](implementation-phase-1.md).
 
 1. Run `git init`, commit the current files unchanged, then move them to `legacy/`.
-2. Generate the Next.js app in a temporary folder and copy it in, because the generator refuses a folder with conflicting files.
+2. Generate the Next.js app in `frontend/`.
 3. Pin the versions above, and add a basic home page and track pages.
 4. Set up GitHub, Vercel and the workflow, with lint, type check and build as the checks.
 
-**Done when:** a merge to `main` reaches the production URL through GitHub Actions.
+**Done when:** a merge to `main` reaches the production URL after the checks pass.
 
 ### Phase 2: move the content
 
 1. Write a script that extracts all 30 days from `index.html` into `course.json`.
-2. Move the seven lesson files into `content/`.
+2. Move the seven lesson files into `frontend/content/`.
 3. Write the schemas, the loader and the three `track.json` files, which replace `lib/tracks.ts`.
 4. Add Vitest and run it in the workflow.
 
@@ -164,10 +169,10 @@ In suggested order: progress export and import, lessons for days 8–30, the fir
 
 ## CI/CD
 
-| Event | Checks | Deploys to |
+| Event | GitHub Actions checks | Vercel deploys to |
 |---|---|---|
-| Pull request | Yes | Preview URL |
-| Push to `main` | Yes | Production |
+| Pull request | Yes | Preview URL, without waiting for the checks |
+| Push to `main` | Yes | Production; Deployment Checks hold custom domains until the checks pass |
 
 Phase 1 starts with lint, type check and build; the tests join in Phases 2 and 3. The full set is lint, type check, unit and content tests, a production build, and Playwright tests against that build. The Playwright tests cover:
 
@@ -177,13 +182,16 @@ Phase 1 starts with lint, type check and build; the tests join in Phases 2 and 3
 - every page loading without console errors
 
 ```yaml
-name: CI/CD
+name: CI
 on:
   pull_request:
   push:
     branches: [main]
 permissions:
   contents: read
+defaults:
+  run:
+    working-directory: frontend
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -194,7 +202,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 26, cache: npm }
+        with: { node-version: 26, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -202,56 +210,20 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-
-  deploy:
-    needs: checks
-    # Pull requests from forks cannot read secrets, so they are checked but not deployed.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 26, cache: npm }
-      - run: npm install --global vercel@69
-      - name: Preview
-        if: github.event_name == 'pull_request'
-        run: |
-          vercel pull --yes --environment=preview --git-branch="$GITHUB_HEAD_REF"
-          vercel build
-          url=$(vercel deploy --prebuilt)
-          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
-      - name: Production
-        if: github.event_name == 'push'
-        run: |
-          vercel pull --yes --environment=production
-          vercel build --prod
-          vercel deploy --prebuilt --prod
 ```
 
 This is a starting point and has not been run.
 
 ### One-time setup
 
-1. Create the GitHub repository and push `main`. The `gh` command is not installed here, so use the website or install it first.
-2. Run `vercel link` locally. It writes the organisation and project IDs to `.vercel/project.json`. Keep `.vercel/` out of git.
-3. Create a Vercel token, then add `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as GitHub Actions secrets.
-4. Commit a `vercel.json` that turns off Vercel's own Git deploys, so nothing deploys twice:
+Details are in the [Phase 1 guide](implementation-phase-1.md).
 
-   ```json
-   {
-     "$schema": "https://openapi.vercel.sh/vercel.json",
-     "git": { "deploymentEnabled": false }
-   }
-   ```
+1. Create the GitHub repository and push `main`.
+2. In the Vercel dashboard, import the repository and set Root Directory to `frontend`.
+3. In the project settings, add the GitHub `checks` job under Deployment Checks. Vercel's documentation does not say which plans include this.
+4. Protect `main` so that changes need a pull request with `checks` passing.
 
-5. Make the first deployment from `main`. Vercel treats a new project's first deployment as production, even when it is meant as a preview.
-6. Protect `main` so that changes need a pull request with `checks` passing.
-
-**Rollback:** promote the previous deployment in the Vercel dashboard or run `vercel rollback <previous-deployment-url>`, then revert the commit on `main`.
+**Rollback:** use **Instant Rollback** in the Vercel dashboard, then revert the commit on `main`. Vercel stops promoting new deployments after a rollback until you turn that back on.
 
 ## Risks
 
@@ -266,6 +238,6 @@ This is a starting point and has not been run.
 
 The plan proceeds with the defaults unless you change them.
 
-1. **Public or private repository?** Default: private. GitHub's free plan only enforces branch protection on public repositories, so with a free private one, step 6 relies on habit. If you go public, check which email address your commits will show.
+1. **Public or private repository?** Default: private. GitHub's free plan only enforces branch protection on public repositories, so with a free private one, step 4 relies on habit. If you go public, check which email address your commits will show.
 2. **Which advanced track gets a full course first?** Default: AI Engineer.
 3. **Should unfinished tracks be visible at launch?** Default: yes, with their information page.
