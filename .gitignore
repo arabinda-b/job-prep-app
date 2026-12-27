@@ -1,0 +1,27 @@
+# The Next.js app has its own rules in frontend/.gitignore.
+
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Dependencies and build output
+node_modules/
+.next/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.vercel/
+.claude/settings.local.json
+
+# Logs
+*.log
+
+# Python (legacy/build.py)
+__pycache__/

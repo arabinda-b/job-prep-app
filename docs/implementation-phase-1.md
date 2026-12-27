@@ -359,13 +359,9 @@ cd /Users/abehera/JobPrep/Interview/job-prep-app
 mkdir -p .github/workflows
 ```
 
-### `.gitignore` (new, at the repository root)
+### `.gitignore` (done, at the repository root)
 
-`frontend/.gitignore` already covers the app. This one covers the rest.
-
-```text
-.DS_Store
-```
+This file already exists. It covers everything outside the app; `frontend/.gitignore` covers the app itself.
 
 ### `.github/workflows/ci.yml` (new, at the repository root)
 
