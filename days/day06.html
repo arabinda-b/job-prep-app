@@ -1,0 +1,1040 @@
+<header class="hero"><p class="kicker">Week 1 · Day 6 of 30</p><h1>Prefix sums and Kadane's algorithm</h1><p class="lead">Answer "what is the sum of this stretch?" instantly by preparing running totals in advance, combine that with a hash map to count subarrays, and learn the one-pass algorithm for the largest subarray sum.</p></header><p>Yesterday ended with a warning: sliding windows break on sum problems when numbers can be negative. Today's technique has no such limit. It is also the cleanest example of an idea that runs through the whole course: <strong>do some work in advance so that later questions become cheap</strong>.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Range Sum Query: Immutable</td><td>Easy</td><td>LeetCode 303</td></tr><tr><td>Example 2</td><td>Subarray Sum Equals K</td><td>Medium</td><td>LeetCode 560</td></tr><tr><td>Problem 1</td><td>Find Pivot Index</td><td>Easy</td><td>LeetCode 724</td></tr><tr><td>Problem 2</td><td>Maximum Subarray</td><td>Medium</td><td>LeetCode 53</td></tr><tr><td>Problem 3</td><td>Product of Array Except Self</td><td>Medium</td><td>LeetCode 238</td></tr><tr><td>Problem 4</td><td>Contiguous Array</td><td>Medium</td><td>LeetCode 525</td></tr><tr><td>Problem 5</td><td>Corporate Flight Bookings</td><td>Medium</td><td>LeetCode 1109</td></tr></table></div>
+<h2 id="idea">The idea: a running total</h2>
+<p>Look at a bank statement. It lists each transaction, and next to it the <strong>balance</strong> after that transaction.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Transaction</th>
+<th>Balance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(opening)</td>
+<td></td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>+3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>+1</td>
+<td>4</td>
+</tr>
+<tr>
+<td>3</td>
+<td>+4</td>
+<td>8</td>
+</tr>
+<tr>
+<td>4</td>
+<td>+1</td>
+<td>9</td>
+</tr>
+<tr>
+<td>5</td>
+<td>+5</td>
+<td>14</td>
+</tr>
+</tbody>
+</table></div>
+<p>How much came in during days 2, 3 and 4? You could add 1 + 4 + 1. Or you could read two balances: the balance after day 4 was 9, and the balance after day 1 was 3. The difference, 6, is exactly what happened in between.</p>
+<p>That second method takes one subtraction no matter how many days are in the range. The balance column is called a <strong>prefix sum</strong>: entry i is the total of everything up to that point.</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">The sum of any stretch equals the running total at its end minus the running total just before its start.</span> Once the running totals exist, every range sum is a single subtraction.</p></div>
+<h2 id="build">Building the prefix array</h2>
+<div class="codewrap"><pre><code class="py">def build_prefix(nums):
+    prefix = [0]                            # the opening balance: nothing added yet
+    for x in nums:
+        prefix.append(prefix[-1] + x)
+    return prefix
+
+def range_sum(prefix, i, j):
+    """Sum of nums[i] through nums[j], both included."""
+    return prefix[j + 1] - prefix[i]</code></pre></div>
+<p>For <code>nums = [3, 1, 4, 1, 5]</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>index</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nums</td>
+<td>3</td>
+<td>1</td>
+<td>4</td>
+<td>1</td>
+<td>5</td>
+<td></td>
+</tr>
+<tr>
+<td>prefix</td>
+<td>0</td>
+<td>3</td>
+<td>4</td>
+<td>8</td>
+<td>9</td>
+<td>14</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Read this definition twice:</strong> <code>prefix[i]</code> is the sum of the <strong>first i elements</strong>, that is, <code>nums[0]</code> up to <code>nums[i - 1]</code>. So <code>prefix[0]</code> is 0 (the sum of no elements) and <code>prefix[5]</code> is 14 (the sum of all five). The prefix array is one longer than the input.</p>
+<p>To get the sum of <code>nums[1]</code> through <code>nums[3]</code>, which is 1 + 4 + 1:</p>
+<div class="ex">prefix[4]  =  3 + 1 + 4 + 1     the first four elements
+prefix[1]  =  3                 the first one element, which we do not want
+prefix[4] - prefix[1] = 9 - 3 = 6</div>
+<p>In general: <strong>sum of <code>nums[i..j]</code> = <code>prefix[j + 1] - prefix[i]</code></strong>.</p>
+<h3>Why the extra zero at the front</h3>
+<p>Without it, the sum of a range that starts at index 0 would need a special case, because there would be nothing "before the start" to subtract. The leading zero is that "nothing". It makes one formula work for every range. This is the standard convention; use it every time and you will not have off-by-one trouble.</p>
+<details class="check"><summary><b>Check yourself.</b> With <code>nums = [3, 1, 4, 1, 5]</code> and the prefix array above, what is the sum of <code>nums[0..2]</code>? Which two entries do you use?</summary><div class="d-body"><p><code>prefix[3] - prefix[0]</code> = 8 − 0 = 8, which is 3 + 1 + 4. The range starts at index 0, so the entry subtracted is the leading zero.</p></div></details>
+<h3>What it costs</h3>
+<p>Building the prefix array takes one pass: O(n) time and O(n) space. After that, any range sum is O(1). If you are asked one range question, this is no better than just adding. If you are asked thousands, it is the difference between O(n) per question and O(1) per question.</p>
+<h2 id="hashmap">Prefix sums with a hash map</h2>
+<p>Range queries are the simple use. The powerful use is <strong>counting or finding subarrays with a given sum</strong>, and it works with negative numbers.</p>
+<p>Here is the reasoning, step by step. Suppose we want subarrays that sum to <code>k</code>.</p>
+<ol>
+<li>Walk through the list keeping a running total. Call its value at the current position <code>prefix</code>.</li>
+<li>A subarray that <strong>ends here</strong> and starts somewhere earlier has sum <code>prefix − (running total just before it started)</code>.</li>
+<li>We want that to equal <code>k</code>. Rearranged: the running total just before it started must equal <code>prefix − k</code>.</li>
+<li>So the question at each position is: <strong>how many earlier running totals were equal to <code>prefix − k</code>?</strong></li>
+</ol>
+<p>Step 4 is a lookup. Keep a dictionary that counts how often each running total has occurred so far, and each position costs O(1).</p>
+<p><span class="insight">This is Two Sum, applied to running totals.</span> In Two Sum you asked "have I seen <code>target − x</code>?" Here you ask "have I seen <code>prefix − k</code>?" The second worked example builds it carefully.</p>
+<h2 id="suffix">Prefix and suffix together</h2>
+<p>A prefix value summarises everything to the <strong>left</strong> of a position. A <strong>suffix</strong> value summarises everything to the <strong>right</strong>, and is built the same way in a right-to-left pass. Some problems need both, and the operation need not be addition.</p>
+<ul>
+<li>In Trapping Rain Water on Day 4, the <code>left</code> and <code>right</code> lists were a prefix <strong>maximum</strong> and a suffix <strong>maximum</strong>.</li>
+<li>In Product of Array Except Self today, you will use a prefix <strong>product</strong> and a suffix <strong>product</strong>.</li>
+</ul>
+<p>The test for whether the idea applies: can the summary up to position i be computed from the summary up to position i − 1 and the single element at i? Sums, products, maximums, minimums and counts all pass that test.</p>
+<h2 id="diff">Difference arrays: many range updates</h2>
+<p>Prefix sums make range <strong>questions</strong> cheap. Their mirror image makes range <strong>updates</strong> cheap.</p>
+<p>Suppose a list starts as all zeros and you receive many instructions of the form "add <code>amount</code> to every position from <code>start</code> to <code>end</code>". Doing each one directly costs O(length of the range). With many long ranges that is slow.</p>
+<p>The trick: do not touch the whole range. Just leave two marks.</p>
+<ul>
+<li>At <code>start</code>, write <code>+amount</code>: "from here on, everything is higher by this much."</li>
+<li>At <code>end + 1</code>, write <code>−amount</code>: "from here on, that increase stops."</li>
+</ul>
+<p>When all the instructions are recorded, take a running total of the marks. The running total at each position is its final value.</p>
+<div class="codewrap"><pre><code class="py">def apply_updates(n, updates):
+    marks = [0] * (n + 1)                   # one extra slot so that end + 1 is always a valid index
+    for start, end, amount in updates:
+        marks[start] += amount
+        marks[end + 1] -= amount
+    result = []
+    running = 0
+    for i in range(n):
+        running += marks[i]
+        result.append(running)
+    return result</code></pre></div>
+<p>Take five positions and two updates: add 2 to positions 1 through 3, and add 3 to positions 2 through 4.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>index</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>marks after update 1</td>
+<td>0</td>
+<td>+2</td>
+<td>0</td>
+<td>0</td>
+<td>−2</td>
+<td>0</td>
+</tr>
+<tr>
+<td>marks after update 2</td>
+<td>0</td>
+<td>+2</td>
+<td>+3</td>
+<td>0</td>
+<td>−2</td>
+<td>−3</td>
+</tr>
+<tr>
+<td>running total (result)</td>
+<td>0</td>
+<td>2</td>
+<td>5</td>
+<td>5</td>
+<td>3</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each update is two writes, O(1), however long its range. The final pass is O(n). The array of marks is called a <strong>difference array</strong>.</p>
+<h2 id="kadane">Kadane's algorithm: the largest subarray sum</h2>
+<p>One more sum question is asked so often that its solution has a name. Given a list that may contain negative numbers, find the contiguous subarray with the largest sum.</p>
+<p>Trying every subarray is O(n²). The one-pass solution comes from asking a slightly different question at each position:</p>
+<blockquote>
+<p>What is the largest sum of a subarray that <strong>ends exactly here</strong>?</p>
+</blockquote>
+<p>A subarray ending at position i is one of two things. Either it is just <code>nums[i]</code> on its own, or it is the best subarray ending at position i − 1 with <code>nums[i]</code> attached. So:</p>
+<p><strong>best ending here = the larger of <code>nums[i]</code> alone and <code>(best ending at the previous position) + nums[i]</code></strong></p>
+<p>In plain words: if the best run so far has a negative total, it can only drag you down, so throw it away and start again from the current number. Otherwise, keep it and extend.</p>
+<div class="codewrap"><pre><code class="py">def best_ending_at_each_index(nums):
+    ending = [nums[0]]
+    for x in nums[1:]:
+        ending.append(max(x, ending[-1] + x))
+    return ending</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>nums</th>
+<th>−2</th>
+<th>1</th>
+<th>−3</th>
+<th>4</th>
+<th>−1</th>
+<th>2</th>
+<th>1</th>
+<th>−5</th>
+<th>4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>best ending here</td>
+<td>−2</td>
+<td>1</td>
+<td>−2</td>
+<td>4</td>
+<td>3</td>
+<td>5</td>
+<td>6</td>
+<td>1</td>
+<td>5</td>
+</tr>
+</tbody>
+</table></div>
+<p>The overall answer is the largest value in the bottom row, 6, which comes from the subarray 4, −1, 2, 1. Since each entry only needs the one before it, the list can be replaced by a single variable. You will write that version in practice problem 2.</p>
+<p>This is your first taste of <strong>dynamic programming</strong>: solve the problem "ending at each position", reusing the answer for the previous position. Week 3 is built on that idea.</p>
+<h2 id="choose">Which tool for which sum question</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>The question</th>
+<th>Tool</th>
+<th>Works with negatives?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sum of a given range, asked many times</td>
+<td>Prefix array</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>How many subarrays sum to k / longest subarray with sum k</td>
+<td>Running total + hash map</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Shortest or longest subarray with sum at least / at most k</td>
+<td>Sliding window</td>
+<td>Only if all numbers are positive</td>
+</tr>
+<tr>
+<td>Largest sum of any subarray</td>
+<td>Kadane's algorithm</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Many "add to a range" updates, then read the result</td>
+<td>Difference array</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-range-sum-query-immutable">Range Sum Query: Immutable</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d6-w1" data-key="d6-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/range-sum-query-immutable/" target="_blank" rel="noopener">LeetCode 303</a></p><p><strong>The problem.</strong> Build a class that is given a list of integers once, and then answers many questions of the form "what is the sum of the elements from index <code>left</code> to index <code>right</code>, both included?"</p>
+<div class="ex">nums = [-2, 0, 3, -5, 2, -1]
+sumRange(0, 2)   -&gt;   1     (-2 + 0 + 3)
+sumRange(2, 5)   -&gt;  -1     (3 - 5 + 2 - 1)
+sumRange(0, 5)   -&gt;  -3</div>
+<p>There can be up to 10,000 numbers and 10,000 questions. The list never changes.</p>
+<h3>Step 1: clarify</h3>
+<p>Are <code>left</code> and <code>right</code> both included? Yes. Does the list change between questions? No; "immutable" means it is fixed. That matters, because prepared totals would go out of date if it changed.</p>
+<h3>Step 2: examples</h3>
+<p><code>sumRange(2, 5)</code> covers indices 2, 3, 4 and 5: 3 − 5 + 2 − 1 = −1.</p>
+<h3>Step 3: brute force</h3>
+<p>Answer each question by adding up the range.</p>
+<div class="codewrap"><pre><code class="py">class NumArray:
+    def __init__(self, nums):
+        self.nums = nums
+
+    def sumRange(self, left, right):
+        return sum(self.nums[left:right + 1])</code></pre></div>
+<p>Each question costs O(n). With 10,000 questions over 10,000 numbers that is up to 100 million additions. It works at this size, but it is the wrong shape of solution: the work grows with the number of questions.</p>
+<h3>Step 4: optimise</h3>
+<p>The same list is asked about again and again. That is the signal to <strong>prepare once, answer many times</strong>. Build the prefix array in the constructor. Each question becomes one subtraction.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">class NumArray:
+    def __init__(self, nums):
+        self.prefix = [0]
+        for x in nums:
+            self.prefix.append(self.prefix[-1] + x)
+
+    def sumRange(self, left, right):
+        return self.prefix[right + 1] - self.prefix[left]</code></pre></div>
+<h3>Step 6: test</h3>
+<p>For <code>[-2, 0, 3, -5, 2, -1]</code> the prefix array is:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>index</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>prefix</td>
+<td>0</td>
+<td>−2</td>
+<td>−2</td>
+<td>1</td>
+<td>−4</td>
+<td>−2</td>
+<td>−3</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>sumRange(0, 2)</code> = <code>prefix[3] − prefix[0]</code> = 1 − 0 = 1. Correct.</li>
+<li><code>sumRange(2, 5)</code> = <code>prefix[6] − prefix[2]</code> = −3 − (−2) = −1. Correct.</li>
+<li><code>sumRange(0, 5)</code> = <code>prefix[6] − prefix[0]</code> = −3. Correct.</li>
+</ul>
+<p>Edge case: a range of one element, <code>sumRange(3, 3)</code> = <code>prefix[4] − prefix[3]</code> = −4 − 1 = −5, which is <code>nums[3]</code>. Correct.</p>
+<h3>Step 7: analyse</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>Set-up</th>
+<th>Each question</th>
+<th>Extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Add up every time</td>
+<td>O(1)</td>
+<td>O(n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Prefix array</td>
+<td>O(n)</td>
+<td>O(1)</td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"Since the array doesn't change and there are many queries, I'll precompute prefix sums once. I'll use a leading zero so that the sum from left to right is prefix[right + 1] minus prefix[left], with no special case when left is 0."</p></div>
+<p><strong>Follow-ups to expect.</strong> "What if the list can be updated between questions?" Then one update would force the whole prefix array to be rebuilt. The structures that handle both updates and range sums in O(log n) are the Fenwick tree and the segment tree (LeetCode 307). You only need to know they exist. "What about a 2D grid?" The same idea with a 2D table of totals (LeetCode 304).</p><div class="notes"><label for="note-d6-w1">My notes: what did I miss?</label><textarea id="note-d6-w1" data-note="d6-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-subarray-sum-equals-k">Subarray Sum Equals K</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d6-w2" data-key="d6-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/subarray-sum-equals-k/" target="_blank" rel="noopener">LeetCode 560</a></p><p><strong>The problem.</strong> Given a list of integers <code>nums</code> and an integer <code>k</code>, return the <strong>number</strong> of contiguous, non-empty subarrays whose sum is exactly <code>k</code>. The numbers can be negative.</p>
+<div class="ex">nums = [1, 1, 1],  k = 2   -&gt;  2     ([1, 1] starting at index 0, and [1, 1] starting at index 1)
+nums = [1, 2, 3],  k = 3   -&gt;  2     ([1, 2] and [3])
+nums = [1, -1, 0], k = 0   -&gt;  3     ([1, -1], [0], and [1, -1, 0])</div>
+<p>The list can have up to 20,000 numbers.</p>
+<h3>Step 1: clarify</h3>
+<p>Count subarrays, or return them? Count. Can numbers be negative or zero? Yes, and the third example shows why that matters: several different subarrays ending at the same place can have the same sum.</p>
+<h3>Step 2: examples</h3>
+<p><code>[1, -1, 0]</code> with k = 0 is the one to keep in mind. It has three answers, and two of them end at the last element.</p>
+<h3>Step 3: brute force</h3>
+<p>Try every start. From each start, extend one element at a time, keeping a running sum.</p>
+<div class="codewrap"><pre><code class="py">def subarraySum(nums, k):
+    count = 0
+    for start in range(len(nums)):
+        total = 0
+        for end in range(start, len(nums)):
+            total += nums[end]
+            if total == k:
+                count += 1
+    return count</code></pre></div>
+<p>O(n²) time. With 20,000 numbers that is 200 million steps: too slow in Python.</p>
+<h3>Step 4: optimise</h3>
+<p><strong>Can we use a sliding window?</strong> No. The numbers can be negative, so a window that is over the target might come back down by growing. Yesterday's warning applies.</p>
+<p><strong>Use running totals.</strong> From the lesson: a subarray ending at the current position has sum <code>k</code> exactly when some earlier running total equals <code>prefix − k</code>. So we need to know <strong>how many times</strong> each running total has occurred so far. That is a dictionary from running total to count.</p>
+<p>One detail needs care. A subarray that starts at index 0 has "nothing" before it, and the running total of nothing is 0. For those subarrays to be counted, the dictionary must start out knowing that the total 0 has occurred once. That is the same leading zero as in the prefix array.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">from collections import defaultdict
+
+def subarraySum(nums, k):
+    seen = defaultdict(int)             # running total -&gt; how many times it has occurred
+    seen[0] = 1                         # the empty prefix, before any element
+    prefix = 0
+    count = 0
+    for x in nums:
+        prefix += x
+        count += seen[prefix - k]       # every earlier total equal to prefix - k marks one subarray ending here
+        seen[prefix] += 1               # record the current total only after counting
+    return count</code></pre></div>
+<p>The order of the last two lines matters, for the same reason as in Two Sum. We count first and record second, so a position never pairs with itself. If we recorded first and <code>k</code> were 0, every position would count an <strong>empty</strong> subarray.</p>
+<h3>Step 6: test</h3>
+<p>Trace <code>[1, 2, 3]</code>, k = 3.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>x</th>
+<th>prefix</th>
+<th>look up prefix − k</th>
+<th>found</th>
+<th>count</th>
+<th>seen after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(start)</td>
+<td>0</td>
+<td></td>
+<td></td>
+<td>0</td>
+<td>{0: 1}</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>−2</td>
+<td>0</td>
+<td>0</td>
+<td>{0: 1, 1: 1}</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>{0: 1, 1: 1, 3: 1}</td>
+</tr>
+<tr>
+<td>3</td>
+<td>6</td>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>{0: 1, 1: 1, 3: 1, 6: 1}</td>
+</tr>
+</tbody>
+</table></div>
+<p>At x = 2, the lookup found the starting 0. That is the subarray <code>[1, 2]</code>, which begins at index 0. Without <code>seen[0] = 1</code> it would have been missed. At x = 3, the lookup found the total 3, recorded after the first two elements, so the subarray is what came after them: <code>[3]</code>.</p>
+<p>Now <code>[1, -1, 0]</code>, k = 0.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>x</th>
+<th>prefix</th>
+<th>look up prefix − k</th>
+<th>found</th>
+<th>count</th>
+<th>seen after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(start)</td>
+<td>0</td>
+<td></td>
+<td></td>
+<td>0</td>
+<td>{0: 1}</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>{0: 1, 1: 1}</td>
+</tr>
+<tr>
+<td>−1</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>{0: 2, 1: 1}</td>
+</tr>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>2</td>
+<td>3</td>
+<td>{0: 3, 1: 1}</td>
+</tr>
+</tbody>
+</table></div>
+<p>At the last step the total 0 had already occurred twice, so two subarrays ending there sum to 0: <code>[1, -1, 0]</code> and <code>[0]</code>. This is why the dictionary stores <strong>counts</strong>, not just whether a total has been seen.</p>
+<h3>Step 7: analyse</h3>
+<p>One pass with O(1) work per element: <strong>O(n) time</strong>. The dictionary can hold up to n + 1 different totals: O(n) space.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"A sliding window won't work because of negatives. Instead I'll track the running sum. A subarray ending at the current index sums to k exactly when an earlier prefix sum equals the current one minus k, so I'll keep a hash map counting how often each prefix sum has occurred, starting with zero seen once for subarrays that begin at index 0."</p></div>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">Whenever a problem asks about subarrays with a particular sum, think: running total, plus a hash map of earlier running totals.</span> Change what the map stores and the same idea answers other questions. Store the <strong>first index</strong> of each total to find the longest such subarray. Store totals <strong>modulo k</strong> to find subarrays whose sum is divisible by k (LeetCode 974).</p></div><div class="notes"><label for="note-d6-w2">My notes: what did I miss?</label><textarea id="note-d6-w2" data-note="d6-w2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-find-pivot-index">Find Pivot Index</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d6-p1" data-key="d6-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: left total against right total · <a href="https://leetcode.com/problems/find-pivot-index/" target="_blank" rel="noopener">LeetCode 724</a></p><p><strong>The problem.</strong> The <strong>pivot index</strong> is a position where the sum of all the numbers strictly to its left equals the sum of all the numbers strictly to its right. If the position is at an edge, the sum on the empty side is 0. Return the leftmost pivot index, or −1 if there is none.</p>
+<div class="ex">[1, 7, 3, 6, 5, 6]   -&gt;  3     (1 + 7 + 3 = 11 on the left, 5 + 6 = 11 on the right)
+[1, 2, 3]            -&gt;  -1
+[2, 1, -1]           -&gt;  0     (nothing on the left = 0, and 1 + (-1) = 0 on the right)</div>
+<p><strong>Before you code</strong>: if you know the total of the whole list and the sum to the left of position i, can you work out the sum to the right without adding anything up?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The whole list is made of three parts: the left side, the element at i, and the right side. So <code>right = total − left − nums[i]</code>.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Compute <code>total</code> once. Walk the list carrying <code>left</code>, the sum of everything before the current position. At each position, check whether <code>left == total − left − nums[i]</code>. Then add <code>nums[i]</code> to <code>left</code> and move on.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> For each position we need two sums. Brute force recomputes both from scratch at every position: O(n²).</p>
+<p><strong>Find the waste.</strong> The left sum at position i + 1 is just the left sum at position i plus <code>nums[i]</code>: a running total. And the right sum never needs adding up, because the three parts make the total.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">def pivotIndex(nums):
+    total = sum(nums)
+    left = 0                                # sum of everything before index i
+    for i, x in enumerate(nums):
+        if left == total - left - x:        # left side equals right side
+            return i
+        left += x
+    return -1</code></pre></div>
+<p><strong>Trace</strong> <code>[1, 7, 3, 6, 5, 6]</code>, total 28.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>x</th>
+<th>left</th>
+<th>right = 28 − left − x</th>
+<th>equal?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>27</td>
+<td>no</td>
+</tr>
+<tr>
+<td>1</td>
+<td>7</td>
+<td>1</td>
+<td>20</td>
+<td>no</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3</td>
+<td>8</td>
+<td>17</td>
+<td>no</td>
+</tr>
+<tr>
+<td>3</td>
+<td>6</td>
+<td>11</td>
+<td>11</td>
+<td>yes: return 3</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time: one pass for the total, one to search. O(1) extra space. Notice that no prefix <strong>array</strong> was needed, only a prefix <strong>variable</strong>, because each value is used once and then discarded.</p>
+<p><strong>Common mistakes.</strong> Adding <code>x</code> to <code>left</code> before the check, which puts the current element on the left side. Forgetting that the answer can be index 0, as in the third example.</p></div></details><div class="notes"><label for="note-d6-p1">My notes: what did I miss?</label><textarea id="note-d6-p1" data-note="d6-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-maximum-subarray">Maximum Subarray</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d6-p2" data-key="d6-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: Kadane: best subarray ending here · <a href="https://leetcode.com/problems/maximum-subarray/" target="_blank" rel="noopener">LeetCode 53</a></p><p><strong>The problem.</strong> Given a list of integers, find the contiguous subarray with the largest sum and return that sum. The subarray must contain at least one number.</p>
+<div class="ex">[-2, 1, -3, 4, -1, 2, 1, -5, 4]   -&gt;  6     (4, -1, 2, 1)
+[1]                               -&gt;  1
+[5, 4, -1, 7, 8]                  -&gt;  23    (the whole list)
+[-3, -1, -2]                      -&gt;  -1    (a single element; an empty subarray is not allowed)</div>
+<p><strong>Before you code</strong>: the lesson built a list of "best sum ending at each index". How much of that list do you really need to keep?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>At each position decide: is it better to <strong>extend</strong> the best subarray ending at the previous position, or to <strong>start again</strong> from this number?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p><code>current = max(x, current + x)</code>. Starting again is better exactly when the previous <code>current</code> is negative.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Keep a second variable <code>best</code> for the largest <code>current</code> seen so far. Start both at <code>nums[0]</code>, not at 0. Think about what happens with all-negative input if you start at 0.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Brute force tries every start and end: O(n²) with a running sum. The lesson's recurrence gets it down to one pass.</p>
+<p><strong>Key idea.</strong> <span class="insight">The best subarray ending here is either this number alone, or the best subarray ending just before it with this number added.</span> The overall answer is the best of those over all positions. Each step only needs the previous value, so one variable replaces the list.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">def maxSubArray(nums):
+    best = current = nums[0]
+    for x in nums[1:]:
+        current = max(x, current + x)       # start again here, or extend
+        best = max(best, current)
+    return best</code></pre></div>
+<p><strong>Trace</strong> <code>[-2, 1, -3, 4, -1, 2, 1, -5, 4]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>x</th>
+<th>current before</th>
+<th>extend: current + x</th>
+<th>start again: x</th>
+<th>current after</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>−2</td>
+<td></td>
+<td></td>
+<td></td>
+<td>−2</td>
+<td>−2</td>
+</tr>
+<tr>
+<td>1</td>
+<td>−2</td>
+<td>−1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>−3</td>
+<td>1</td>
+<td>−2</td>
+<td>−3</td>
+<td>−2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>−2</td>
+<td>2</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>−1</td>
+<td>4</td>
+<td>3</td>
+<td>−1</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3</td>
+<td>5</td>
+<td>2</td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr>
+<td>1</td>
+<td>5</td>
+<td>6</td>
+<td>1</td>
+<td>6</td>
+<td>6</td>
+</tr>
+<tr>
+<td>−5</td>
+<td>6</td>
+<td>1</td>
+<td>−5</td>
+<td>1</td>
+<td>6</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1</td>
+<td>5</td>
+<td>4</td>
+<td>5</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div>
+<p>Look at the row for x = 4. <code>current</code> was −2, so extending gives 2 and starting again gives 4. The negative run is dropped. That moment is the whole algorithm.</p>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Starting <code>best</code> and <code>current</code> at 0. For <code>[-3, -1, -2]</code> that returns 0, which corresponds to an empty subarray, and the problem does not allow one. Resetting <code>current</code> to 0 when it goes negative has the same flaw.</p>
+<p><strong>Follow-ups.</strong> "Return the subarray itself": remember the index where you last started again, and save the start and end whenever <code>best</code> improves. "The list is circular" (LeetCode 918): the answer is the larger of the normal maximum and <code>total − minimum subarray sum</code>. "Largest product instead of sum" (LeetCode 152): track both the largest and the smallest product ending here, because multiplying by a negative number swaps them.</p></div></details><div class="notes"><label for="note-d6-p2">My notes: what did I miss?</label><textarea id="note-d6-p2" data-note="d6-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-product-of-array-except-self">Product of Array Except Self</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d6-p3" data-key="d6-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: prefix product times suffix product · <a href="https://leetcode.com/problems/product-of-array-except-self/" target="_blank" rel="noopener">LeetCode 238</a></p><p><strong>The problem.</strong> Return a list <code>answer</code> where <code>answer[i]</code> is the product of every element of <code>nums</code> <strong>except</strong> <code>nums[i]</code>. You must run in O(n) time and <strong>may not use division</strong>.</p>
+<div class="ex">[1, 2, 3, 4]         -&gt;  [24, 12, 8, 6]
+[-1, 1, 0, -3, 3]    -&gt;  [0, 0, 9, 0, 0]</div>
+<p><strong>Before you code</strong>: why is division banned? Think about what would happen in the second example.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>"Everything except position i" is two separate groups: everything to the <strong>left</strong> of i, and everything to the <strong>right</strong> of i.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The product of everything to the left of i is a prefix product. The product of everything to the right is a suffix product. <code>answer[i]</code> is the first times the second.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>First pass, left to right: store in <code>answer[i]</code> the product of everything before i. Second pass, right to left: carry a running product of everything after i and multiply it into <code>answer[i]</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The tempting solution is: multiply everything together, then divide by <code>nums[i]</code>. It breaks when the list contains a zero, since you cannot divide by zero, and the problem forbids division anyway.</p>
+<p><strong>Brute force.</strong> For each i, multiply all the other elements: O(n²).</p>
+<p><strong>Key idea.</strong> <span class="insight">The product of everything except position i is (product of everything to its left) × (product of everything to its right).</span></p>
+<p>For <code>[1, 2, 3, 4]</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nums</td>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+<td>4</td>
+</tr>
+<tr>
+<td>product of everything to the left</td>
+<td>1</td>
+<td>1</td>
+<td>2</td>
+<td>6</td>
+</tr>
+<tr>
+<td>product of everything to the right</td>
+<td>24</td>
+<td>12</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>answer = left × right</td>
+<td>24</td>
+<td>12</td>
+<td>8</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div>
+<p>An empty side counts as 1, the number that changes nothing when you multiply by it, just as an empty sum counts as 0.</p>
+<p><strong>Optimal.</strong> Two passes, and the output list doubles as storage for the left products.</p>
+<div class="codewrap"><pre><code class="py">def productExceptSelf(nums):
+    n = len(nums)
+    answer = [1] * n
+    left = 1                            # product of everything before index i
+    for i in range(n):
+        answer[i] = left
+        left *= nums[i]
+    right = 1                           # product of everything after index i
+    for i in range(n - 1, -1, -1):
+        answer[i] *= right
+        right *= nums[i]
+    return answer</code></pre></div>
+<p>In each loop, the order of the two lines matters: <strong>use</strong> the running product first, <strong>then</strong> multiply the current element into it. That keeps <code>nums[i]</code> itself out of <code>answer[i]</code>.</p>
+<p><strong>Trace</strong> <code>[1, 2, 3, 4]</code>. After the first pass, <code>answer = [1, 1, 2, 6]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>right before</th>
+<th>answer[i] after</th>
+<th>right after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>6 × 1 = 6</td>
+<td>4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>4</td>
+<td>2 × 4 = 8</td>
+<td>12</td>
+</tr>
+<tr>
+<td>1</td>
+<td>12</td>
+<td>1 × 12 = 12</td>
+<td>24</td>
+</tr>
+<tr>
+<td>0</td>
+<td>24</td>
+<td>1 × 24 = 24</td>
+<td>24</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time. O(1) extra space, because the output list does not count; say that explicitly in the interview.</p>
+<p><strong>Zeros need no special handling.</strong> In <code>[-1, 1, 0, -3, 3]</code>, every position except index 2 has the zero on one of its sides, so its answer is 0. Index 2 gets (−1 × 1) × (−3 × 3) = 9.</p>
+<p><strong>Common mistakes.</strong> Multiplying the current element in before using the running product. Writing <code>range(n - 1, 0, -1)</code>, which stops before index 0.</p></div></details><div class="notes"><label for="note-d6-p3">My notes: what did I miss?</label><textarea id="note-d6-p3" data-note="d6-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-contiguous-array">Contiguous Array</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d6-p4" data-key="d6-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: running balance + first index seen · <a href="https://leetcode.com/problems/contiguous-array/" target="_blank" rel="noopener">LeetCode 525</a></p><p><strong>The problem.</strong> <code>nums</code> contains only 0s and 1s. Return the length of the longest contiguous subarray that has an equal number of 0s and 1s.</p>
+<div class="ex">[0, 1]                       -&gt;  2
+[0, 1, 0]                    -&gt;  2
+[0, 0, 1, 0, 0, 0, 1, 1]     -&gt;  6     (indices 2 through 7)</div>
+<p><strong>Before you code</strong>: "equal numbers of two things" can be turned into a statement about a sum. How?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Treat every 0 as −1 and every 1 as +1. A subarray with equal numbers of 0s and 1s then has a sum of exactly 0.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep a running <strong>balance</strong>. If the balance has the same value at two different positions, the elements between those positions add up to 0.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>You want the <strong>longest</strong> such stretch, so for each balance value remember the <strong>first</strong> index where it occurred, and never overwrite it. Start with balance 0 at index −1, the position "before the list".</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Counting 0s and 1s separately for every subarray is O(n²). The reframing turns it into "longest subarray with sum 0", which is the running-total idea with a different thing stored in the map.</p>
+<p><strong>Key idea.</strong> <span class="insight">If the running balance is the same at two positions, everything between them cancels out.</span> The further apart those two positions are, the longer the subarray. So for each balance, store the earliest index where it appeared.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">def findMaxLength(nums):
+    first_seen = {0: -1}                    # balance 0 "occurs" just before the list starts
+    balance = 0
+    best = 0
+    for i, x in enumerate(nums):
+        balance += 1 if x == 1 else -1
+        if balance in first_seen:
+            best = max(best, i - first_seen[balance])
+        else:
+            first_seen[balance] = i         # only the first occurrence is kept
+    return best</code></pre></div>
+<p><strong>Why <code>{0: -1}</code>?</strong> It is the leading zero again. If the balance returns to 0 at index i, the whole stretch from index 0 to i is balanced, and its length is i + 1, which is i − (−1).</p>
+<p><strong>Why is the length <code>i - first_seen[balance]</code> and not that plus one?</strong> The stored index is the position where the balance was <strong>already</strong> at this value. The balanced stretch starts on the element <strong>after</strong> it.</p>
+<p><strong>Trace</strong> <code>[0, 0, 1, 0, 0, 0, 1, 1]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>x</th>
+<th>balance</th>
+<th>seen before?</th>
+<th>length</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>−1</td>
+<td>no: store −1 → 0</td>
+<td></td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>−2</td>
+<td>no: store −2 → 1</td>
+<td></td>
+<td>0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1</td>
+<td>−1</td>
+<td>yes, at 0</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0</td>
+<td>−2</td>
+<td>yes, at 1</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>0</td>
+<td>−3</td>
+<td>no: store −3 → 4</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0</td>
+<td>−4</td>
+<td>no: store −4 → 5</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1</td>
+<td>−3</td>
+<td>yes, at 4</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1</td>
+<td>−2</td>
+<td>yes, at 1</td>
+<td>6</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(n) space.</p>
+<p><strong>Common mistakes.</strong> Overwriting <code>first_seen[balance]</code> each time, which finds the shortest stretch instead of the longest. Leaving out the <code>{0: -1}</code> entry and missing subarrays that start at index 0.</p>
+<p><strong>Compare with Subarray Sum Equals K.</strong> Same running total, same lookup. There the map stored <strong>how many times</strong> each total occurred, because the question was "how many". Here it stores <strong>where it first occurred</strong>, because the question is "how long".</p></div></details><div class="notes"><label for="note-d6-p4">My notes: what did I miss?</label><textarea id="note-d6-p4" data-note="d6-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-corporate-flight-bookings">Corporate Flight Bookings</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d6-p5" data-key="d6-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: difference array · <a href="https://leetcode.com/problems/corporate-flight-bookings/" target="_blank" rel="noopener">LeetCode 1109</a></p><p><strong>The problem.</strong> There are <code>n</code> flights numbered 1 to n. Each booking is <code>[first, last, seats]</code>, meaning <code>seats</code> seats were reserved on <strong>every</strong> flight from <code>first</code> to <code>last</code>, both included. Return a list of the total seats reserved on each flight.</p>
+<div class="ex">bookings = [[1, 2, 10], [2, 3, 20], [2, 5, 25]], n = 5   -&gt;  [10, 55, 45, 25, 25]
+bookings = [[1, 2, 10], [2, 2, 15]], n = 2               -&gt;  [10, 25]</div>
+<p>There can be up to 20,000 flights and 20,000 bookings.</p>
+<p><strong>Before you code</strong>: what does the direct approach cost when every booking covers all the flights?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Adding <code>seats</code> to every flight in every booking's range is up to 20,000 × 20,000 steps. Which idea from the lesson makes each range update cost O(1)?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>A difference array. For each booking, add <code>seats</code> at the first flight and subtract <code>seats</code> just after the last flight. Then take a running total.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Flights are numbered from 1 but list indices start at 0. Flight <code>first</code> is index <code>first - 1</code>. The position just after flight <code>last</code> is index <code>last</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Many "add to a whole range" instructions, then one read of the final values. That is exactly what a difference array is for.</p>
+<p><strong>Brute force.</strong></p>
+<div class="codewrap"><pre><code class="py">def corpFlightBookings(bookings, n):
+    seats_on = [0] * n
+    for first, last, seats in bookings:
+        for flight in range(first - 1, last):
+            seats_on[flight] += seats
+    return seats_on</code></pre></div>
+<p>O(bookings × n) in the worst case: up to 400 million steps.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">def corpFlightBookings(bookings, n):
+    marks = [0] * (n + 1)
+    for first, last, seats in bookings:
+        marks[first - 1] += seats           # the increase starts at this flight
+        marks[last] -= seats                # and stops after flight `last`
+    result = []
+    running = 0
+    for i in range(n):
+        running += marks[i]
+        result.append(running)
+    return result</code></pre></div>
+<p><strong>Trace</strong> the first example. Index 0 is flight 1.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>index</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>after [1, 2, 10]</td>
+<td>+10</td>
+<td>0</td>
+<td>−10</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>after [2, 3, 20]</td>
+<td>+10</td>
+<td>+20</td>
+<td>−10</td>
+<td>−20</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>after [2, 5, 25]</td>
+<td>+10</td>
+<td>+45</td>
+<td>−10</td>
+<td>−20</td>
+<td>0</td>
+<td>−25</td>
+</tr>
+<tr>
+<td>running total</td>
+<td>10</td>
+<td>55</td>
+<td>45</td>
+<td>25</td>
+<td>25</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(bookings + n) time, O(n) space.</p>
+<p><strong>Common mistakes.</strong> Using <code>marks[last + 1]</code>, which is right for 0-based ranges but one too far here, because <code>last</code> is a 1-based flight number and is therefore already the 0-based index of the position after it. Making <code>marks</code> only <code>n</code> long, so that a booking reaching the last flight writes out of range.</p>
+<p><strong>Where this appears again.</strong> Car Pooling (LeetCode 1094) is the same structure: passengers get on at one stop and off at another, and you check whether the running total ever exceeds the capacity. Counting how many meetings overlap at each moment, on Day 20, uses the same marks.</p></div></details><div class="notes"><label for="note-d6-p5">My notes: what did I miss?</label><textarea id="note-d6-p5" data-note="d6-p5"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li><code>prefix[i]</code> is the sum of the first i elements, with <code>prefix[0] = 0</code>. The sum of <code>nums[i..j]</code> is <code>prefix[j + 1] - prefix[i]</code>.</li>
+<li>Prepare once in O(n), then answer each range question in O(1).</li>
+<li>For subarrays with a given sum, keep a running total and a hash map of earlier totals, and look up <code>prefix − k</code>. It works with negative numbers. Start the map with total 0.</li>
+<li>Store <strong>counts</strong> to answer "how many", and <strong>first index</strong> to answer "how long".</li>
+<li>Prefix and suffix summaries work for products and maximums as well as sums.</li>
+<li>A difference array turns each range update into two writes; a running total at the end gives the result.</li>
+<li>Kadane: the best subarray ending here is <code>max(x, previous best + x)</code>.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Tool</th>
+<th>Time / extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Range Sum Query</td>
+<td>Prefix array</td>
+<td>O(n) set-up, O(1) per question / O(n)</td>
+</tr>
+<tr>
+<td>Subarray Sum Equals K</td>
+<td>Running total + map of counts</td>
+<td>O(n) / O(n)</td>
+</tr>
+<tr>
+<td>Find Pivot Index</td>
+<td>Running total against the grand total</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Maximum Subarray</td>
+<td>Kadane</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Product of Array Except Self</td>
+<td>Prefix product × suffix product</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Contiguous Array</td>
+<td>Running balance + map of first index</td>
+<td>O(n) / O(n)</td>
+</tr>
+<tr>
+<td>Corporate Flight Bookings</td>
+<td>Difference array</td>
+<td>O(bookings + n) / O(n)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>What does <code>prefix[i]</code> hold, and how long is the prefix array?</summary><div class="d-body"><p>The sum of the first i elements, <code>nums[0]</code> to <code>nums[i - 1]</code>. It has one more entry than the input, because <code>prefix[0]</code> is 0.</p></div></details>
+<details class="q"><summary>Give the formula for the sum of <code>nums[i]</code> through <code>nums[j]</code>.</summary><div class="d-body"><p><code>prefix[j + 1] - prefix[i]</code>.</p></div></details>
+<details class="q"><summary>Why does the prefix array start with a zero?</summary><div class="d-body"><p>So that ranges starting at index 0 use the same formula as every other range. It represents the total before any element.</p></div></details>
+<details class="q"><summary>In Subarray Sum Equals K, what do you look up at each position, and why?</summary><div class="d-body"><p><code>prefix − k</code>. A subarray ending here sums to k exactly when the running total just before it started was <code>prefix − k</code>.</p></div></details>
+<details class="q"><summary>In that problem, why must <code>seen[0] = 1</code> be set before the loop?</summary><div class="d-body"><p>So that subarrays starting at index 0 are counted. The running total before any element is 0, and it has occurred once.</p></div></details>
+<details class="q"><summary>Why can't you solve Product of Array Except Self by dividing the total product by each element?</summary><div class="d-body"><p>A zero in the list makes the division impossible, and the problem forbids division. Prefix and suffix products avoid it.</p></div></details>
+<details class="q"><summary>In Kadane's algorithm, when do you start a new subarray instead of extending?</summary><div class="d-body"><p>When the best sum ending at the previous position is negative, since adding it would only make the total smaller.</p></div></details>
+<details class="q"><summary>How does a difference array apply "add 5 to positions 2 through 6"?</summary><div class="d-body"><p>Add 5 at index 2 and subtract 5 at index 7. A running total over the marks then gives each position its final value.</p></div></details>
+<details class="q"><summary>A sum problem has negative numbers. Which tools are still available?</summary><div class="d-body"><p>A prefix array, a running total with a hash map, Kadane's algorithm and a difference array. The sliding window is not.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Re-code Range Sum Query and Subarray Sum Equals K from a blank file. Trace <code>[1, -1, 0]</code> with k = 0 by hand.</li>
+<li>Write Kadane's algorithm from memory and explain the <code>max</code> line out loud.</li>
+<li>Add to your mistake log, then read through the whole log. Tomorrow is review day and your first timed mock interview.</li>
+</ol>

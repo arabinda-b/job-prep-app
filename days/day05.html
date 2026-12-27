@@ -1,0 +1,826 @@
+<header class="hero"><p class="kicker">Week 1 · Day 5 of 30</p><h1>Sliding window</h1><p class="lead">Answer questions about contiguous stretches of an array or string in one pass, by keeping a window that grows on the right and shrinks on the left and never recounting what is inside it.</p></header><p>A huge number of interview questions ask about a <strong>contiguous</strong> piece of a sequence: the longest substring with some property, the shortest subarray that reaches a total, every block of k elements. The brute force tries every start and every end. The sliding window gets the same answer in a single pass.</p>
+<p>A sliding window is two pointers moving in the same direction, <code>left</code> and <code>right</code>, plus a small summary of what lies between them. Today builds it up from the simplest case.</p>
+<p>Two words you will see all day: a <strong>subarray</strong> is a contiguous slice of a list, and a <strong>substring</strong> is a contiguous slice of a string. Contiguous means no gaps. (A <strong>subsequence</strong> may skip elements. Windows do not handle subsequences; that is dynamic programming, in week 3.)</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Maximum Average Subarray I</td><td>Easy</td><td>LeetCode 643</td></tr><tr><td>Example 2</td><td>Longest Substring Without Repeating Characters</td><td>Medium</td><td>LeetCode 3</td></tr><tr><td>Problem 1</td><td>Minimum Size Subarray Sum</td><td>Medium</td><td>LeetCode 209</td></tr><tr><td>Problem 2</td><td>Max Consecutive Ones III</td><td>Medium</td><td>LeetCode 1004</td></tr><tr><td>Problem 3</td><td>Permutation in String</td><td>Medium</td><td>LeetCode 567</td></tr><tr><td>Problem 4</td><td>Longest Repeating Character Replacement</td><td>Medium</td><td>LeetCode 424</td></tr><tr><td>Problem 5</td><td>Minimum Window Substring</td><td>Hard</td><td>LeetCode 76</td></tr></table></div>
+<h2 id="idea">From a nested loop to a window</h2>
+<p>Here is a question: in a list of daily sales, which 3 consecutive days had the highest total?</p>
+<p>The obvious approach adds up every block of 3.</p>
+<div class="codewrap"><pre><code class="py">def best_three_days_slow(sales):
+    best = float("-inf")
+    for start in range(len(sales) - 2):
+        total = sales[start] + sales[start + 1] + sales[start + 2]
+        best = max(best, total)
+    return best</code></pre></div>
+<p>Fine for 3 days. For a block of size k it becomes an inner loop of k additions for each of n starts: O(n × k).</p>
+<p>Now look at two neighbouring blocks.</p>
+<div class="ex">sales:    [4, 2, 7, 1, 8, 3]
+
+block 0:  [4, 2, 7]              total 13
+block 1:     [2, 7, 1]           total 10</div>
+<p>They share the 2 and the 7. The second block is the first block <strong>minus the 4 that left, plus the 1 that entered</strong>. So 13 − 4 + 1 = 10, with no need to add the middle again.</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">When the window moves one step, only two elements change: one enters and one leaves. Update the summary for those two and leave everything else alone.</span> That single observation is the whole technique.</p></div>
+<h2 id="fixed">Fixed-size windows</h2>
+<p>When the problem gives you the window length k, the recipe is short: build the first window, then slide.</p>
+<div class="codewrap"><pre><code class="py">def max_sum_of_k(nums, k):
+    window = sum(nums[:k])                      # the first window
+    best = window
+    for right in range(k, len(nums)):
+        window += nums[right]                   # the element entering on the right
+        window -= nums[right - k]               # the element leaving on the left
+        best = max(best, window)
+    return best</code></pre></div>
+<p>When <code>right</code> is the index of the newest element, the window covers indices <code>right - k + 1</code> to <code>right</code>. The element that just fell off the left is therefore at index <code>right - k</code>. That expression is where off-by-one mistakes happen, so check it on a small case: with k = 3 and <code>right = 3</code>, the window is indices 1 to 3, and index 0 has left. <code>3 - 3 = 0</code>. Correct.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>right</th>
+<th>enters</th>
+<th>leaves</th>
+<th>window total</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(start)</td>
+<td>4, 2, 7</td>
+<td></td>
+<td>13</td>
+<td>13</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>4</td>
+<td>10</td>
+<td>13</td>
+</tr>
+<tr>
+<td>4</td>
+<td>8</td>
+<td>2</td>
+<td>16</td>
+<td>16</td>
+</tr>
+<tr>
+<td>5</td>
+<td>3</td>
+<td>7</td>
+<td>12</td>
+<td>16</td>
+</tr>
+</tbody>
+</table></div>
+<p>O(n) time, O(1) space, whatever k is.</p>
+<h2 id="variable">Variable-size windows</h2>
+<p>Most problems do not fix the size. They ask for the <strong>longest</strong> or the <strong>shortest</strong> window that satisfies a condition. Now both ends move, but the routine is the same every time:</p>
+<ol>
+<li>Move <code>right</code> forward by one, and add that element to the summary.</li>
+<li>Move <code>left</code> forward as far as the rule requires, removing elements from the summary.</li>
+<li>Record an answer.</li>
+</ol>
+<p>The two cases differ only in <strong>when you shrink</strong> and <strong>when you record</strong>.</p>
+<h3>Longest window that is valid</h3>
+<p>Grow freely. When the window breaks the rule, shrink from the left until it is valid again. Then record it.</p>
+<div class="codewrap"><pre><code class="py">left = 0
+best = 0
+for right in range(len(seq)):
+    # 1. add seq[right] to the summary
+    while window_is_invalid:
+        # 2. remove seq[left] from the summary
+        left += 1
+    best = max(best, right - left + 1)      # 3. the window is valid here</code></pre></div>
+<h3>Shortest window that is valid</h3>
+<p>Grow until the window becomes valid. Then shrink it as far as it will go <strong>while it stays valid</strong>, recording at each step, because every one of those smaller windows is a candidate.</p>
+<div class="codewrap"><pre><code class="py">left = 0
+best = float("inf")
+for right in range(len(seq)):
+    # 1. add seq[right] to the summary
+    while window_is_valid:
+        best = min(best, right - left + 1)  # 3. record before shrinking
+        # 2. remove seq[left] from the summary
+        left += 1</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>Longest</th>
+<th>Shortest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shrink while the window is…</td>
+<td>invalid</td>
+<td>valid</td>
+</tr>
+<tr>
+<td>Record the answer…</td>
+<td>after the shrinking loop</td>
+<td>inside the shrinking loop, before each removal</td>
+</tr>
+<tr>
+<td>Start <code>best</code> at…</td>
+<td>0</td>
+<td>infinity</td>
+</tr>
+</tbody>
+</table></div>
+<p>The length of a window from <code>left</code> to <code>right</code>, both included, is <code>right - left + 1</code>. With <code>left = 2</code> and <code>right = 4</code> the window holds indices 2, 3 and 4: three elements, and 4 − 2 + 1 = 3.</p>
+<h2 id="state">What to keep as the summary</h2>
+<p>The summary is whatever lets you check the rule in O(1) and update it in O(1) when one element enters or leaves.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>The rule is about…</th>
+<th>Summary</th>
+<th>Add an element</th>
+<th>Remove an element</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The total</td>
+<td>A number</td>
+<td><code>total += x</code></td>
+<td><code>total -= x</code></td>
+</tr>
+<tr>
+<td>No repeats</td>
+<td>A set</td>
+<td><code>window.add(x)</code></td>
+<td><code>window.remove(x)</code></td>
+</tr>
+<tr>
+<td>How many of each</td>
+<td>A dictionary of counts</td>
+<td><code>count[x] += 1</code></td>
+<td><code>count[x] -= 1</code></td>
+</tr>
+<tr>
+<td>How many zeros (or any one kind)</td>
+<td>A counter</td>
+<td><code>zeros += 1</code> if it is a zero</td>
+<td><code>zeros -= 1</code> if it was a zero</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cost">Why a window is O(n)</h2>
+<p>The templates have a <code>while</code> loop inside a <code>for</code> loop, which looks like O(n²). It is not, for the reason you met in Longest Consecutive Sequence on Day 3.</p>
+<p><code>right</code> moves forward n times in total. <code>left</code> also only ever moves forward, and it can never pass <code>right</code>, so it moves at most n times <strong>in total across the whole run</strong>. The inner loop might do several removals in one step, but then it does fewer in others. Altogether: at most n additions and n removals. That is O(n).</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"Each element is added to the window once and removed at most once, so even though there's a loop inside a loop, the total work is linear."</p></div>
+<h2 id="when">When a window works, and when it does not</h2>
+<p>The window relies on one property. For a "longest" problem it is this: <strong>once a window is invalid, making it bigger can never fix it.</strong> That is what makes shrinking the only sensible response.</p>
+<p>"No repeated characters" has this property: adding more characters never removes a duplicate. "Sum is at most 100, with positive numbers" has it too: adding a positive number only raises the sum.</p>
+<p>Now take "sum equals exactly 7" on a list that contains <strong>negative</strong> numbers. A window with sum 9 is over the target, so the template would shrink. But the next element might be −2, which would have brought the sum to exactly 7 without shrinking at all. Growing could fix the window, so the logic breaks.</p>
+<div class="note warn"><p class="lbl">Watch out</p><p>If the problem is about sums and the numbers can be negative, a sliding window is the wrong tool. Use prefix sums with a hash map, which is tomorrow's lesson.</p></div>
+<details class="check"><summary><b>Check yourself.</b> Does a sliding window work for "longest subarray whose sum is at most k" when all the numbers are positive? What about when some are negative?</summary><div class="d-body"><p>With positive numbers, yes: adding an element only increases the sum, so an over-limit window can only be fixed by shrinking. With negative numbers, no: adding a negative element could bring an over-limit window back under, so shrinking might throw away the best answer.</p></div></details>
+<h3>Recognising a window problem</h3>
+<ul>
+<li>The words <strong>contiguous</strong>, <strong>subarray</strong> or <strong>substring</strong>.</li>
+<li>The words <strong>longest</strong>, <strong>shortest</strong>, <strong>at most k</strong> or <strong>at least k</strong>.</li>
+<li>"Every block of size k."</li>
+<li>A brute force that tries every start and every end.</li>
+</ul>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-maximum-average-subarray-i">Maximum Average Subarray I</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d5-w1" data-key="d5-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/maximum-average-subarray-i/" target="_blank" rel="noopener">LeetCode 643</a></p><p><strong>The problem.</strong> Given a list of integers <code>nums</code> and an integer <code>k</code>, find the contiguous subarray of length exactly <code>k</code> with the largest average, and return that average.</p>
+<div class="ex">nums = [1, 12, -5, -6, 50, 3], k = 4   -&gt;  12.75     (12 - 5 - 6 + 50 = 51, and 51 / 4 = 12.75)
+nums = [5], k = 1                      -&gt;  5.0</div>
+<p>The list can have up to 100,000 numbers.</p>
+<h3>Step 1: clarify</h3>
+<p>The length is exactly k, not "at most k". The numbers can be negative. k is never larger than the list. The answer is a decimal number.</p>
+<h3>Step 2: examples</h3>
+<p>With k = 4 there are three windows in the first example: sums 2, 51 and 42. The largest is 51.</p>
+<h3>Step 3: brute force</h3>
+<p>For every start position, add up k numbers. That is O(n × k). With n = 100,000 and k = 50,000 it is billions of steps.</p>
+<h3>Step 4: optimise</h3>
+<p>The window size is fixed, so use the fixed-window recipe. One more simplification: every window has the same length, so <strong>the largest average belongs to the largest sum</strong>. Track sums, and divide once at the end. That avoids comparing decimals in the loop.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def findMaxAverage(nums, k):
+    window = sum(nums[:k])
+    best = window
+    for right in range(k, len(nums)):
+        window += nums[right] - nums[right - k]     # one enters, one leaves
+        best = max(best, window)
+    return best / k</code></pre></div>
+<h3>Step 6: test</h3>
+<p>Trace <code>[1, 12, -5, -6, 50, 3]</code>, k = 4.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>right</th>
+<th>enters</th>
+<th>leaves</th>
+<th>window sum</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(start)</td>
+<td>1, 12, −5, −6</td>
+<td></td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>50</td>
+<td>1</td>
+<td>51</td>
+<td>51</td>
+</tr>
+<tr>
+<td>5</td>
+<td>3</td>
+<td>12</td>
+<td>42</td>
+<td>51</td>
+</tr>
+</tbody>
+</table></div>
+<p>Returns 51 / 4 = 12.75.</p>
+<p>Edge cases. <code>k</code> equal to the length: the loop does not run and the answer is the average of everything. All negative numbers: <code>best</code> starts at the first window's sum, not at 0, so a negative answer is handled. Starting <code>best</code> at 0 is the classic bug here.</p>
+<h3>Step 7: analyse</h3>
+<p>O(n) time: one pass after the first window. O(1) extra space.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"The window size is fixed, so I'll compute the first window's sum, then slide: add the entering element, subtract the leaving one. Since all windows have the same length, I'll compare sums and divide by k once at the end."</p></div><div class="notes"><label for="note-d5-w1">My notes: what did I miss?</label><textarea id="note-d5-w1" data-note="d5-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-longest-substring-without-repeating-characters">Longest Substring Without Repeating Characters</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d5-w2" data-key="d5-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/longest-substring-without-repeating-characters/" target="_blank" rel="noopener">LeetCode 3</a></p><p><strong>The problem.</strong> Given a string <code>s</code>, return the length of the longest substring in which no character appears more than once.</p>
+<div class="ex">"abcabcbb"   -&gt;  3    ("abc")
+"bbbbb"      -&gt;  1    ("b")
+"pwwkew"     -&gt;  3    ("wke"; note that "pwke" is not a substring, because it skips a character)
+""           -&gt;  0</div>
+<p>The string can be up to 50,000 characters and may contain letters, digits, spaces and symbols.</p>
+<h3>Step 1: clarify</h3>
+<p>Substring means contiguous. Upper and lower case are different characters. A space is a character like any other. An empty string gives 0.</p>
+<h3>Step 2: examples</h3>
+<p>In "pwwkew", the answer cannot include both w's from the middle. The best is "wke" or "kew", both of length 3.</p>
+<h3>Step 3: brute force</h3>
+<p>Check every substring. There are about n²/2 of them, and checking one for repeats takes up to n steps: O(n³). A smarter brute force extends from each start until the first repeat: O(n²). Still too slow for 50,000 characters.</p>
+<h3>Step 4: optimise</h3>
+<p>"Longest contiguous stretch with a rule" is the variable-window signal, in its <strong>longest</strong> form.</p>
+<ul>
+<li><strong>The rule:</strong> no repeated character.</li>
+<li><strong>The summary:</strong> a set of the characters currently in the window.</li>
+<li><strong>Is the rule the right kind?</strong> Yes. Once a window contains a duplicate, making it longer cannot remove the duplicate.</li>
+</ul>
+<p>When the character at <code>right</code> is already in the set, the window has to lose the earlier copy of it. The only way to do that is to remove characters from the left until that copy is gone.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def lengthOfLongestSubstring(s):
+    window = set()
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        while ch in window:                 # the new character would be a repeat
+            window.remove(s[left])          # drop characters from the left...
+            left += 1                       # ...until the old copy has gone
+        window.add(ch)
+        best = max(best, right - left + 1)
+    return best</code></pre></div>
+<p>Here the shrinking happens <strong>before</strong> adding the new character, so the set never actually holds a duplicate. It is the same recipe as the template, arranged to suit a set.</p>
+<h3>Step 6: test</h3>
+<p>Trace "pwwkew".</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>right</th>
+<th>ch</th>
+<th>shrinking</th>
+<th>window after</th>
+<th>length</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>p</td>
+<td>none</td>
+<td>p</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>w</td>
+<td>none</td>
+<td>pw</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>2</td>
+<td>w</td>
+<td>remove p, remove w</td>
+<td>w</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>k</td>
+<td>none</td>
+<td>wk</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>e</td>
+<td>none</td>
+<td>wke</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>w</td>
+<td>remove w</td>
+<td>kew</td>
+<td>3</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>At <code>right = 2</code>, two removals were needed: dropping "p" did not help, so the loop went round again and dropped the first "w". That is why it must be <code>while</code>, not <code>if</code>.</p>
+<p>Edge cases: an empty string never enters the loop and returns 0. "bbbbb" removes and re-adds "b" each step, and the length stays 1.</p>
+<h3>Step 7: analyse</h3>
+<p>Each character is added once and removed at most once: O(n) time. The set holds at most one of each distinct character: O(min(n, size of the alphabet)) space.</p>
+<h3>A faster shrink</h3>
+<p>Removing characters one at a time is not necessary if we remember <strong>where</strong> each character was last seen. On a repeat, <code>left</code> can jump straight past the old copy.</p>
+<div class="codewrap"><pre><code class="py">def lengthOfLongestSubstring(s):
+    last_seen = {}                          # character -&gt; the index where it last appeared
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        if ch in last_seen and last_seen[ch] &gt;= left:
+            left = last_seen[ch] + 1        # jump past the earlier copy
+        last_seen[ch] = right
+        best = max(best, right - left + 1)
+    return best</code></pre></div>
+<div class="note warn"><p class="lbl">Watch out</p><p>The check <code>last_seen[ch] &gt;= left</code> is essential. Take "abba". When <code>right</code> reaches the final "a", <code>left</code> is already 2, and the earlier "a" at index 0 is outside the window. Without the check, <code>left</code> would jump <strong>backwards</strong> to 1 and the code would report 3 instead of 2. A character only counts as a repeat if its last position is inside the current window.</p></div>
+<p>Both versions are O(n). Write the set version first; it follows the template and is harder to get wrong.</p><div class="notes"><label for="note-d5-w2">My notes: what did I miss?</label><textarea id="note-d5-w2" data-note="d5-w2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-minimum-size-subarray-sum">Minimum Size Subarray Sum</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d5-p1" data-key="d5-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: shortest valid window, running sum · <a href="https://leetcode.com/problems/minimum-size-subarray-sum/" target="_blank" rel="noopener">LeetCode 209</a></p><p><strong>The problem.</strong> Given a list of <strong>positive</strong> integers <code>nums</code> and a positive integer <code>target</code>, return the length of the shortest contiguous subarray whose sum is at least <code>target</code>. If there is none, return 0.</p>
+<div class="ex">target = 7,  nums = [2, 3, 1, 2, 4, 3]          -&gt;  2    ([4, 3])
+target = 4,  nums = [1, 4, 4]                   -&gt;  1    ([4])
+target = 11, nums = [1, 1, 1, 1, 1, 1, 1, 1]    -&gt;  0</div>
+<p><strong>Before you code</strong>: the word "positive" is in the problem for a reason. What does it guarantee?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>This is the <strong>shortest</strong> version of the variable window. The rule is "sum is at least target". What is the summary?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep a running total. Grow the window until the total reaches the target. Then shrink from the left <strong>while it still reaches the target</strong>, recording the length each time.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Because every number is positive, removing an element always lowers the total and adding one always raises it. That is what makes the grow-then-shrink logic safe.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Shortest valid window, with a running sum as the summary. All numbers positive means a window that is too small can only be fixed by growing, and a valid window can be squeezed from the left until it stops being valid.</p>
+<p><strong>Brute force.</strong> For each start, extend until the sum reaches the target: O(n²).</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">def minSubArrayLen(target, nums):
+    left = 0
+    total = 0
+    best = float("inf")
+    for right, x in enumerate(nums):
+        total += x
+        while total &gt;= target:                      # valid: try to make it shorter
+            best = min(best, right - left + 1)      # record before shrinking
+            total -= nums[left]
+            left += 1
+    return 0 if best == float("inf") else best</code></pre></div>
+<p><strong>Trace</strong> <code>target = 7</code>, <code>nums = [2, 3, 1, 2, 4, 3]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>right</th>
+<th>x</th>
+<th>total after adding</th>
+<th>shrinking steps</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>2</td>
+<td>2</td>
+<td>none</td>
+<td>∞</td>
+</tr>
+<tr>
+<td>1</td>
+<td>3</td>
+<td>5</td>
+<td>none</td>
+<td>∞</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1</td>
+<td>6</td>
+<td>none</td>
+<td>∞</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2</td>
+<td>8</td>
+<td>length 4 recorded; remove 2, total 6</td>
+<td>4</td>
+</tr>
+<tr>
+<td>4</td>
+<td>4</td>
+<td>10</td>
+<td>length 4; remove 3, total 7; length 3; remove 1, total 6</td>
+<td>3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>3</td>
+<td>9</td>
+<td>length 3; remove 2, total 7; length 2; remove 4, total 3</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Recording the length after the shrinking loop instead of inside it; by then the window is no longer valid. Forgetting to turn "never found" into 0.</p>
+<p><strong>Follow-up.</strong> "What if the numbers can be negative?" Then the window logic fails, as the lesson explained, and the standard answer uses prefix sums with a monotonic queue (LeetCode 862, a hard problem). Naming the reason the window fails is what the interviewer wants to hear.</p></div></details><div class="notes"><label for="note-d5-p1">My notes: what did I miss?</label><textarea id="note-d5-p1" data-note="d5-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-max-consecutive-ones-iii">Max Consecutive Ones III</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d5-p2" data-key="d5-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: longest window with at most k of something · <a href="https://leetcode.com/problems/max-consecutive-ones-iii/" target="_blank" rel="noopener">LeetCode 1004</a></p><p><strong>The problem.</strong> <code>nums</code> contains only 0s and 1s. You may flip at most <code>k</code> of the 0s into 1s. Return the length of the longest run of consecutive 1s you can produce.</p>
+<div class="ex">nums = [1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0], k = 2                           -&gt;  6
+nums = [0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1], k = 3   -&gt;  10</div>
+<p><strong>Before you code</strong>: you do not need to flip anything. Restate the problem as a question about a window.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>A run of 1s made by flipping at most k zeros is the same thing as a window that <strong>contains at most k zeros</strong>. Find the longest such window.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The summary is a single number: how many zeros are in the window. The window is invalid when that number is greater than k.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The reframing is the whole problem. "Flip at most k zeros to get the longest run of 1s" means "find the longest window with at most k zeros in it". Nothing is ever modified.</p>
+<p><strong>Optimal.</strong> The longest-window template, with a zero counter.</p>
+<div class="codewrap"><pre><code class="py">def longestOnes(nums, k):
+    left = 0
+    zeros = 0
+    best = 0
+    for right, x in enumerate(nums):
+        if x == 0:
+            zeros += 1
+        while zeros &gt; k:                    # too many zeros: shrink
+            if nums[left] == 0:
+                zeros -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best</code></pre></div>
+<p><strong>Trace</strong> the first example, <code>k = 2</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>right</th>
+<th>x</th>
+<th>zeros</th>
+<th>shrink</th>
+<th>window (left..right)</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–2</td>
+<td>1, 1, 1</td>
+<td>0</td>
+<td>none</td>
+<td>0..2</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td>none</td>
+<td>0..3</td>
+<td>4</td>
+</tr>
+<tr>
+<td>4</td>
+<td>0</td>
+<td>2</td>
+<td>none</td>
+<td>0..4</td>
+<td>5</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0</td>
+<td>3</td>
+<td>left moves to 4, removing the zero at index 3</td>
+<td>4..5</td>
+<td>5</td>
+</tr>
+<tr>
+<td>6–9</td>
+<td>1, 1, 1, 1</td>
+<td>2</td>
+<td>none</td>
+<td>4..9</td>
+<td>6</td>
+</tr>
+<tr>
+<td>10</td>
+<td>0</td>
+<td>3</td>
+<td>left moves to 5, removing the zero at index 4</td>
+<td>5..10</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Actually flipping values in the list. Decreasing <code>zeros</code> every time <code>left</code> moves, instead of only when the element leaving is a zero.</p>
+<p><strong>The pattern.</strong> <span class="insight">"You may change at most k things" nearly always means "find the longest window containing at most k of those things".</span> The next two problems are the same idea with a richer summary.</p></div></details><div class="notes"><label for="note-d5-p2">My notes: what did I miss?</label><textarea id="note-d5-p2" data-note="d5-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-permutation-in-string">Permutation in String</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d5-p3" data-key="d5-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: fixed window of letter counts · <a href="https://leetcode.com/problems/permutation-in-string/" target="_blank" rel="noopener">LeetCode 567</a></p><p><strong>The problem.</strong> Return <code>True</code> if <code>s2</code> contains a permutation of <code>s1</code> as a substring: some contiguous stretch of <code>s2</code> that uses exactly the letters of <code>s1</code>, in any order.</p>
+<div class="ex">s1 = "ab", s2 = "eidbaooo"   -&gt;  True     ("ba" is in s2)
+s1 = "ab", s2 = "eidboaoo"   -&gt;  False</div>
+<p>Both strings contain lowercase letters and can be up to 10,000 characters.</p>
+<p><strong>Before you code</strong>: how long must the matching stretch of <code>s2</code> be? What does that tell you about the kind of window?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>A permutation of <code>s1</code> has exactly <code>len(s1)</code> characters. So you only need to look at windows of that one length: a fixed window.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Two strings are permutations of each other when their letter counts are equal (Valid Anagram, Day 1). Keep the letter counts of the current window and compare them with the counts of <code>s1</code>.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Do not rebuild the counts for each window. When the window slides, add one to the count of the entering letter and subtract one from the count of the leaving letter.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This joins two things you know: anagram checking by counts, and a fixed-size window.</p>
+<p><strong>Brute force.</strong> For every window of length k, sort it and compare with sorted <code>s1</code>: O(n × k log k).</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">from collections import Counter
+
+def checkInclusion(s1, s2):
+    k = len(s1)
+    if k &gt; len(s2):
+        return False
+    need = Counter(s1)
+    window = Counter(s2[:k])                # the first window
+    if window == need:
+        return True
+    for right in range(k, len(s2)):
+        window[s2[right]] += 1              # letter entering
+        gone = s2[right - k]
+        window[gone] -= 1                   # letter leaving
+        if window[gone] == 0:
+            del window[gone]                # keep the comparison clean on any Python version
+        if window == need:
+            return True
+    return False</code></pre></div>
+<p><strong>Why delete zero counts?</strong> Two dictionaries are equal only if they have the same keys. A leftover entry such as <code>"e": 0</code> would make the window's counts look different from <code>need</code> even when the real letters match. Recent Python versions make <code>Counter</code> ignore zero counts when comparing, but deleting the key works everywhere and costs nothing.</p>
+<p><strong>Trace</strong> <code>s1 = "ab"</code>, <code>s2 = "eidbaooo"</code>. <code>need = {a: 1, b: 1}</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>window</th>
+<th>counts</th>
+<th>equal to need?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ei</td>
+<td>e 1, i 1</td>
+<td>no</td>
+</tr>
+<tr>
+<td>id</td>
+<td>i 1, d 1</td>
+<td>no</td>
+</tr>
+<tr>
+<td>db</td>
+<td>d 1, b 1</td>
+<td>no</td>
+</tr>
+<tr>
+<td>ba</td>
+<td>b 1, a 1</td>
+<td>yes: return True</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Each comparison looks at no more than 26 letters, so each step is O(1): O(n) time overall, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Comparing sets instead of counts. Getting the leaving index wrong; it is <code>right - k</code>.</p>
+<p><strong>Follow-up.</strong> Find All Anagrams in a String (LeetCode 438) asks for <strong>every</strong> starting index instead of true or false. Append <code>right - k + 1</code> to a list each time the counts match, instead of returning.</p></div></details><div class="notes"><label for="note-d5-p3">My notes: what did I miss?</label><textarea id="note-d5-p3" data-note="d5-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-longest-repeating-character-replacement">Longest Repeating Character Replacement</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d5-p4" data-key="d5-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: longest window, valid when length minus top count is at most k · <a href="https://leetcode.com/problems/longest-repeating-character-replacement/" target="_blank" rel="noopener">LeetCode 424</a></p><p><strong>The problem.</strong> <code>s</code> contains uppercase letters. You may change at most <code>k</code> characters to any other uppercase letter. Return the length of the longest substring you can turn into a single repeated letter.</p>
+<div class="ex">s = "ABAB",    k = 2   -&gt;  4    (change both A's, or both B's)
+s = "AABABBA", k = 1   -&gt;  4    ("AABA" becomes "AAAA")</div>
+<p><strong>Before you code</strong>: take one window, say "AABAB". Which letters would you change, and how many changes is that?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>In any window, the cheapest plan is to keep the letter that appears most often and change all the others.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>So the number of changes a window needs is <code>window length − count of its most common letter</code>. The window is valid when that number is at most k.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Use the longest-window template with a dictionary of letter counts. <code>max(count.values())</code> gives the count of the most common letter; with only 26 letters that is a constant amount of work.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is the same pattern as the previous "at most k" problem, but the things being counted are "letters that are not the majority letter".</p>
+<p><strong>Key idea.</strong> <span class="insight">A window needs <code>length − (count of its most common letter)</code> changes.</span> Adding a character can never lower that number, so an invalid window can only be fixed by shrinking, and the sliding window applies.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">from collections import defaultdict
+
+def characterReplacement(s, k):
+    count = defaultdict(int)
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        count[ch] += 1
+        while (right - left + 1) - max(count.values()) &gt; k:     # needs too many changes
+            count[s[left]] -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best</code></pre></div>
+<p><strong>Trace</strong> <code>s = "AABABBA"</code>, <code>k = 1</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>right</th>
+<th>window</th>
+<th>top count</th>
+<th>changes needed</th>
+<th>action</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>A</td>
+<td>1</td>
+<td>0</td>
+<td>ok</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>AA</td>
+<td>2</td>
+<td>0</td>
+<td>ok</td>
+<td>2</td>
+</tr>
+<tr>
+<td>2</td>
+<td>AAB</td>
+<td>2</td>
+<td>1</td>
+<td>ok</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>AABA</td>
+<td>3</td>
+<td>1</td>
+<td>ok</td>
+<td>4</td>
+</tr>
+<tr>
+<td>4</td>
+<td>AABAB</td>
+<td>3</td>
+<td>2</td>
+<td>shrink to ABAB (2 changes), then to BAB (1)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>5</td>
+<td>BABB</td>
+<td>3</td>
+<td>1</td>
+<td>ok</td>
+<td>4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>BABBA</td>
+<td>3</td>
+<td>2</td>
+<td>shrink to ABBA (2 changes), then to BBA (1)</td>
+<td>4</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> <code>max(count.values())</code> looks at up to 26 entries, so each step is O(26): O(n) time overall. O(1) space.</p>
+<p><strong>Common mistakes.</strong> Trying to decide <strong>which</strong> letter to keep in advance. You do not need to; the count of the most common letter is all the rule uses.</p>
+<p><strong>A well-known refinement.</strong> Some solutions keep a running <code>max_count</code> that is never decreased, and shrink with <code>if</code> instead of <code>while</code>. It works because the answer can only improve when some letter reaches a new highest count. It is harder to justify under pressure. The version above is the one to write; mention the refinement only if asked.</p></div></details><div class="notes"><label for="note-d5-p4">My notes: what did I miss?</label><textarea id="note-d5-p4" data-note="d5-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-minimum-window-substring">Minimum Window Substring</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d5-p5" data-key="d5-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: shortest valid window with a count of satisfied letters · <a href="https://leetcode.com/problems/minimum-window-substring/" target="_blank" rel="noopener">LeetCode 76</a></p><p>A stretch problem, and the classic hard sliding window. It is the "shortest" template with a more careful summary.</p>
+<p><strong>The problem.</strong> Given strings <code>s</code> and <code>t</code>, return the shortest substring of <code>s</code> that contains every character of <code>t</code>, <strong>including repeats</strong>: if <code>t</code> has two A's, the window needs at least two A's. If there is no such substring, return an empty string.</p>
+<div class="ex">s = "ADOBECODEBANC", t = "ABC"   -&gt;  "BANC"
+s = "a",             t = "a"     -&gt;  "a"
+s = "a",             t = "aa"    -&gt;  ""</div>
+<p>Both strings can be up to 100,000 characters.</p>
+<p><strong>Before you code</strong>: write the shortest-window template. The only hard part is deciding, in O(1), whether the window currently "contains all of t".</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Keep <code>need</code>, the count of each letter required by <code>t</code>, and <code>window</code>, the count of each letter in the current window. Comparing the two dictionaries at every step works but is slow. Look for something cheaper.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep one number, <code>formed</code>: how many <strong>different</strong> letters of <code>t</code> currently have enough copies in the window. The window is valid exactly when <code>formed</code> equals the number of different letters in <code>t</code>.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p><code>formed</code> only changes at two moments: when a letter's count in the window rises to <strong>exactly</strong> the required amount (add 1), and when it falls <strong>below</strong> the required amount (subtract 1). Update it at those moments and nowhere else.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Grow the window until it covers <code>t</code>. Then shrink from the left as far as possible while it still covers <code>t</code>, recording each valid size. When it stops covering <code>t</code>, go back to growing.</p>
+<p><strong>Brute force.</strong> Check every substring against <code>t</code>'s counts: O(n²) substrings, each needing a check. Hopeless at this size.</p>
+<p><strong>The summary.</strong> <code>formed</code> counts how many of the required letters are fully satisfied. <code>required</code> is the number of different letters in <code>t</code>. Valid means <code>formed == required</code>, an O(1) test.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">from collections import Counter, defaultdict
+
+def minWindow(s, t):
+    if not s or not t:
+        return ""
+    need = Counter(t)                       # how many of each letter t requires
+    required = len(need)                    # how many different letters must be satisfied
+    window = defaultdict(int)
+    formed = 0
+    left = 0
+    best_len, best_left = float("inf"), 0
+
+    for right, ch in enumerate(s):
+        window[ch] += 1
+        if ch in need and window[ch] == need[ch]:
+            formed += 1                     # this letter has just become satisfied
+
+        while formed == required:           # valid: try to make it shorter
+            if right - left + 1 &lt; best_len:
+                best_len, best_left = right - left + 1, left
+            gone = s[left]
+            window[gone] -= 1
+            if gone in need and window[gone] &lt; need[gone]:
+                formed -= 1                 # this letter has just become unsatisfied
+            left += 1
+
+    return "" if best_len == float("inf") else s[best_left:best_left + best_len]</code></pre></div>
+<p><strong>Why <code>==</code> when increasing <code>formed</code>, not <code>&gt;=</code>?</strong> We count the moment a letter <strong>becomes</strong> satisfied. If <code>t</code> needs one A and the window picks up a second A, the count goes from 1 to 2, and <code>formed</code> must not go up again.</p>
+<p><strong>Why store <code>best_left</code> and <code>best_len</code> instead of the substring?</strong> Slicing a string copies it. Slicing every time we find a better window could cost O(n) each time. Storing two numbers and slicing once at the end keeps the whole thing linear.</p>
+<p><strong>Walkthrough</strong> of <code>s = "ADOBECODEBANC"</code>, <code>t = "ABC"</code>.</p>
+<ol>
+<li><code>right</code> moves to index 5, giving "ADOBEC". A, B and C are all satisfied, so <code>formed</code> is 3. Record length 6.</li>
+<li>Shrinking removes the A at index 0. A is now unsatisfied, <code>formed</code> is 2, and we go back to growing.</li>
+<li><code>right</code> reaches index 10, giving "DOBECODEBA". Valid again. Shrink: D and O go (still valid, shorter lengths recorded), then B at index 3 goes, but there is another B at index 9, so the window is still valid. E goes, then C goes and C becomes unsatisfied.</li>
+<li><code>right</code> reaches index 12, the final C: "ODEBANC" is valid. Shrinking gives "DEBANC", "EBANC", then "BANC" (length 4). Removing B breaks it.</li>
+<li>Result: "BANC".</li>
+</ol>
+<p><strong>Complexity.</strong> Each index of <code>s</code> enters the window once and leaves at most once: O(len(s) + len(t)) time. O(size of the alphabet) space.</p>
+<p><strong>Common mistakes.</strong> Using a set for <code>t</code>, which loses repeats and gets <code>t = "aa"</code> wrong. Updating <code>formed</code> on every count change. Recording the answer after shrinking instead of before.</p>
+<p><strong>What to say if you run short of time.</strong> Explain the <code>formed</code> counter clearly even if the code is unfinished. It is the insight that separates this from the medium problems, and interviewers give real credit for it.</p></div></details><div class="notes"><label for="note-d5-p5">My notes: what did I miss?</label><textarea id="note-d5-p5" data-note="d5-p5"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>A window is a contiguous stretch from <code>left</code> to <code>right</code>, with a summary updated in O(1) as one element enters or leaves.</li>
+<li><strong>Fixed size</strong>: build the first window, then add <code>nums[right]</code> and subtract <code>nums[right - k]</code>.</li>
+<li><strong>Longest valid</strong>: shrink while invalid, record after shrinking.</li>
+<li><strong>Shortest valid</strong>: shrink while valid, record before each removal.</li>
+<li>Each element enters once and leaves at most once, so the total work is O(n).</li>
+<li>"Change at most k things" usually means "longest window with at most k of those things".</li>
+<li>Windows over sums need non-negative numbers. With negatives, use prefix sums (tomorrow).</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Window type</th>
+<th>Summary</th>
+<th>Time / extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Maximum Average Subarray I</td>
+<td>Fixed</td>
+<td>Sum</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Longest Substring Without Repeating Characters</td>
+<td>Longest</td>
+<td>Set, or last-seen index</td>
+<td>O(n) / O(alphabet)</td>
+</tr>
+<tr>
+<td>Minimum Size Subarray Sum</td>
+<td>Shortest</td>
+<td>Sum</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Max Consecutive Ones III</td>
+<td>Longest</td>
+<td>Count of zeros</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Permutation in String</td>
+<td>Fixed</td>
+<td>Letter counts</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Longest Repeating Character Replacement</td>
+<td>Longest</td>
+<td>Letter counts</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Minimum Window Substring</td>
+<td>Shortest</td>
+<td>Letter counts + satisfied count</td>
+<td>O(n) / O(alphabet)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>When a fixed window of size k slides one step and <code>right</code> is the new index, which index leaves?</summary><div class="d-body"><p><code>right - k</code>.</p></div></details>
+<details class="q"><summary>How many elements are in a window from <code>left</code> to <code>right</code>, both included?</summary><div class="d-body"><p><code>right - left + 1</code>.</p></div></details>
+<details class="q"><summary>In a "longest" window problem, when do you shrink and when do you record?</summary><div class="d-body"><p>Shrink while the window is invalid. Record after the shrinking loop, when it is valid again.</p></div></details>
+<details class="q"><summary>In a "shortest" window problem, when do you shrink and when do you record?</summary><div class="d-body"><p>Shrink while the window is valid, and record inside that loop before each removal.</p></div></details>
+<details class="q"><summary>Why is a sliding window O(n) even with a <code>while</code> inside a <code>for</code>?</summary><div class="d-body"><p><code>left</code> only moves forward and never passes <code>right</code>, so over the whole run there are at most n additions and n removals.</p></div></details>
+<details class="q"><summary>Why doesn't a sliding window work for sum problems with negative numbers?</summary><div class="d-body"><p>Adding a negative number can make an over-target window valid again, so shrinking is not always the right response and may discard the answer.</p></div></details>
+<details class="q"><summary>In the last-seen version of Longest Substring Without Repeating Characters, why check <code>last_seen[ch] &gt;= left</code>?</summary><div class="d-body"><p>A character whose last position is before <code>left</code> is no longer in the window. Without the check, <code>left</code> would jump backwards, as on "abba".</p></div></details>
+<details class="q"><summary>"You may replace at most k characters." How do you turn that into a window rule?</summary><div class="d-body"><p>Find the longest window in which the characters that would need replacing number at most k. For a single repeated letter, that is window length minus the count of the most common letter.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write both variable-window templates from memory, with the table of differences.</li>
+<li>Re-code Maximum Average Subarray and Longest Substring Without Repeating Characters from a blank file.</li>
+<li>Add to your mistake log.</li>
+<li>Tomorrow: prefix sums, which handle the sum questions that windows cannot.</li>
+</ol>

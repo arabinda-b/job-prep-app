@@ -1,0 +1,364 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>30-day interview course</title>
+<meta name="claude:search" content="A 30-day software engineering interview course taught as step-by-step lessons. Each day has a lesson, worked examples, practice problems with hints and solutions, and a self-quiz. Covers data structures and algorithms in Python, system design, object-oriented design, AI engineering with LLMs, behavioral interviews and mock interviews. Also called a coding interview study plan, DSA roadmap or LeetCode prep course.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a fixed course map at the left, the lesson fills the rest; one column with a slide-in map on phones. */
+:root{
+  --paper:#F2F4F7; --sheet:#FFFFFF; --ink:#1B2230; --muted:#5A6475; --rule:#D6DCE6;
+  --pen:#2946B8; --pen-soft:#E4E9FB; --marker:#F7DE5C; --code-bg:#EAEEF4; --code-ink:#1B2230;
+  --easy:#1E7A4F; --easy-bg:#E1F3EA; --med:#9A5B00; --med-bg:#FBEEDA; --hard:#A32A2A; --hard-bg:#FBE6E6;
+  --k:#7A2FB8; --s:#1E7A4F; --c:#6B7586; --n:#B5470B; --b:#2946B8; --f:#9A1F55;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --side:296px; --bar:50px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141925; --sheet:#1B2130; --ink:#E6E9EF; --muted:#9AA3B2; --rule:#2E3647;
+    --pen:#9DB2FF; --pen-soft:#253052; --marker:#7A6514; --code-bg:#11151F; --code-ink:#DDE2EA;
+    --easy:#6FD3A0; --easy-bg:#16352A; --med:#F2B45A; --med-bg:#3A2C14; --hard:#FF9C9C; --hard-bg:#3D1D1D;
+    --k:#C792EA; --s:#9CD79C; --c:#8A94A8; --n:#F2A266; --b:#8FB0FF; --f:#F48FB1; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141925; --sheet:#1B2130; --ink:#E6E9EF; --muted:#9AA3B2; --rule:#2E3647;
+  --pen:#9DB2FF; --pen-soft:#253052; --marker:#7A6514; --code-bg:#11151F; --code-ink:#DDE2EA;
+  --easy:#6FD3A0; --easy-bg:#16352A; --med:#F2B45A; --med-bg:#3A2C14; --hard:#FF9C9C; --hard-bg:#3D1D1D;
+  --k:#C792EA; --s:#9CD79C; --c:#8A94A8; --n:#F2A266; --b:#8FB0FF; --f:#F48FB1; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.7}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--paper)}
+@media (max-width:600px){body{font-size:16.5px}}
+img,svg{max-width:100%}
+a{color:var(--pen)}
+a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pen);outline-offset:2px;border-radius:4px}
+button{font:inherit;color:inherit}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--paper);border-bottom:1px solid var(--rule)}
+.bar-in{min-height:var(--bar);display:flex;align-items:center;gap:12px;font-family:var(--sans);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar-title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.meter{flex:1 1 60px;min-width:40px;height:8px;background:var(--rule);border-radius:8px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--pen);transition:width .3s}
+.bar-count{font-size:14px;color:var(--muted);white-space:nowrap}
+.btn{font-family:var(--sans);font-size:14px;font-weight:600;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:8px;padding:5px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--pen);color:var(--pen)}
+.btn[disabled]{opacity:.4;cursor:default;border-color:var(--rule);color:var(--ink)}
+#ui-menu{display:none}
+
+/* course map */
+.side{position:fixed;z-index:15;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + var(--bar) + 14px);
+  width:calc(var(--side) - 30px);max-height:calc(100% - var(--bar) - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  overflow-y:auto;overscroll-behavior:contain;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:12px 12px 14px;font-family:var(--sans)}
+.side h2{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:700}
+.side ul{list-style:none;margin:0;padding:0}
+.side a,.side .tocb{display:block;width:100%;text-align:left;border:0;background:none;cursor:pointer;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3;padding:4px 6px;border-radius:5px}
+.side a:hover,.side .tocb:hover{color:var(--pen)}
+.side .on{background:var(--pen-soft);color:var(--pen);font-weight:600}
+.side .sub .tocb{padding-left:18px;font-size:13.5px}
+#ui-toc-box{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.side details{margin:2px 0}
+.side summary{cursor:pointer;font-size:13.5px;font-weight:700;padding:5px 6px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.side summary::-webkit-details-marker{display:none}
+.side summary b{white-space:nowrap;flex:1}
+.side summary span{color:var(--muted);font-weight:500;text-align:right}
+.side .day{display:flex;gap:6px;align-items:baseline}
+.side .day b{flex:none;width:1.5em;text-align:right;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.side .day i{font-style:normal;margin-left:auto;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.side .soon{color:var(--muted);font-size:14px;padding:4px 6px}
+.scrim{display:none}
+
+/* main column */
+main{margin-left:var(--side);padding-block:0 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px));min-width:0}
+@media (max-width:1099px){
+  main{margin-left:0;padding-right:max(16px,env(safe-area-inset-right,0px))}
+  #ui-menu{display:inline-block}
+  .side{display:none;left:0;top:0;bottom:0;width:min(330px,88%);max-height:none;border-radius:0;border-width:0 1px 0 0;z-index:40;
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 20px) max(14px,env(safe-area-inset-left,0px))}
+  body.nav-open .side{display:block}
+  body.nav-open .scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(10,14,22,.45)}
+  .bar-count{display:none}
+}
+
+/* lesson typography */
+.hero{padding:34px 0 10px}
+.kicker{font-family:var(--sans);font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--pen);font-weight:700;margin:0 0 6px}
+.hero h1{font-family:var(--sans);font-weight:700;font-size:clamp(30px,5.4vw,46px);line-height:1.08;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+.lead{color:var(--muted);font-size:1.05em;margin:0 0 10px}
+h2{font-family:var(--sans);font-weight:700;font-size:28px;line-height:1.15;margin:58px 0 12px;text-wrap:balance;scroll-margin-top:calc(var(--bar) + 16px)}
+h3{font-family:var(--sans);font-weight:600;font-size:21px;margin:34px 0 8px;text-wrap:balance}
+h4{font-family:var(--sans);font-weight:600;font-size:17px;margin:24px 0 6px}
+p{margin:.8em 0}
+li{margin:.3em 0}
+blockquote{margin:16px 0;padding:6px 18px;border-left:4px solid var(--rule);color:var(--ink);font-style:italic}
+.insight{background:linear-gradient(transparent 58%, var(--marker) 58%);padding:0 2px}
+.note{border-left:4px solid var(--pen);background:var(--pen-soft);padding:10px 16px;border-radius:0 8px 8px 0;margin:18px 0}
+.note>:first-child{margin-top:0}.note>:last-child{margin-bottom:0}
+.note .lbl{font-family:var(--sans);font-weight:700;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--pen);margin:0 0 2px}
+.note.warn{border-left-color:var(--med);background:var(--med-bg)}
+.note.warn .lbl{color:var(--med)}
+.note.say{border-left-color:var(--easy);background:var(--easy-bg)}
+.note.say .lbl{color:var(--easy)}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+.codewrap{position:relative;margin:14px 0 20px}
+pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.6;-webkit-overflow-scrolling:touch}
+pre code{background:none;padding:0;font-size:inherit}
+.copy{position:absolute;top:8px;right:8px;font-family:var(--sans);font-size:13px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:6px;padding:3px 10px;cursor:pointer}
+.ex{font-family:var(--mono);font-size:14px;background:var(--code-bg);border-radius:8px;padding:12px 14px;margin:10px 0;overflow-x:auto;white-space:pre;line-height:1.6}
+.tok-k{color:var(--k);font-weight:600}.tok-s{color:var(--s)}.tok-c{color:var(--c);font-style:italic}.tok-n{color:var(--n)}.tok-b{color:var(--b)}.tok-f{color:var(--f);font-weight:600}
+.tbl{overflow-x:auto;margin:14px 0 22px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;background:var(--code-bg)}
+tr:last-child td{border-bottom:none}
+td code{font-size:13px}
+
+/* problems */
+.problem{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:6px 22px 22px;margin:46px 0 0;scroll-margin-top:calc(var(--bar) + 16px)}
+@media (max-width:600px){.problem{padding:4px 14px 18px;margin-left:-4px;margin-right:-4px}}
+.p-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:20px 0 2px}
+.p-num{font-family:var(--sans);font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--pen);border:2px solid var(--pen);border-radius:20px;padding:1px 10px;flex:none}
+.worked .p-num{background:var(--pen);color:var(--sheet)}
+.problem h2{margin:0;font-size:25px;flex:1 1 220px;min-width:0}
+.diff{font-family:var(--sans);font-size:13px;font-weight:600;padding:2px 10px;border-radius:20px}
+.easy{color:var(--easy);background:var(--easy-bg)}.medium{color:var(--med);background:var(--med-bg)}.hard{color:var(--hard);background:var(--hard-bg)}
+.done{font-family:var(--sans);font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.done input{width:20px;height:20px;accent-color:var(--pen)}
+.pattern{font-family:var(--sans);color:var(--muted);font-size:15px;margin:4px 0 0}
+details{border:1px solid var(--rule);border-radius:10px;margin:12px 0;background:var(--paper)}
+details>summary{cursor:pointer;list-style:none;font-family:var(--sans);font-weight:600;font-size:16px;padding:11px 16px;display:flex;align-items:baseline;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s;flex:none;position:relative;top:-2px}
+details[open]>summary::before{transform:rotate(45deg)}
+details>.d-body{padding:0 18px 14px}
+details.sol{border-color:var(--pen)}
+details.sol>summary{color:var(--pen)}
+details.q>summary,details.check>summary{font-weight:500;font-family:var(--serif);font-size:17px;display:block;padding-left:38px;position:relative}
+details.q>summary::before,details.check>summary::before{position:absolute;left:16px;top:20px}
+.notes{margin-top:16px}
+.notes label{font-family:var(--sans);font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
+.notes textarea{width:100%;min-height:70px;font-family:var(--serif);font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);resize:vertical}
+.saved{font-family:var(--sans);font-size:13px;color:var(--muted);min-height:18px}
+.pn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:44px 0 8px}
+.pn a{flex:1 1 220px;font-family:var(--sans);text-decoration:none;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;display:block;min-width:0}
+.pn a:hover{border-color:var(--pen)}
+.pn .dir{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pn .nm{font-size:16px;font-weight:600}
+.pn .next{text-align:right}
+
+/* roadmap */
+.week{margin-top:46px}
+.week h2{margin:0 0 4px}
+.week>p{color:var(--muted);margin:0 0 12px}
+.dcard{display:flex;gap:14px;align-items:flex-start;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:12px 16px;margin:8px 0}
+.dc-n{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--pen);color:var(--pen);font-family:var(--sans);font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.dc-b{flex:1;min-width:0}
+.dc-b h3{margin:2px 0 2px;font-size:19px}
+.dc-b h3 a{text-decoration:none}
+.dc-b h3 a:hover{text-decoration:underline}
+.dc-b p{margin:2px 0;font-size:16px}
+.dc-list{font-family:var(--sans);font-size:14px!important;color:var(--muted)}
+.dc-list b{color:var(--ink);font-weight:600}
+.dc-s{flex:none;font-family:var(--sans);font-size:13px;color:var(--muted);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:6px}
+.dcard.planned{background:none;border-style:dashed}
+.dcard.planned .dc-n{border-color:var(--rule);color:var(--muted)}
+.dcard.planned h3{color:var(--muted)}
+@media (max-width:600px){.dcard{flex-wrap:wrap}.dc-s{width:100%;text-align:left;padding:0 0 0 52px}}
+.msg{font-family:var(--sans);background:var(--med-bg);color:var(--ink);border-left:4px solid var(--med);border-radius:0 8px 8px 0;padding:12px 16px;margin:30px 0}
+footer{font-family:var(--sans);color:var(--muted);font-size:14px;margin-top:50px;border-top:1px solid var(--rule);padding-top:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+</style>
+
+<div class="bar"><div class="bar-in">
+  <button class="btn" id="ui-menu" type="button">Menu</button>
+  <span class="bar-title" id="ui-title">30-day interview course</span>
+  <div class="meter" aria-hidden="true"><span id="ui-meter"></span></div>
+  <span class="bar-count" id="ui-count"></span>
+  <button class="btn" id="ui-prev" type="button" disabled>Roadmap</button>
+</div></div>
+
+<div class="scrim" id="ui-scrim"></div>
+<nav class="side" id="ui-side" aria-label="Course map">
+  <div id="ui-toc-box" hidden><h2>On this page</h2><ul id="ui-toc"></ul></div>
+  <h2>All days</h2>
+  <div id="ui-map"><details data-week="1" open><summary><b>Week 1</b><span>Foundations</span></summary><ul><li><a class="day" href="#day-1"><b>1</b><span>Start here: interviews, Big-O and Python</span><i data-prog="1"></i></a></li><li><a class="day" href="#day-2"><b>2</b><span>Arrays and strings</span><i data-prog="2"></i></a></li><li><a class="day" href="#day-3"><b>3</b><span>Hash maps and sets</span><i data-prog="3"></i></a></li><li><a class="day" href="#day-4"><b>4</b><span>Two pointers</span><i data-prog="4"></i></a></li><li><a class="day" href="#day-5"><b>5</b><span>Sliding window</span><i data-prog="5"></i></a></li><li><a class="day" href="#day-6"><b>6</b><span>Prefix sums and Kadane's algorithm</span><i data-prog="6"></i></a></li><li><a class="day" href="#day-7"><b>7</b><span>Week 1 review and first mock interview</span><i data-prog="7"></i></a></li></ul></details><details data-week="2"><summary><b>Week 2</b><span>Core data structures</span></summary><ul><li><div class="day soon"><b>8</b><span>Binary search</span></div></li><li><div class="day soon"><b>9</b><span>Linked lists</span></div></li><li><div class="day soon"><b>10</b><span>Stacks and queues</span></div></li><li><div class="day soon"><b>11</b><span>Heaps, sorting and top-k</span></div></li><li><div class="day soon"><b>12</b><span>Trees I: traversal and recursion</span></div></li><li><div class="day soon"><b>13</b><span>Trees II: binary search trees and tries</span></div></li><li><div class="day soon"><b>14</b><span>Week 2 review and second mock interview</span></div></li></ul></details><details data-week="3"><summary><b>Week 3</b><span>Graphs and algorithm design</span></summary><ul><li><div class="day soon"><b>15</b><span>Graphs I: BFS, DFS and grids</span></div></li><li><div class="day soon"><b>16</b><span>Graphs II: ordering, connectivity and shortest paths</span></div></li><li><div class="day soon"><b>17</b><span>Recursion and backtracking</span></div></li><li><div class="day soon"><b>18</b><span>Dynamic programming I: one dimension</span></div></li><li><div class="day soon"><b>19</b><span>Dynamic programming II: grids, two strings and knapsack</span></div></li><li><div class="day soon"><b>20</b><span>Greedy algorithms and intervals</span></div></li><li><div class="day soon"><b>21</b><span>Week 3 review, bit tricks and third mock interview</span></div></li></ul></details><details data-week="4"><summary><b>Week 4</b><span>Design, AI engineering and the loop</span></summary><ul><li><div class="day soon"><b>22</b><span>System design I: the method and the building blocks</span></div></li><li><div class="day soon"><b>23</b><span>System design II: data, caching and messaging</span></div></li><li><div class="day soon"><b>24</b><span>System design III: full designs</span></div></li><li><div class="day soon"><b>25</b><span>Object-oriented design and concurrency</span></div></li><li><div class="day soon"><b>26</b><span>AI engineering I: building on LLMs</span></div></li><li><div class="day soon"><b>27</b><span>AI engineering II: agents, serving and LLM system design</span></div></li><li><div class="day soon"><b>28</b><span>Behavioral interviews and your story</span></div></li><li><div class="day soon"><b>29</b><span>Full mock loop</span></div></li><li><div class="day soon"><b>30</b><span>Final review and interview-week plan</span></div></li></ul></details></div>
+</nav>
+
+<main>
+<div id="ui-home">
+  <header class="hero">
+    <p class="kicker">Software engineering interviews · 30 days</p>
+    <h1>30-day interview course</h1>
+    <p class="lead">One lesson a day for a month. Each lesson teaches a topic from the ground up, solves two problems with you line by line, then gives you practice problems with hints and full solutions. Three weeks of data structures and algorithms in Python, then system design, object-oriented design, two days on AI engineering, behavioral prep and a full mock loop.</p>
+  </header>
+
+  <p class="msg"><strong>7 of 30 lessons are written so far.</strong> Each later day below shows its planned outline, and its lesson will open from this page once it is written.</p>
+
+  <h2 id="ui-how">How each day works</h2>
+  <p>Plan for about three hours a day. If you only have ninety minutes, do the lesson and the two worked examples, and move the practice problems to the weekend.</p>
+  <div class="tbl"><table>
+    <tr><th>Step</th><th>What you do</th><th>Time</th></tr>
+    <tr><td>1. Lesson</td><td>Read the lesson and type out every code block yourself. Answer each "Check yourself" question before opening it.</td><td>50&nbsp;min</td></tr>
+    <tr><td>2. Worked examples</td><td>Follow two problems solved step by step, then close the page and re-code each from a blank file.</td><td>40&nbsp;min</td></tr>
+    <tr><td>3. Practice</td><td>Solve the practice problems on a 25-minute timer each, talking out loud. Open one hint at a time only when stuck.</td><td>75&nbsp;min</td></tr>
+    <tr><td>4. Recap and quiz</td><td>Answer the self-quiz from memory and write down what you missed.</td><td>15&nbsp;min</td></tr>
+  </table></div>
+  <p>Tick <strong>Done</strong> on a problem only when you solved it without reading the solution. The page remembers your ticks and notes in this browser.</p>
+
+  <section class="week"><h2 id="ui-week-1">Week 1: Foundations</h2><p>Days 1–7. How interviews work, how to measure code, and the five patterns that solve most array and string questions.</p><article class="dcard ready"><div class="dc-n">1</div><div class="dc-b"><h3><a href="#day-1">Start here: interviews, Big-O and Python</a></h3><p>Learn what interviewers actually score, a seven-step method you will use on every problem this month, how to measure the speed of code with Big-O, and the handful of Python tools that cover most interview questions.</p><p class="dc-list"><b>Worked examples:</b> Reading the cost of six snippets, Contains Duplicate (217). <b>Practice:</b> Valid Anagram (242), Best Time to Buy and Sell Stock (121), Missing Number (268).</p></div><div class="dc-s"><span data-prog="1"></span> done</div></article><article class="dcard ready"><div class="dc-n">2</div><div class="dc-b"><h3><a href="#day-2">Arrays and strings</a></h3><p>Understand how a list is stored in memory, why some operations are instant and others are slow, and the five in-place techniques that solve most easy and medium array questions.</p><p class="dc-list"><b>Worked examples:</b> Remove Duplicates from Sorted Array (26), Rotate Array (189). <b>Practice:</b> Remove Element (27), Merge Sorted Array (88), Longest Common Prefix (14), Rotate Image (48), Spiral Matrix (54).</p></div><div class="dc-s"><span data-prog="2"></span> done</div></article><article class="dcard ready"><div class="dc-n">3</div><div class="dc-b"><h3><a href="#day-3">Hash maps and sets</a></h3><p>See how a dictionary finds a key in constant time, learn the five ways hash maps are used in interviews, and practise spotting the moment a nested loop can be replaced by a lookup.</p><p class="dc-list"><b>Worked examples:</b> Two Sum (1), Group Anagrams (49). <b>Practice:</b> First Unique Character in a String (387), Isomorphic Strings (205), Top K Frequent Elements (347), Longest Consecutive Sequence (128), Valid Sudoku (36).</p></div><div class="dc-s"><span data-prog="3"></span> done</div></article><article class="dcard ready"><div class="dc-n">4</div><div class="dc-b"><h3><a href="#day-4">Two pointers</a></h3><p>Replace a nested loop with two indices that each cross the data once. Learn the three shapes the technique takes, and the argument that proves it never skips the right answer.</p><p class="dc-list"><b>Worked examples:</b> Two Sum II: Input Array Is Sorted (167), 3Sum (15). <b>Practice:</b> Valid Palindrome (125), Move Zeroes (283), Container With Most Water (11), Sort Colors (75), Trapping Rain Water (42).</p></div><div class="dc-s"><span data-prog="4"></span> done</div></article><article class="dcard ready"><div class="dc-n">5</div><div class="dc-b"><h3><a href="#day-5">Sliding window</a></h3><p>Answer questions about contiguous stretches of an array or string in one pass, by keeping a window that grows on the right and shrinks on the left and never recounting what is inside it.</p><p class="dc-list"><b>Worked examples:</b> Maximum Average Subarray I (643), Longest Substring Without Repeating Characters (3). <b>Practice:</b> Minimum Size Subarray Sum (209), Max Consecutive Ones III (1004), Permutation in String (567), Longest Repeating Character Replacement (424), Minimum Window Substring (76).</p></div><div class="dc-s"><span data-prog="5"></span> done</div></article><article class="dcard ready"><div class="dc-n">6</div><div class="dc-b"><h3><a href="#day-6">Prefix sums and Kadane's algorithm</a></h3><p>Answer "what is the sum of this stretch?" instantly by preparing running totals in advance, combine that with a hash map to count subarrays, and learn the one-pass algorithm for the largest subarray sum.</p><p class="dc-list"><b>Worked examples:</b> Range Sum Query: Immutable (303), Subarray Sum Equals K (560). <b>Practice:</b> Find Pivot Index (724), Maximum Subarray (53), Product of Array Except Self (238), Contiguous Array (525), Corporate Flight Bookings (1109).</p></div><div class="dc-s"><span data-prog="6"></span> done</div></article><article class="dcard ready"><div class="dc-n">7</div><div class="dc-b"><h3><a href="#day-7">Week 1 review and first mock interview</a></h3><p>Lock in the week by recalling it instead of re-reading it, practise choosing a technique when nobody tells you which one to use, and sit your first timed 45-minute mock interview.</p><p class="dc-list"><b>Practice:</b> Majority Element (169), Is Subsequence (392), Squares of a Sorted Array (977), Fruit Into Baskets (904).</p></div><div class="dc-s"><span data-prog="7"></span> done</div></article></section><section class="week"><h2 id="ui-week-2">Week 2: Core data structures</h2><p>Days 8–14. The structures every interviewer expects you to know cold: what each one makes cheap, and the problems built on that.</p><article class="dcard planned"><div class="dc-n">8</div><div class="dc-b"><h3>Binary search</h3><p>Halve the search space with one template that never loops forever, then use it on answers as well as arrays.</p><p class="dc-list"><b>Worked examples:</b> Binary Search (704), Search Insert Position (35). <b>Practice:</b> First Bad Version (278), Find First and Last Position of Element in Sorted Array (34), Find Minimum in Rotated Sorted Array (153), Search in Rotated Sorted Array (33), Search a 2D Matrix (74), Koko Eating Bananas (875).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">9</div><div class="dc-b"><h3>Linked lists</h3><p>Rewire pointers without losing nodes: dummy heads, fast and slow pointers, and reversal.</p><p class="dc-list"><b>Worked examples:</b> Reverse Linked List (206), Linked List Cycle (141). <b>Practice:</b> Merge Two Sorted Lists (21), Middle of the Linked List (876), Remove Nth Node From End of List (19), Reorder List (143), Add Two Numbers (2), Copy List with Random Pointer (138).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">10</div><div class="dc-b"><h3>Stacks and queues</h3><p>Last-in-first-out, first-in-first-out, and the monotonic stack that answers 'next greater' questions in one pass.</p><p class="dc-list"><b>Worked examples:</b> Valid Parentheses (20), Daily Temperatures (739). <b>Practice:</b> Min Stack (155), Implement Queue using Stacks (232), Evaluate Reverse Polish Notation (150), Next Greater Element I (496), Sliding Window Maximum (239), Largest Rectangle in Histogram (84).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">11</div><div class="dc-b"><h3>Heaps, sorting and top-k</h3><p>How merge sort and quicksort work, when to sort, and how a heap keeps the best k items cheaply.</p><p class="dc-list"><b>Worked examples:</b> Sort an Array with merge sort (912), Kth Largest Element in an Array (215). <b>Practice:</b> Last Stone Weight (1046), K Closest Points to Origin (973), Merge k Sorted Lists (23), Task Scheduler (621), Find Median from Data Stream (295).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">12</div><div class="dc-b"><h3>Trees I: traversal and recursion</h3><p>Think recursively: decide what one subtree returns, trust it on the children, and combine.</p><p class="dc-list"><b>Worked examples:</b> Maximum Depth of Binary Tree (104), Binary Tree Level Order Traversal (102). <b>Practice:</b> Invert Binary Tree (226), Same Tree (100), Diameter of Binary Tree (543), Balanced Binary Tree (110), Binary Tree Right Side View (199), Lowest Common Ancestor of a Binary Tree (236), Binary Tree Maximum Path Sum (124).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">13</div><div class="dc-b"><h3>Trees II: binary search trees and tries</h3><p>Use the ordering rule of a BST, and store words by prefix in a trie.</p><p class="dc-list"><b>Worked examples:</b> Validate Binary Search Tree (98), Implement Trie (208). <b>Practice:</b> Kth Smallest Element in a BST (230), Lowest Common Ancestor of a BST (235), Construct Binary Tree from Preorder and Inorder Traversal (105), Serialize and Deserialize Binary Tree (297), Design Add and Search Words Data Structure (211).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">14</div><div class="dc-b"><h3>Week 2 review and second mock interview</h3><p>Mixed practice across both weeks, a pattern-spotting drill, and a timed 45-minute mock.</p><p class="dc-list"><b>Practice:</b> Mixed review set (4 problems), Mock interview 2 (2 unseen problems).</p></div><div class="dc-s">Lesson not written yet</div></article></section><section class="week"><h2 id="ui-week-3">Week 3: Graphs and algorithm design</h2><p>Days 15–21. Graph traversal, then the three ways of exploring choices: backtracking, dynamic programming and greedy.</p><article class="dcard planned"><div class="dc-n">15</div><div class="dc-b"><h3>Graphs I: BFS, DFS and grids</h3><p>Represent a graph, explore it without looping forever, and see why BFS finds shortest paths.</p><p class="dc-list"><b>Worked examples:</b> Number of Islands (200), Clone Graph (133). <b>Practice:</b> Flood Fill (733), Max Area of Island (695), Rotting Oranges (994), Pacific Atlantic Water Flow (417), Surrounded Regions (130), Word Ladder (127).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">16</div><div class="dc-b"><h3>Graphs II: ordering, connectivity and shortest paths</h3><p>Topological sort for dependencies, Union-Find for groups, Dijkstra for weighted paths.</p><p class="dc-list"><b>Worked examples:</b> Course Schedule (207), Redundant Connection (684). <b>Practice:</b> Course Schedule II (210), Number of Provinces (547), Network Delay Time (743), Accounts Merge (721), Min Cost to Connect All Points (1584), Cheapest Flights Within K Stops (787).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">17</div><div class="dc-b"><h3>Recursion and backtracking</h3><p>Build answers one choice at a time, undo, and try the next: the template behind subsets, permutations and boards.</p><p class="dc-list"><b>Worked examples:</b> Subsets (78), Permutations (46). <b>Practice:</b> Combination Sum (39), Letter Combinations of a Phone Number (17), Generate Parentheses (22), Word Search (79), Palindrome Partitioning (131), N-Queens (51).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">18</div><div class="dc-b"><h3>Dynamic programming I: one dimension</h3><p>Recursion that remembers. A five-step method for defining the state and the recurrence.</p><p class="dc-list"><b>Worked examples:</b> Climbing Stairs (70), House Robber (198). <b>Practice:</b> Min Cost Climbing Stairs (746), Coin Change (322), Longest Increasing Subsequence (300), Word Break (139), Decode Ways (91), House Robber II (213).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">19</div><div class="dc-b"><h3>Dynamic programming II: grids, two strings and knapsack</h3><p>Two-dimensional tables: paths in a grid, comparing two strings, and choosing items under a budget.</p><p class="dc-list"><b>Worked examples:</b> Unique Paths (62), Longest Common Subsequence (1143). <b>Practice:</b> Minimum Path Sum (64), Edit Distance (72), Partition Equal Subset Sum (416), Coin Change II (518), Longest Palindromic Substring (5), Target Sum (494).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">20</div><div class="dc-b"><h3>Greedy algorithms and intervals</h3><p>When the locally best choice is provably safe, and how sorting intervals makes overlap problems one pass.</p><p class="dc-list"><b>Worked examples:</b> Jump Game (55), Merge Intervals (56). <b>Practice:</b> Insert Interval (57), Non-overlapping Intervals (435), Meeting Rooms II (253), Gas Station (134), Jump Game II (45), Partition Labels (763).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">21</div><div class="dc-b"><h3>Week 3 review, bit tricks and third mock interview</h3><p>A short lesson on bit manipulation and math questions, mixed practice, and a timed mock.</p><p class="dc-list"><b>Worked examples:</b> Single Number (136). <b>Practice:</b> Number of 1 Bits (191), Counting Bits (338), Mixed review set (3 problems), Mock interview 3 (2 unseen problems).</p></div><div class="dc-s">Lesson not written yet</div></article></section><section class="week"><h2 id="ui-week-4">Week 4: Design, AI engineering and the loop</h2><p>Days 22–30. System design, object-oriented design, two days on building with LLMs, then behavioral prep and a full mock loop.</p><article class="dcard planned"><div class="dc-n">22</div><div class="dc-b"><h3>System design I: the method and the building blocks</h3><p>A repeatable way to run a 45-minute design interview, back-of-envelope estimation, and what each box in the diagram does.</p><p class="dc-list"><b>Worked examples:</b> Estimate traffic and storage for a photo-sharing app, Design a URL shortener, step by step. <b>Practice:</b> Design a pastebin, Estimation drills (5).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">23</div><div class="dc-b"><h3>System design II: data, caching and messaging</h3><p>SQL and NoSQL, indexes, replication, sharding, consistent hashing, cache strategies, queues, and the trade-offs between them.</p><p class="dc-list"><b>Worked examples:</b> Design a key-value store, Design a rate limiter. <b>Practice:</b> Design a distributed cache, Design a unique ID generator, Trade-off drills (6).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">24</div><div class="dc-b"><h3>System design III: full designs</h3><p>Three complete designs, start to finish, with the follow-up questions interviewers ask.</p><p class="dc-list"><b>Worked examples:</b> Design a news feed, Design a chat system. <b>Practice:</b> Design a notification service, Design a web crawler, Design search autocomplete.</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">25</div><div class="dc-b"><h3>Object-oriented design and concurrency</h3><p>Turn a vague prompt into classes and interfaces, and reason about threads, locks and race conditions.</p><p class="dc-list"><b>Worked examples:</b> LRU Cache (146), Design a parking lot. <b>Practice:</b> Design Hit Counter (362), Design Twitter (355), Token-bucket rate limiter class, Thread-safe bounded queue, Print in Order (1114).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">26</div><div class="dc-b"><h3>AI engineering I: building on LLMs</h3><p>What an engineer needs to know about tokens, prompts, structured output, embeddings, retrieval (RAG) and evaluation.</p><p class="dc-list"><b>Worked examples:</b> Build a tiny retrieval pipeline: chunk, embed, rank, Write an eval set for a support bot. <b>Practice:</b> Top-k cosine similarity search, Text chunker with overlap, Token budget calculator, Design an eval for a RAG answer.</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">27</div><div class="dc-b"><h3>AI engineering II: agents, serving and LLM system design</h3><p>Tool calling and the agent loop, guardrails and prompt injection, cost and latency, and how to design an LLM-powered product.</p><p class="dc-list"><b>Worked examples:</b> Implement a tool-calling agent loop, Design a customer-support assistant. <b>Practice:</b> Add retries and a step limit to the agent loop, Design a document Q&amp;A service, Design a code-review agent, Cost and latency drills (5).</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">28</div><div class="dc-b"><h3>Behavioral interviews and your story</h3><p>Build a bank of six stories, a two-minute introduction, and answers to the questions every company asks.</p><p class="dc-list"><b>Worked examples:</b> A weak answer rewritten into a strong one. <b>Practice:</b> Write six STAR stories, Two-minute introduction, Questions to ask your interviewer.</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">29</div><div class="dc-b"><h3>Full mock loop</h3><p>A whole interview day, timed: two coding rounds, one system design round and one behavioral round.</p><p class="dc-list"><b>Practice:</b> Coding round 1, Coding round 2, System design round, Behavioral round.</p></div><div class="dc-s">Lesson not written yet</div></article><article class="dcard planned"><div class="dc-n">30</div><div class="dc-b"><h3>Final review and interview-week plan</h3><p>The whole month on one page, your personal weak-spot list, and what to do in the days before an interview.</p><p class="dc-list"><b>Practice:</b> Pattern sheet from memory, Redo your ten hardest problems, Interview-week checklist.</p></div><div class="dc-s">Lesson not written yet</div></article></section>
+
+  <footer>Problem numbers in brackets are LeetCode numbers. Your ticks and notes are stored in this browser only, so they do not follow you to another device.</footer>
+</div>
+<div id="ui-day" hidden></div>
+</main>
+
+<script type="application/json" id="ui-man">{"1": {"t": "Start here: interviews, Big-O and Python", "w": 1, "ready": true, "items": ["w1", "w2", "p1", "p2", "p3"]}, "2": {"t": "Arrays and strings", "w": 1, "ready": true, "items": ["w1", "w2", "p1", "p2", "p3", "p4", "p5"]}, "3": {"t": "Hash maps and sets", "w": 1, "ready": true, "items": ["w1", "w2", "p1", "p2", "p3", "p4", "p5"]}, "4": {"t": "Two pointers", "w": 1, "ready": true, "items": ["w1", "w2", "p1", "p2", "p3", "p4", "p5"]}, "5": {"t": "Sliding window", "w": 1, "ready": true, "items": ["w1", "w2", "p1", "p2", "p3", "p4", "p5"]}, "6": {"t": "Prefix sums and Kadane's algorithm", "w": 1, "ready": true, "items": ["w1", "w2", "p1", "p2", "p3", "p4", "p5"]}, "7": {"t": "Week 1 review and first mock interview", "w": 1, "ready": true, "items": ["p1", "p2", "p3", "p4"]}, "8": {"t": "Binary search", "w": 2, "ready": false, "items": []}, "9": {"t": "Linked lists", "w": 2, "ready": false, "items": []}, "10": {"t": "Stacks and queues", "w": 2, "ready": false, "items": []}, "11": {"t": "Heaps, sorting and top-k", "w": 2, "ready": false, "items": []}, "12": {"t": "Trees I: traversal and recursion", "w": 2, "ready": false, "items": []}, "13": {"t": "Trees II: binary search trees and tries", "w": 2, "ready": false, "items": []}, "14": {"t": "Week 2 review and second mock interview", "w": 2, "ready": false, "items": []}, "15": {"t": "Graphs I: BFS, DFS and grids", "w": 3, "ready": false, "items": []}, "16": {"t": "Graphs II: ordering, connectivity and shortest paths", "w": 3, "ready": false, "items": []}, "17": {"t": "Recursion and backtracking", "w": 3, "ready": false, "items": []}, "18": {"t": "Dynamic programming I: one dimension", "w": 3, "ready": false, "items": []}, "19": {"t": "Dynamic programming II: grids, two strings and knapsack", "w": 3, "ready": false, "items": []}, "20": {"t": "Greedy algorithms and intervals", "w": 3, "ready": false, "items": []}, "21": {"t": "Week 3 review, bit tricks and third mock interview", "w": 3, "ready": false, "items": []}, "22": {"t": "System design I: the method and the building blocks", "w": 4, "ready": false, "items": []}, "23": {"t": "System design II: data, caching and messaging", "w": 4, "ready": false, "items": []}, "24": {"t": "System design III: full designs", "w": 4, "ready": false, "items": []}, "25": {"t": "Object-oriented design and concurrency", "w": 4, "ready": false, "items": []}, "26": {"t": "AI engineering I: building on LLMs", "w": 4, "ready": false, "items": []}, "27": {"t": "AI engineering II: agents, serving and LLM system design", "w": 4, "ready": false, "items": []}, "28": {"t": "Behavioral interviews and your story", "w": 4, "ready": false, "items": []}, "29": {"t": "Full mock loop", "w": 4, "ready": false, "items": []}, "30": {"t": "Final review and interview-week plan", "w": 4, "ready": false, "items": []}}</script>
+<script src="days/lessons.js"></script>
+<script>
+(function(){
+  var MAN=JSON.parse(document.getElementById('ui-man').textContent);
+  var $=function(id){return document.getElementById(id)};
+  var cache={}, cur=0, spy=[];
+  function get(k){try{return localStorage.getItem('c30-'+k)}catch(e){return null}}
+  function put(k,v){try{localStorage.setItem('c30-'+k,v)}catch(e){}}
+  function pad(n){return (n<10?'0':'')+n}
+  function doneIn(d){var n=0;(MAN[d].items||[]).forEach(function(i){if(get('done-d'+d+'-'+i)==='1')n++});return n}
+
+  // ---- Python syntax colouring
+  var KW=new Set(["def","return","for","in","if","else","elif","while","not","and","or","import","from","None","True","False","lambda","is","break","continue","class","with","as","pass","yield","nonlocal","global","self","try","except","raise","assert","del"]);
+  var BI=new Set(["len","range","enumerate","sorted","dict","set","list","tuple","max","min","sum","zip","abs","print","ord","chr","Counter","defaultdict","deque","heapq","frozenset","str","int","float","reversed","map","any","all","bisect","OrderedDict","divmod","isinstance","bool"]);
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+  function hl(src){
+    var re=/(#.*$)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)/gm,out="",last=0,m;
+    while((m=re.exec(src))){
+      out+=esc(src.slice(last,m.index));
+      if(m[1])out+='<span class="tok-c">'+esc(m[1])+'</span>';
+      else if(m[2])out+='<span class="tok-s">'+esc(m[2])+'</span>';
+      else if(m[3])out+='<span class="tok-n">'+m[3]+'</span>';
+      else{var w=m[4];
+        if(KW.has(w))out+='<span class="tok-k">'+w+'</span>';
+        else if(BI.has(w))out+='<span class="tok-b">'+w+'</span>';
+        else if(/(def|class)\s+$/.test(src.slice(Math.max(0,m.index-8),m.index)))out+='<span class="tok-f">'+w+'</span>';
+        else out+=w;}
+      last=re.lastIndex;
+    }
+    return out+esc(src.slice(last));
+  }
+
+  // ---- progress
+  function paint(){
+    var all=0,done=0;
+    Object.keys(MAN).forEach(function(d){
+      var t=(MAN[d].items||[]).length,n=doneIn(d); all+=t; done+=n;
+      document.querySelectorAll('[data-prog="'+d+'"]').forEach(function(e){e.textContent=t?n+'/'+t:''});
+    });
+    var t2,n2,label;
+    if(cur){t2=MAN[cur].items.length;n2=doneIn(cur);label=n2+' of '+t2+' done';}
+    else{t2=all;n2=done;label=n2+' of '+t2+' done';}
+    $('ui-count').textContent=label;
+    $('ui-meter').style.width=(t2?n2/t2*100:0)+'%';
+  }
+
+  // ---- lesson wiring
+  function enhance(root,d){
+    root.querySelectorAll('pre code.py').forEach(function(el){
+      var raw=el.textContent; el.innerHTML=hl(raw);
+      var b=document.createElement('button'); b.className='copy'; b.type='button'; b.textContent='Copy';
+      b.addEventListener('click',function(){
+        function ok(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)}
+        function fallback(){var r=document.createRange();r.selectNodeContents(el);var s=window.getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected'}
+        try{navigator.clipboard.writeText(raw).then(ok,fallback)}catch(e){fallback()}
+      });
+      el.closest('.codewrap').appendChild(b);
+    });
+    root.querySelectorAll('input[data-key]').forEach(function(b){
+      b.checked=get('done-'+b.dataset.key)==='1';
+      b.addEventListener('change',function(){put('done-'+b.dataset.key,b.checked?'1':'0');paint()});
+    });
+    root.querySelectorAll('textarea[data-note]').forEach(function(t){
+      var k='note-'+t.dataset.note,s=t.parentNode.querySelector('.saved'),timer;
+      t.value=get(k)||'';
+      t.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(function(){put(k,t.value);if(s){s.textContent='Saved in this browser';setTimeout(function(){s.textContent=''},1400)}},400)});
+    });
+    // prev / next
+    var prev=null,next=null,i;
+    for(i=d-1;i>=1;i--)if(MAN[i]&&MAN[i].ready){prev=i;break}
+    for(i=d+1;MAN[i];i++)if(MAN[i].ready){next=i;break}
+    var pn=document.createElement('div');pn.className='pn';
+    pn.innerHTML=(prev?'<a class="prev" href="#day-'+prev+'"><span class="dir">← Previous</span><span class="nm">Day '+prev+': '+esc(MAN[prev].t)+'</span></a>':'<a class="prev" href="#home"><span class="dir">← Back</span><span class="nm">Course roadmap</span></a>')+
+      (next?'<a class="next" href="#day-'+next+'"><span class="dir">Next →</span><span class="nm">Day '+next+': '+esc(MAN[next].t)+'</span></a>':'<a class="next" href="#home"><span class="dir">Next →</span><span class="nm">Course roadmap</span></a>');
+    root.appendChild(pn);
+    // on-this-page list
+    var ul=$('ui-toc');ul.innerHTML='';spy=[];
+    root.querySelectorAll('h2').forEach(function(h){
+      var sec=h.closest('.problem'),target=sec||h,li=document.createElement('li'),b=document.createElement('button');
+      b.type='button';b.className='tocb';
+      b.textContent=(sec?sec.querySelector('.p-num').textContent+': ':'')+h.textContent;
+      if(sec)li.className='sub';
+      b.addEventListener('click',function(){document.body.classList.remove('nav-open');target.scrollIntoView();});
+      li.appendChild(b);ul.appendChild(li);spy.push({el:target,b:b});
+    });
+    $('ui-toc-box').hidden=false;
+  }
+  function onScroll(){
+    if(!spy.length)return;
+    var best=null,top=-1e9;
+    spy.forEach(function(s){var t=s.el.getBoundingClientRect().top;if(t<=120&&t>top){top=t;best=s}});
+    spy.forEach(function(s){s.b.classList.toggle('on',s===best)});
+    if(best&&window.innerWidth>=1100){
+      var side=$('ui-side'),a=best.b.getBoundingClientRect(),r=side.getBoundingClientRect();
+      if(a.top<r.top+40)side.scrollTop-=(r.top+40-a.top);else if(a.bottom>r.bottom-20)side.scrollTop+=a.bottom-(r.bottom-20);
+    }
+  }
+  var ticking=false;
+  window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(function(){ticking=false;onScroll()})}},{passive:true});
+
+  function mark(){
+    document.querySelectorAll('#ui-map a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#day-'+cur)});
+    document.querySelectorAll('#ui-map details').forEach(function(w){if(cur&&+w.dataset.week===MAN[cur].w)w.open=true});
+    $('ui-prev').disabled=!cur;
+    $('ui-title').textContent=cur?'Day '+cur+' · '+MAN[cur].t:'30-day interview course';
+  }
+  function showHome(){
+    cur=0;spy=[];$('ui-day').hidden=true;$('ui-home').hidden=false;$('ui-toc-box').hidden=true;mark();paint();window.scrollTo(0,0);
+  }
+  function showDay(d){
+    cur=d;var box=$('ui-day');$('ui-home').hidden=true;box.hidden=false;mark();
+    function fill(html){if(cur!==d)return;box.innerHTML=html;enhance(box,d);paint();window.scrollTo(0,0);onScroll()}
+    if(cache[d]){fill(cache[d]);return}
+    box.innerHTML='<p class="msg">Loading Day '+d+'…</p>';
+    // Opened from disk (file://), browsers block fetch(), so use the bundle that build.py writes to days/lessons.js.
+    var local=location.protocol==='file:', B=window.C30_LESSONS||{};
+    var load=local?(B[d]!=null?Promise.resolve(B[d]):Promise.reject(new Error('not bundled')))
+      :fetch('days/day'+pad(d)+'.html').then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+        .catch(function(e){if(B[d]!=null)return B[d];throw e});
+    load.then(function(t){cache[d]=t;fill(t)})
+      .catch(function(){if(cur!==d)return;box.innerHTML=local
+        ?'<p class="msg">Day '+d+' is not in <code>days/lessons.js</code> yet. In the course folder, run <code>python3 build.py</code>, then <a href="#day-'+d+'" id="ui-retry">try again</a>.</p>'
+        :'<p class="msg">This lesson did not load. Check your connection, then <a href="#day-'+d+'" id="ui-retry">try again</a>.</p>';
+        $('ui-retry').addEventListener('click',function(e){e.preventDefault();showDay(d)});paint()});
+  }
+  function route(){
+    document.body.classList.remove('nav-open');
+    var m=/^#day-(\d+)$/.exec(location.hash||'');
+    if(m&&MAN[m[1]]&&MAN[m[1]].ready)showDay(+m[1]);else showHome();
+  }
+  window.addEventListener('hashchange',route);
+  $('ui-menu').addEventListener('click',function(){document.body.classList.toggle('nav-open')});
+  $('ui-scrim').addEventListener('click',function(){document.body.classList.remove('nav-open')});
+  $('ui-prev').addEventListener('click',function(){location.hash='#home'});
+  route();
+})();
+
+</script>
+
+</body></html>

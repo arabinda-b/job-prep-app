@@ -1,0 +1,626 @@
+<header class="hero"><p class="kicker">Week 1 · Day 7 of 30</p><h1>Week 1 review and first mock interview</h1><p class="lead">Lock in the week by recalling it instead of re-reading it, practise choosing a technique when nobody tells you which one to use, and sit your first timed 45-minute mock interview.</p></header><p>There is no new technique today. That is deliberate. Six days of new material fade quickly unless you go back and pull them out of memory, and an interview tests something this week has not yet trained: looking at an unlabelled problem and deciding <strong>which</strong> tool fits.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Problem 1</td><td>Majority Element</td><td>Easy</td><td>LeetCode 169</td></tr><tr><td>Problem 2</td><td>Is Subsequence</td><td>Easy</td><td>LeetCode 392</td></tr><tr><td>Mock A</td><td>Squares of a Sorted Array</td><td>Easy</td><td>LeetCode 977</td></tr><tr><td>Mock B</td><td>Fruit Into Baskets</td><td>Medium</td><td>LeetCode 904</td></tr></table></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>What</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Go through your mistake log and redo two problems from it</td>
+<td>40 min</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Week 1 on one page, then the pattern-spotting drill</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Mixed practice (two problems, no pattern given)</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Mock interview 1, timed</td>
+<td>45 min</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Score yourself and plan next week</td>
+<td>15 min</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="review">How to review so that it sticks</h2>
+<p><strong>Re-reading feels like learning and mostly is not.</strong> When you read a solution you understood yesterday, it looks familiar, and familiarity feels like knowledge. The test of knowledge is whether you can <strong>produce</strong> it with the page closed. So every review activity in this course is a form of recall: re-code from a blank file, answer a quiz question before opening it, explain a line out loud.</p>
+<h3>Sort your mistakes into three kinds</h3>
+<p>Open your mistake log. For each entry, decide which of these it was, because each has a different cure.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Kind of miss</th>
+<th>What it looked like</th>
+<th>The cure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Did not recognise the pattern</strong></td>
+<td>You stared at the problem with no idea where to start</td>
+<td>Practise spotting: the drill below, and mixed problem sets</td>
+</tr>
+<tr>
+<td><strong>Knew the pattern, could not code it</strong></td>
+<td>You said "sliding window" and then got stuck writing it</td>
+<td>Write the template from memory until it is automatic</td>
+</tr>
+<tr>
+<td><strong>Bug or edge case</strong></td>
+<td>It nearly worked: off by one, empty input, wrong starting value</td>
+<td>Trace by hand on tiny inputs before saying "done"</td>
+</tr>
+</tbody>
+</table></div>
+<p>Most people find one kind dominates. Knowing which is worth more than doing ten more problems.</p>
+<h3>Redo on a schedule</h3>
+<p>A problem you solved with help is not learned yet. Redo it from a blank file <strong>the next day</strong>, again <strong>three days later</strong>, and again <strong>a week later</strong>. If a redo is easy, drop that problem from the list. This spacing is the most reliable way known to move something into long-term memory, and it takes ten minutes a day.</p>
+<p><strong>Do this now:</strong> pick the two entries in your log that bothered you most and re-code them from nothing. No peeking until you are finished or 20 minutes have passed.</p>
+<h2 id="sheet">Week 1 on one page</h2>
+<p>Read each row, cover the right-hand columns, and try to say the core move from the signal alone.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Signals in the problem</th>
+<th>Core move</th>
+<th>Typical cost</th>
+<th>Day</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Running state in one pass</td>
+<td>"Best so far", "longest run", the past matters only through a summary</td>
+<td>Carry the few variables you need about everything before</td>
+<td>O(n), O(1)</td>
+<td>1, 2</td>
+</tr>
+<tr>
+<td>Read and write pointers</td>
+<td>"In place", "remove", "O(1) extra space"</td>
+<td>Keep instead of delete: copy keepers to <code>write</code></td>
+<td>O(n), O(1)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Reversal and swaps</td>
+<td>"Rotate", "reverse", palindromes</td>
+<td>Swap from both ends; reverse parts to move blocks</td>
+<td>O(n), O(1)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Hash set / hash map</td>
+<td>"Have I seen", "find the pair", "count", "group"</td>
+<td>Replace an inner search with a lookup</td>
+<td>O(n), O(n)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Two pointers, opposite ends</td>
+<td>Sorted input, pairs or triplets, "closest"</td>
+<td>Compare the ends; discard the one that cannot help</td>
+<td>O(n), O(1)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Three regions</td>
+<td>"Sort into a few groups in one pass"</td>
+<td><code>low</code>, <code>mid</code>, <code>high</code> with swaps</td>
+<td>O(n), O(1)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Fixed sliding window</td>
+<td>"Every block of size k"</td>
+<td>Add the entering element, subtract the leaving one</td>
+<td>O(n), O(1)</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Variable sliding window</td>
+<td>"Longest / shortest contiguous … with …"</td>
+<td>Grow right; shrink left while invalid (or while valid)</td>
+<td>O(n)</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Prefix sums</td>
+<td>Many range-sum questions</td>
+<td><code>prefix[j + 1] − prefix[i]</code></td>
+<td>O(1) per question</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Running total + hash map</td>
+<td>"Subarrays with sum k", negatives allowed</td>
+<td>Look up <code>prefix − k</code> among earlier totals</td>
+<td>O(n), O(n)</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Kadane</td>
+<td>"Largest sum of a contiguous subarray"</td>
+<td><code>current = max(x, current + x)</code></td>
+<td>O(n), O(1)</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Difference array</td>
+<td>Many "add to a range" updates</td>
+<td>Mark +v at start and −v after the end, then running total</td>
+<td>O(1) per update</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Five questions to ask a new problem</h3>
+<p>When a problem gives you no hint about technique, ask these in order. They cover nearly everything from this week.</p>
+<ol>
+<li><strong>What does the constraint allow?</strong> n up to 100,000 means you need O(n) or O(n log n). (Day 1.)</li>
+<li><strong>Is my brute force searching for something inside a loop?</strong> A hash map or set can replace the search. (Day 3.)</li>
+<li><strong>Is the input sorted, or would sorting be allowed and helpful?</strong> Two pointers. But if you must return original positions, prefer a hash map. (Day 4.)</li>
+<li><strong>Is it about a contiguous stretch?</strong> Longest or shortest with a rule: sliding window, provided growing can never fix a broken window. About sums with negatives, or counting subarrays: running totals. (Days 5 and 6.)</li>
+<li><strong>Does it say "in place" or "O(1) space"?</strong> Read and write pointers, swaps, or reversal. (Day 2.)</li>
+</ol>
+<h2 id="drill">Pattern-spotting drill</h2>
+<p>Each prompt below is one sentence. <strong>Do not solve it.</strong> Decide which technique you would reach for and why, say it out loud, then open the answer. Aim for under 30 seconds each.</p>
+<details class="check"><summary><b>Check yourself.</b> A sorted list of numbers: are there two that differ by exactly k?</summary><div class="d-body"><p><strong>Two pointers, same direction.</strong> The list is sorted, so if the difference is too small move the front pointer forward, and if too large move the back pointer forward. A hash set also works, but sorted input is the signal that O(1) extra space is possible.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> The longest substring in which no character appears more than twice.</summary><div class="d-body"><p><strong>Variable sliding window, longest form</strong>, with a dictionary of counts. The window is invalid when the newest character's count reaches 3. Growing an invalid window cannot fix it.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Return a list where each entry is the sum of all the elements before that position.</summary><div class="d-body"><p><strong>Prefix sums</strong>, built in one pass.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Given up to 100,000 words, find all pairs of words that are reverses of each other.</summary><div class="d-body"><p><strong>Hash set.</strong> For each word, look up its reverse. The brute force compares every pair, an inner search that a lookup replaces.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Count the subarrays whose sum is divisible by 5. The numbers can be negative.</summary><div class="d-body"><p><strong>Running total with a hash map</strong>, storing the remainder of each total when divided by 5. Two positions with the same remainder enclose a subarray whose sum is divisible by 5. Negatives rule out a window.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Delete every copy of a given value from a list without using another list.</summary><div class="d-body"><p><strong>Read and write pointers.</strong> "Without another list" means in place.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Is there any value that appears twice within k positions of each other?</summary><div class="d-body"><p><strong>Hash map from value to the last index seen</strong> (pattern 5 from Day 3). On meeting a value again, compare the distance. A set holding only the last k values, slid along as a fixed window, works too.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> The shortest contiguous stretch of positive numbers whose total is at least a target.</summary><div class="d-body"><p><strong>Variable sliding window, shortest form</strong>, with a running sum. All numbers positive means growing only raises the sum and shrinking only lowers it.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> An unsorted list of 100,000 numbers: return the positions of two that add up to a target.</summary><div class="d-body"><p><strong>Hash map from value to index.</strong> Sorting would allow two pointers but would lose the positions.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Reverse the order of the words in a sentence, in place, in a list of characters.</summary><div class="d-body"><p><strong>Reversal, twice.</strong> Reverse the whole list, then reverse each word on its own. It is the same idea as rotating a list with three reversals.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> The largest total of any five consecutive values.</summary><div class="d-body"><p><strong>Fixed sliding window</strong> of size 5.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> The largest total of any contiguous stretch of a list that includes negative numbers.</summary><div class="d-body"><p><strong>Kadane's algorithm.</strong> No size is given and negatives are present, so it is neither a fixed window nor a variable window.</p></div></details>
+<p>How many did you get? Under nine out of twelve means the next thing to practise is recognition, not coding: redo this drill tomorrow.</p>
+<h2 id="mixed">Mixed practice</h2>
+<p>The next two problems come with no pattern named. Use the five questions above. Twelve minutes each.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-majority-element">Majority Element</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d7-p1" data-key="d7-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/majority-element/" target="_blank" rel="noopener">LeetCode 169</a></p><p><strong>The problem.</strong> A list of n numbers has a <strong>majority element</strong>: a value that appears more than n/2 times. It is guaranteed to exist. Return it.</p>
+<div class="ex">[3, 2, 3]                 -&gt;  3
+[2, 2, 1, 1, 1, 2, 2]     -&gt;  2</div>
+<p>Follow-up: can you do it in O(n) time and O(1) extra space?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>"Appears more than n/2 times" is a statement about counts. Which Day 3 pattern is that?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Count each value with a dictionary and return the one whose count passes n/2. That is O(n) time and O(n) space. A second idea: if you sorted the list, where would the majority element have to be?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>For O(1) space, imagine pairing off each copy of the majority value against one different value and removing both. Because the majority has more than half, some copies of it are always left over. Track one candidate and a vote count.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Which technique?</strong> Question 2 of the five: this is about counts, so a hash map.</p>
+<p><strong>First solution: count.</strong></p>
+<div class="codewrap"><pre><code class="py">def majorityElement(nums):
+    count = {}
+    for x in nums:
+        count[x] = count.get(x, 0) + 1
+        if count[x] &gt; len(nums) // 2:
+            return x</code></pre></div>
+<p>O(n) time, O(n) space.</p>
+<p><strong>Second solution: sort.</strong> A value that fills more than half the list must cover the middle position after sorting, so <code>sorted(nums)[len(nums) // 2]</code> is the answer. O(n log n) time. Short, and worth mentioning.</p>
+<p><strong>Third solution: voting, in O(1) space.</strong> This is the Boyer–Moore majority vote. Keep a <code>candidate</code> and a number of <code>votes</code>. Each element either supports the candidate (+1) or cancels one of its votes (−1). When the votes reach zero, the next element becomes the new candidate.</p>
+<div class="codewrap"><pre><code class="py">def majorityElement(nums):
+    candidate = None
+    votes = 0
+    for x in nums:
+        if votes == 0:
+            candidate = x               # nobody is ahead: this value takes over
+        votes += 1 if x == candidate else -1
+    return candidate</code></pre></div>
+<p><strong>Why it works.</strong> Every −1 pairs one copy of the current candidate with one different value and throws both away. Each such pair removes <strong>at most one</strong> copy of the true majority value. The majority value has more copies than all other values put together, so it cannot all be cancelled, and it is the candidate left standing.</p>
+<p><strong>Trace</strong> <code>[2, 2, 1, 1, 1, 2, 2]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>x</th>
+<th>votes before</th>
+<th>candidate</th>
+<th>votes after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>0</td>
+<td>2 (new)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>1 (new)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0</td>
+<td>2 (new)</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Returns 2.</p>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistake.</strong> Using the voting method when a majority is <strong>not</strong> guaranteed. Then the surviving candidate may be wrong, and you need a second pass to count it and confirm.</p></div></details><div class="notes"><label for="note-d7-p1">My notes: what did I miss?</label><textarea id="note-d7-p1" data-note="d7-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-is-subsequence">Is Subsequence</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d7-p2" data-key="d7-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/is-subsequence/" target="_blank" rel="noopener">LeetCode 392</a></p><p><strong>The problem.</strong> Return <code>True</code> if <code>s</code> is a <strong>subsequence</strong> of <code>t</code>: you can delete some characters of <code>t</code> (possibly none), without changing the order of the rest, and be left with <code>s</code>.</p>
+<div class="ex">s = "abc", t = "ahbgdc"   -&gt;  True     (a . b . . c)
+s = "axc", t = "ahbgdc"   -&gt;  False    (there is no x)
+s = "",    t = "abc"      -&gt;  True     (delete everything)</div>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>A subsequence can skip characters, so this is not a window problem. Walk through <code>t</code> once. What do you need to remember about <code>s</code> as you go?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep an index <code>i</code> into <code>s</code>: the next character of <code>s</code> you still need to find. Each time the current character of <code>t</code> matches <code>s[i]</code>, move <code>i</code> forward.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Which technique?</strong> Two sequences, each walked once in order: two pointers moving in the same direction, one in each string (Shape 2 from Day 4).</p>
+<div class="codewrap"><pre><code class="py">def isSubsequence(s, t):
+    i = 0                               # the next character of s we are looking for
+    for ch in t:
+        if i &lt; len(s) and ch == s[i]:
+            i += 1
+    return i == len(s)                  # did we find all of s?</code></pre></div>
+<p><strong>Why taking the first match is safe.</strong> When <code>t</code> offers the character we need, there is no benefit in waiting for a later copy. Matching the earliest one leaves the largest possible remainder of <code>t</code> for the rest of <code>s</code>. This kind of argument, "the earliest choice never hurts", is called <strong>greedy</strong>, and Day 20 is about it.</p>
+<p><strong>Trace</strong> <code>s = "abc"</code>, <code>t = "ahbgdc"</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>ch</th>
+<th>looking for</th>
+<th>match?</th>
+<th>i after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a</td>
+<td>a</td>
+<td>yes</td>
+<td>1</td>
+</tr>
+<tr>
+<td>h</td>
+<td>b</td>
+<td>no</td>
+<td>1</td>
+</tr>
+<tr>
+<td>b</td>
+<td>b</td>
+<td>yes</td>
+<td>2</td>
+</tr>
+<tr>
+<td>g</td>
+<td>c</td>
+<td>no</td>
+<td>2</td>
+</tr>
+<tr>
+<td>d</td>
+<td>c</td>
+<td>no</td>
+<td>2</td>
+</tr>
+<tr>
+<td>c</td>
+<td>c</td>
+<td>yes</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>i</code> equals <code>len(s)</code>, so the answer is <code>True</code>.</p>
+<p><strong>Complexity.</strong> O(len(t)) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Leaving out <code>i &lt; len(s)</code>, which reads past the end of <code>s</code> once all of it has been matched. Treating it as a substring problem.</p>
+<p><strong>Follow-up.</strong> "There are a billion different <code>s</code> strings to check against the same <code>t</code>." Preprocess <code>t</code>: for each letter, store the sorted list of positions where it occurs. For each <code>s</code>, binary search for the next occurrence after the current position. That is Day 8 material.</p></div></details><div class="notes"><label for="note-d7-p2">My notes: what did I miss?</label><textarea id="note-d7-p2" data-note="d7-p2"></textarea><div class="saved"></div></div></section>
+<h2 id="mock">How to run a mock interview</h2>
+<p>A mock only helps if it feels like the real thing. The point is to practise performing under a clock, which is a different skill from solving problems at your own pace.</p>
+<h3>Set-up</h3>
+<ul>
+<li><strong>A plain editor with no autocomplete, and do not run your code.</strong> Many real interviews use a shared document where nothing executes. You find bugs by tracing.</li>
+<li><strong>A visible 45-minute timer.</strong></li>
+<li><strong>Record your voice</strong> on your phone. Listening to five minutes of it afterwards shows you exactly where you went silent.</li>
+<li><strong>Talk the whole time</strong>, as if someone were listening.</li>
+</ul>
+<h3>Time budget for each problem</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Minutes</th>
+<th>Phase</th>
+<th>What good sounds like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–3</td>
+<td>Clarify and examples</td>
+<td>"Can the input be empty? Are the values sorted? Let me work an example to check I understand."</td>
+</tr>
+<tr>
+<td>3–8</td>
+<td>Approach</td>
+<td>"The brute force is every pair, which is n squared. The repeated work is the search, so a hash map makes it linear. Shall I code that?"</td>
+</tr>
+<tr>
+<td>8–18</td>
+<td>Code</td>
+<td>Saying what each block is for, not reading the syntax aloud</td>
+</tr>
+<tr>
+<td>18–22</td>
+<td>Test and analyse</td>
+<td>Tracing one normal case and one edge case by hand, then stating time and space</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two problems at about 22 minutes each fill the 45. If the first takes 30, move on anyway; finishing one and making real progress on the second is a normal passing performance.</p>
+<h3>The rules</h3>
+<ol>
+<li>Read the problem statement and nothing else. <strong>No hints and no solution until the timer ends.</strong></li>
+<li>If you are stuck for three minutes, say what you have tried and what you would try next. In a real interview that is when the interviewer helps. Here, give yourself one sentence of help by re-reading the five questions.</li>
+<li>When the timer ends, stop writing. Then open the solutions and score yourself.</li>
+</ol>
+<h2 id="mock1">Mock interview 1</h2>
+<p>Start the timer now. The pattern for each problem is hidden until its solution.</p>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Mock A</span><h2 id="s-squares-of-a-sorted-array">Squares of a Sorted Array</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d7-p3" data-key="d7-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/squares-of-a-sorted-array/" target="_blank" rel="noopener">LeetCode 977</a></p><p><strong>The problem.</strong> <code>nums</code> is sorted in increasing order and may contain negative numbers. Return a list of the <strong>squares</strong> of the numbers, also sorted in increasing order.</p>
+<div class="ex">[-4, -1, 0, 3, 10]     -&gt;  [0, 1, 9, 16, 100]
+[-7, -3, 2, 3, 11]     -&gt;  [4, 9, 9, 49, 121]</div>
+<p>The list can have up to 10,000 numbers. Squaring and then sorting is easy; can you find an O(n) solution?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the mock: the largest square comes from the number with the largest absolute value. In a sorted list that can contain negatives, where can that number be?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>It is at one of the two ends. Compare the absolute values at <code>lo</code> and <code>hi</code>, take the bigger one, and write its square at the <strong>back</strong> of the result.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Pattern: two pointers from opposite ends, filling the result from the back.</strong></p>
+<p><strong>Brute force.</strong> <code>sorted(x * x for x in nums)</code>: O(n log n). Say it first. It is correct and takes ten seconds.</p>
+<p><strong>Find the waste.</strong> The input is already sorted; squaring only disturbs the order because of the negatives. The big squares are at the two <strong>ends</strong>: the most negative number on the left and the most positive on the right. The small squares are somewhere in the middle.</p>
+<p>So the largest square is always at <code>lo</code> or <code>hi</code>. Take it, move that pointer inward, and repeat. Since we discover squares from largest to smallest, we fill the result from its last position backwards. That is "write towards the free space" from Day 2 combined with the opposite-ends shape from Day 4.</p>
+<div class="codewrap"><pre><code class="py">def sortedSquares(nums):
+    n = len(nums)
+    result = [0] * n
+    lo, hi = 0, n - 1
+    for write in range(n - 1, -1, -1):      # fill from the back
+        if abs(nums[lo]) &gt; abs(nums[hi]):
+            result[write] = nums[lo] * nums[lo]
+            lo += 1
+        else:
+            result[write] = nums[hi] * nums[hi]
+            hi -= 1
+    return result</code></pre></div>
+<p><strong>Trace</strong> <code>[-4, -1, 0, 3, 10]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>write</th>
+<th>lo (value)</th>
+<th>hi (value)</th>
+<th>bigger absolute value</th>
+<th>result after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>0 (−4)</td>
+<td>4 (10)</td>
+<td>10</td>
+<td>[0, 0, 0, 0, 100]</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0 (−4)</td>
+<td>3 (3)</td>
+<td>−4</td>
+<td>[0, 0, 0, 16, 100]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1 (−1)</td>
+<td>3 (3)</td>
+<td>3</td>
+<td>[0, 0, 9, 16, 100]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1 (−1)</td>
+<td>2 (0)</td>
+<td>−1</td>
+<td>[0, 1, 9, 16, 100]</td>
+</tr>
+<tr>
+<td>0</td>
+<td>2 (0)</td>
+<td>2 (0)</td>
+<td>0</td>
+<td>[0, 1, 9, 16, 100]</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time. O(n) for the output, O(1) besides.</p>
+<p><strong>Scoring note.</strong> Giving the sort-based answer and stopping is a pass on correctness but misses the point of the question. Seeing that the ends hold the largest squares is what the interviewer is looking for.</p></div></details><div class="notes"><label for="note-d7-p3">My notes: what did I miss?</label><textarea id="note-d7-p3" data-note="d7-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Mock B</span><h2 id="s-fruit-into-baskets">Fruit Into Baskets</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d7-p4" data-key="d7-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/fruit-into-baskets/" target="_blank" rel="noopener">LeetCode 904</a></p><p><strong>The problem.</strong> A row of fruit trees is given as a list <code>fruits</code>, where <code>fruits[i]</code> is the <strong>type</strong> of fruit on tree i. You have two baskets. Each basket can hold only one type of fruit, but as much of it as you like. Starting at any tree, you pick exactly one fruit from every tree while moving to the right, and you must stop at the first tree whose fruit fits neither basket. Return the largest number of fruits you can pick.</p>
+<div class="ex">[1, 2, 1]             -&gt;  3     (all three trees)
+[0, 1, 2, 2]          -&gt;  3     (trees 1, 2 and 3: types 1, 2, 2)
+[1, 2, 3, 2, 2]       -&gt;  4     (trees 1 to 4: types 2, 3, 2, 2)</div>
+<p>The list can have up to 100,000 trees.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the mock: strip away the story. You pick from consecutive trees, and the trees you pick from may contain at most two different types. Restate the question in one line.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>"The longest contiguous subarray containing at most two different values." Which template is that, and what summary tells you how many different values are in the window?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Pattern: variable sliding window, longest form, with a dictionary of counts.</strong></p>
+<p><strong>Translate the story.</strong> Consecutive trees means a contiguous subarray. Two baskets of one type each means at most two different values. So: <strong>find the longest subarray with at most two distinct values.</strong> Stripping a story down to a plain statement like this is a skill in itself, and often the hardest part of a medium problem.</p>
+<p><strong>Is it a window problem?</strong> Contiguous, longest, with a rule. And once a window holds three types, adding more trees can never bring it back to two. Yes.</p>
+<p><strong>The summary.</strong> A dictionary from fruit type to how many of it are in the window. The number of keys is the number of different types. When a count falls to zero the key must be <strong>deleted</strong>, or the number of keys will be wrong.</p>
+<div class="codewrap"><pre><code class="py">from collections import defaultdict
+
+def totalFruit(fruits):
+    count = defaultdict(int)                # fruit type -&gt; how many are in the window
+    left = 0
+    best = 0
+    for right, fruit in enumerate(fruits):
+        count[fruit] += 1
+        while len(count) &gt; 2:               # three types: shrink from the left
+            gone = fruits[left]
+            count[gone] -= 1
+            if count[gone] == 0:
+                del count[gone]             # this type has left the window completely
+            left += 1
+        best = max(best, right - left + 1)
+    return best</code></pre></div>
+<p><strong>Trace</strong> <code>[1, 2, 3, 2, 2]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>right</th>
+<th>fruit</th>
+<th>count after adding</th>
+<th>shrink</th>
+<th>window</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>{1: 1}</td>
+<td>none</td>
+<td>[1]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2</td>
+<td>{1: 1, 2: 1}</td>
+<td>none</td>
+<td>[1, 2]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3</td>
+<td>{1: 1, 2: 1, 3: 1}</td>
+<td>remove the 1</td>
+<td>[2, 3]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2</td>
+<td>{2: 2, 3: 1}</td>
+<td>none</td>
+<td>[2, 3, 2]</td>
+<td>3</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2</td>
+<td>{2: 3, 3: 1}</td>
+<td>none</td>
+<td>[2, 3, 2, 2]</td>
+<td>4</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Each tree enters and leaves the window at most once: O(n) time. The dictionary never holds more than three keys: O(1) space.</p>
+<p><strong>Common mistakes.</strong> Not deleting keys whose count reached zero. Using a set of types, which cannot tell you when the last fruit of a type has left the window.</p>
+<p><strong>Generalisation.</strong> Replace the 2 with k and you have "longest substring with at most k distinct characters", a very common interview question.</p></div></details><div class="notes"><label for="note-d7-p4">My notes: what did I miss?</label><textarea id="note-d7-p4" data-note="d7-p4"></textarea><div class="saved"></div></div></section>
+<h2 id="score">Score yourself and plan next week</h2>
+<p>Give yourself a score from 1 to 4 in each area, for the mock as a whole. Be strict; the number is only useful if it is honest.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem solving</td>
+<td>No working approach</td>
+<td>Brute force only, or needed the hints</td>
+<td>Reached the optimal idea with small stumbles</td>
+<td>Optimal idea found and justified unprompted</td>
+</tr>
+<tr>
+<td>Coding</td>
+<td>Unfinished or would not run</td>
+<td>Works after fixing several bugs</td>
+<td>Clean, small slips caught on your own</td>
+<td>Clean and correct at the first attempt</td>
+</tr>
+<tr>
+<td>Communication</td>
+<td>Long silences</td>
+<td>Explained only at the end</td>
+<td>Thought out loud most of the time</td>
+<td>Narrated throughout and stated the plan before coding</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>None</td>
+<td>Only the given example</td>
+<td>Traced an example and an edge case</td>
+<td>Found and fixed your own bug by tracing</td>
+</tr>
+</tbody>
+</table></div>
+<p>A hiring bar is roughly a 3 in every area. Write down your <strong>lowest</strong> area. For next week:</p>
+<ul>
+<li><strong>Low on problem solving</strong>: redo the pattern-spotting drill daily, and before each practice problem write one line naming the technique and why.</li>
+<li><strong>Low on coding</strong>: write each day's templates from memory before starting the practice problems.</li>
+<li><strong>Low on communication</strong>: record yourself on one problem a day and listen back.</li>
+<li><strong>Low on testing</strong>: make a trace table for every solution before you look at the answer, as the solutions here do.</li>
+</ul>
+<h3>What is coming in week 2</h3>
+<p>Week 1 was about one structure, the array, and the patterns for scanning it. Week 2 introduces the other core data structures: binary search on sorted data, linked lists, stacks and queues, heaps, and trees. Each of them makes one particular operation cheap, and each lesson starts from that.</p>
+<h2 id="quiz">Self-quiz</h2>
+<p>Mixed questions from the whole week.</p>
+<details class="q"><summary>What are the three kinds of miss in a mistake log, and what is the cure for each?</summary><div class="d-body"><p>Not recognising the pattern (practise spotting), knowing the pattern but being unable to code it (write the template from memory), and bugs or edge cases (trace by hand on tiny inputs).</p></div></details>
+<details class="q"><summary>A problem has n up to 100,000 and your idea is O(n²). What does that tell you?</summary><div class="d-body"><p>It will be too slow, about ten billion steps. Look for O(n log n) or O(n).</p></div></details>
+<details class="q"><summary>When do you prefer a hash map over two pointers for finding a pair?</summary><div class="d-body"><p>When the input is unsorted and you must return original positions, or when you cannot afford to sort.</p></div></details>
+<details class="q"><summary>What single property must hold for a "longest" sliding window to be valid?</summary><div class="d-body"><p>Once a window breaks the rule, making it bigger can never fix it.</p></div></details>
+<details class="q"><summary>Sum of a subarray equals k, with negative numbers allowed. Which technique, and what is looked up?</summary><div class="d-body"><p>A running total with a hash map of earlier totals. At each position look up <code>prefix − k</code>.</p></div></details>
+<details class="q"><summary>How do you remove elements in place in O(n)?</summary><div class="d-body"><p>Read and write pointers: scan with <code>read</code>, copy each element you want to keep to <code>write</code>, and advance <code>write</code>.</p></div></details>
+<details class="q"><summary>Why is the Boyer–Moore vote correct only when a majority element is guaranteed?</summary><div class="d-body"><p>The cancellation argument relies on one value having more copies than all the others together. Without that, the surviving candidate can be any value, and a second counting pass is needed to check it.</p></div></details>
+<details class="q"><summary>In a timed mock you are stuck for three minutes. What do you do?</summary><div class="d-body"><p>Say out loud what you have tried and what you would try next, and go back to the basic questions: the constraint, the brute force, where the repeated work is.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write your lowest rubric area at the top of your mistake log.</li>
+<li>Redo any mock problem you did not finish, tomorrow morning, from a blank file.</li>
+<li>Rest. The spacing between sessions is part of how memory forms.</li>
+</ol>
