@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
-import { Roadmap } from "@/components/Roadmap";
 import { getTrack, tracks } from "@/lib/tracks";
 
 type Props = { params: Promise<{ track: string }> };
@@ -74,15 +73,6 @@ export default async function TrackPage({ params }: Props) {
         </div>
       </section>
 
-      {track.slug === "software-engineer" && (
-        <section id="roadmap" className="section container narrow">
-          <h2>30-day roadmap</h2>
-          <p className="muted">
-            The course outline. Written lessons are being moved into this site.
-          </p>
-          <Roadmap />
-        </section>
-      )}
     </>
   );
 }

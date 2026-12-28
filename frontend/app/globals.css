@@ -148,3 +148,11 @@ summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* Course progress */
+.meter-row { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.88rem; }
+.meter-row progress { width: 180px; height: 8px; accent-color: var(--accent-fill); }
+.day-progress { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+
+/* Show == and != as typed, not as joined symbols. */
+code, pre, .lesson .ex { font-variant-ligatures: none; }

@@ -1,0 +1,738 @@
+<header class="hero"><p class="kicker">Week 4 · Day 25 of 30</p><h1>Object-oriented design and concurrency</h1><p class="lead">Turn a short prompt into a small set of clear classes, then learn what goes wrong when several threads share one object, and the few tools that make it safe.</p></header><p>For three days you drew boxes that were whole machines. Today you go inside one program. An object-oriented design (OOD) question asks for classes and working code: &quot;design a parking lot&quot;, &quot;design a cache&quot;. The skill is the same as in system design, on a smaller scale: decide what each part is responsible for, and keep the parts from getting in each other&#39;s way.</p>
+<p>The second half is about threads. The race you saw on Day 23, where two gateways spend the same token, also happens inside a single program. Python gives you good tools for it, and there are only four to learn.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>LRU Cache</td><td>Medium</td><td>LeetCode 146</td></tr><tr><td>Example 2</td><td>Design a parking lot</td><td></td><td>On this page</td></tr><tr><td>Problem 1</td><td>Design Hit Counter</td><td>Medium</td><td>LeetCode 362</td></tr><tr><td>Problem 2</td><td>Design Twitter</td><td>Medium</td><td>LeetCode 355</td></tr><tr><td>Problem 3</td><td>Token-bucket rate limiter class</td><td></td><td>On this page</td></tr><tr><td>Problem 4</td><td>Thread-safe bounded queue</td><td></td><td>On this page</td></tr><tr><td>Problem 5</td><td>Print in Order</td><td>Easy</td><td>LeetCode 1114</td></tr></table></div>
+<h2 id="classes">From prompt to classes</h2>
+<p>Work in this order, out loud:</p>
+<ol>
+<li><strong>Ask what it must do.</strong> Pick three or four actions. Leave the rest out.</li>
+<li><strong>Underline the nouns.</strong> They are possible classes.</li>
+<li><strong>Underline the verbs.</strong> They are possible methods.</li>
+<li><strong>Give each class one responsibility.</strong> Say it in one sentence. If the sentence needs &quot;and&quot;, consider two classes.</li>
+<li><strong>Walk through one action</strong> and see which object calls which.</li>
+<li><strong>Then write the code</strong>, starting with the class that holds the main action.</li>
+</ol>
+<p>Take this prompt: &quot;A <em>parcel</em> arrives at a locker station. The station <em>assigns</em> the smallest free <em>locker</em> that fits, and gives a <em>code</em>. The customer <em>enters</em> the code and the locker <em>opens</em>.&quot;</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Noun</th><th>Class?</th><th>Its one responsibility</th></tr>
+</thead>
+<tbody>
+<tr><td>Parcel</td><td>Not needed</td><td>Only its size matters, so pass the size</td></tr>
+<tr><td>Locker</td><td>Yes</td><td>Know its size and whether it is in use</td></tr>
+<tr><td>Station</td><td>Yes</td><td>Choose a locker, and match codes to lockers</td></tr>
+<tr><td>Code</td><td>No</td><td>A string is enough</td></tr>
+</tbody>
+</table></div>
+<p>Not every noun becomes a class. <span class="insight">Make a class when something has both data and rules about that data.</span> If it has only a value, use a plain value.</p>
+<p>Put each rule beside the data it needs. If <code>Station</code> reads three fields of <code>Locker</code> to decide whether a parcel fits, that decision belongs in a method <code>locker.fits(size)</code>.</p>
+<h2 id="composition">Composition over inheritance</h2>
+<p><strong>Inheritance</strong> means &quot;is a&quot;: a <code>Dog</code> is an <code>Animal</code>. <strong>Composition</strong> means &quot;has a&quot;: a <code>Car</code> has an <code>Engine</code>. Beginners use inheritance too often, usually to share code.</p>
+<p>Suppose an order can have a member discount or a seasonal discount. With inheritance you write <code>MemberOrder</code> and <code>SeasonalOrder</code>. Then someone wants both, and you need <code>MemberSeasonalOrder</code>. Delivery types multiply the classes again.</p>
+<p>With composition, the discount is a separate object that the order uses:</p>
+<div class="codewrap"><pre><code class="py">class PercentOff:
+    def __init__(self, percent):
+        self.percent = percent
+
+    def apply(self, cents):
+        return cents - cents * self.percent // 100
+
+class AmountOff:
+    def __init__(self, amount):
+        self.amount = amount
+
+    def apply(self, cents):
+        return max(0, cents - self.amount)
+
+class Order:
+    def __init__(self, cents, discounts=()):
+        self.cents = cents
+        self.discounts = list(discounts)
+
+    def total(self):
+        cents = self.cents
+        for discount in self.discounts:
+            cents = discount.apply(cents)
+        return cents</code></pre></div>
+<p><code>Order(5000, [PercentOff(10), AmountOff(300)]).total()</code> is 4,200: 5,000 becomes 4,500, then 4,200. A new kind of discount is one new class, and <code>Order</code> does not change. Money is kept in whole cents, because decimal fractions are not exact in a <code>float</code>.</p>
+<p>Use inheritance when the child really can stand in for the parent everywhere, and the parent is small and stable. Otherwise prefer composition.</p>
+<h2 id="solid">SOLID in plain words</h2>
+<p>SOLID is a set of five design guidelines. Interviewers may ask for them by name.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Letter</th><th>Name</th><th>In plain words</th></tr>
+</thead>
+<tbody>
+<tr><td>S</td><td>Single responsibility</td><td>A class should have one reason to change</td></tr>
+<tr><td>O</td><td>Open/closed</td><td>Add a new kind of thing by adding a class, not by editing a long <code>if</code> chain</td></tr>
+<tr><td>L</td><td>Liskov substitution</td><td>A child class must keep the promises of its parent</td></tr>
+<tr><td>I</td><td>Interface segregation</td><td>Do not force a class to have methods it cannot use</td></tr>
+<tr><td>D</td><td>Dependency inversion</td><td>Receive the things you depend on from outside; do not create them inside</td></tr>
+</tbody>
+</table></div>
+<p>The discounts above show S and O. You will use D today when a class receives its clock from outside, so that a test can control the time.</p>
+<p>For L, the classic trap is a <code>Penguin</code> that inherits <code>fly()</code> from <code>Bird</code> and raises an error. Code that works for every <code>Bird</code> now breaks.</p>
+<p>Do not add classes only to satisfy a letter. In 40 minutes, four or five clear classes are better than fifteen.</p>
+<details class="check"><summary><b>Check yourself.</b> A class <code>Report</code> loads data, calculates totals and sends an email. Which guideline does it break, and how would you split it?</summary><div class="d-body"><p>Single responsibility. It changes when the data source, the calculation or the email format changes. Make three parts: a loader, a function or class that calculates, and a sender. A small piece of code then connects them, and the calculation can be tested without a database or an email server.</p></div></details>
+<h2 id="threads">Threads and race conditions</h2>
+<p>A <strong>thread</strong> is a line of execution inside a program. Several threads run in turns or at the same time, and they share the same objects. The operating system may pause a thread at almost any point and let another one continue.</p>
+<p>A <strong>race condition</strong> is a bug where the result depends on that timing. <code>self.value += 1</code> looks like one step, but it is three: read, add, write.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Step</th><th>Thread A</th><th>Thread B</th><th>value</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>reads 5</td><td></td><td>5</td></tr>
+<tr><td>2</td><td></td><td>reads 5</td><td>5</td></tr>
+<tr><td>3</td><td>writes 6</td><td></td><td>6</td></tr>
+<tr><td>4</td><td></td><td>writes 6</td><td>6</td></tr>
+</tbody>
+</table></div>
+<p>Two additions happened, and the value rose by one. This is called a <strong>lost update</strong>.</p>
+<p>A <strong>lock</strong> fixes it. Only one thread can hold a lock, and the others wait. The code that must not be interrupted by other users of the same data is the <strong>critical section</strong>.</p>
+<div class="codewrap"><pre><code class="py">import threading
+
+class SafeCounter:
+    def __init__(self):
+        self.value = 0
+        self.lock = threading.Lock()
+
+    def increment(self):
+        with self.lock:                 # released at the end, even after an exception
+            self.value += 1</code></pre></div>
+<p>Three rules cover most cases. Every access to the shared data must use the same lock, including reads that lead to a decision. Hold the lock for as short a time as possible. Never do slow work, such as a network call, while holding it.</p>
+<h3>Check, then act</h3>
+<p>The most common race in interviews is not a counter. It is &quot;check something, then act on it&quot; in two steps:</p>
+<div class="codewrap"><pre><code class="py">if key not in cache:                # thread A and thread B can both get here
+    cache[key] = load(key)          # both load, and one overwrites the other</code></pre></div>
+<p>The check and the action must be in the same critical section. <span class="insight">Lock the whole decision, not only the write.</span></p>
+<h2 id="gil">What the GIL does and does not protect</h2>
+<p>Standard Python has a <strong>global interpreter lock</strong> (GIL). Only one thread runs Python code at any moment.</p>
+<p><strong>What it protects.</strong> The interpreter itself, and in practice single operations on built-in types. If ten threads each call <code>items.append(x)</code>, nothing is lost.</p>
+<p><strong>What it does not protect.</strong> Anything made of more than one operation, such as <code>value += 1</code> or check-then-act. The GIL can move to another thread between the steps. A test may pass a thousand times and still not prove that the code is safe.</p>
+<p><strong>What it means for speed.</strong> Threads do not make pure Python calculations faster, because only one runs at a time. They do help when threads mostly wait, for the network or a disk, because the GIL is released while waiting. For heavy calculation, use several processes.</p>
+<p>Some newer builds of Python can run without a GIL, which is one more reason to use a lock where one is needed.</p>
+<h2 id="waiting">Waiting for each other</h2>
+<p>A lock keeps threads apart. Sometimes a thread must instead wait for something to happen.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Tool</th><th>What it does</th><th>Use it when</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Lock</code></td><td>One thread at a time</td><td>Protecting shared data</td></tr>
+<tr><td><code>Event</code></td><td>Threads wait until someone calls <code>set()</code></td><td>&quot;Start when this is ready&quot;, once</td></tr>
+<tr><td><code>Semaphore(n)</code></td><td>At most n threads at a time</td><td>Limiting connections to 5</td></tr>
+<tr><td><code>Condition</code></td><td>Wait until a statement about shared data is true</td><td>&quot;Wait until the queue is not empty&quot;</td></tr>
+</tbody>
+</table></div>
+<p>A <code>Condition</code> contains a lock. The pattern is always the same:</p>
+<div class="codewrap"><pre><code class="py">with condition:
+    while not ready():              # always "while", never "if"
+        condition.wait()            # releases the lock, sleeps, and takes the lock again
+    use_the_data()
+
+with condition:
+    change_the_data()
+    condition.notify()              # wake one waiting thread</code></pre></div>
+<p>Why <code>while</code>? Between the notification and the moment the sleeper gets the lock back, another thread may have taken the item. The awakened thread must check again. <span class="insight">Being notified means &quot;look again&quot;, not &quot;it is true&quot;.</span></p>
+<h2 id="deadlock">Deadlock</h2>
+<p>A <strong>deadlock</strong> is when threads wait for each other for ever. Thread 1 moves money from account A to B, and thread 2 from B to A:</p>
+<div class="ex">thread 1: holds the lock of A, waits for the lock of B
+thread 2: holds the lock of B, waits for the lock of A</div>
+<p>Neither can continue. The usual cure is a <strong>fixed order</strong>: every thread takes the locks in the same order, for example by account number. Then a circle of waiting cannot form.</p>
+<div class="codewrap"><pre><code class="py">class Account:
+    def __init__(self, number, balance):
+        self.number = number
+        self.balance = balance
+        self.lock = threading.Lock()
+
+def transfer(source, target, amount):
+    if source is target:
+        return False                    # taking the same Lock twice would also block for ever
+    first, second = sorted((source, target), key=lambda account: account.number)
+    with first.lock, second.lock:
+        if source.balance &lt; amount:
+            return False
+        source.balance -= amount
+        target.balance += amount
+        return True</code></pre></div>
+<p>Other cures are to use one lock for everything, which is simple but slower, or to give up after a timeout and try again.</p>
+<details class="check"><summary><b>Check yourself.</b> Thread 1 takes lock A then B. Thread 2 takes B then C. Thread 3 takes C then A. Can this deadlock?</summary><div class="d-body"><p>Yes. Each can hold its first lock and wait for the next: 1 waits for 2, 2 waits for 3, 3 waits for 1. The circle can have any length. With the fixed order A, B, C, thread 3 would take A before C, and the circle could not close.</p></div></details>
+<h2 id="examples">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-lru-cache">LRU Cache</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d25-w1" data-key="d25-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/lru-cache/" target="_blank" rel="noopener">LeetCode 146</a></p><p><strong>The problem.</strong> Build a cache with a fixed <code>capacity</code>. <code>get(key)</code> returns the value or -1. <code>put(key, value)</code> adds or replaces a value. When the cache is over capacity, remove the key that was used least recently. Both <code>get</code> and <code>put</code> count as use.</p>
+<div class="ex">LRUCache(2)
+put(1, 10)   put(2, 20)
+get(1)       -&gt; 10
+put(3, 30)                 key 2 is removed: it was used least recently
+get(2)       -&gt; -1</div>
+<p>Both operations should take O(1) time. The capacity is at least 1.</p>
+<h3>Step 1: clarify</h3>
+<p>Does replacing a value count as use? Yes. Does a <code>get</code> that finds nothing change anything? No.</p>
+<h3>Step 2: examples</h3>
+<p>With capacity 1, every new key removes the old one. If you <code>put</code> an existing key into a full cache, nothing is removed, because the number of keys does not grow.</p>
+<h3>Step 3: brute force</h3>
+<p>Keep a dictionary, and store for each key when it was last used. To make room, search for the oldest.</p>
+<div class="codewrap"><pre><code class="py">class LRUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.data = {}                  # key -&gt; [value, time of last use]
+        self.time = 0
+
+    def get(self, key):
+        if key not in self.data:
+            return -1
+        self.time += 1
+        self.data[key][1] = self.time
+        return self.data[key][0]
+
+    def put(self, key, value):
+        self.time += 1
+        self.data[key] = [value, self.time]
+        if len(self.data) &gt; self.capacity:
+            oldest = min(self.data, key=lambda k: self.data[k][1])
+            del self.data[oldest]</code></pre></div>
+<p><code>get</code> is O(1), but a <code>put</code> that removes a key is O(n).</p>
+<h3>Step 4: optimise</h3>
+<p>We need the keys in order of use, and three fast operations on that order: move a key to the &quot;newest&quot; end, add at the newest end, and remove from the oldest end.</p>
+<p>A Python list needs O(n) to remove from the middle. A <strong>doubly linked list</strong> can remove a node in O(1), because each node knows both neighbours. Day 9&#39;s singly linked list could not, since you would have to search for the previous node. The one missing piece is finding the node, and a dictionary from key to node does that.</p>
+<div class="ex">dictionary:  1 -&gt; node, 3 -&gt; node
+
+[ head ] &lt;-&gt; [ 1:10 ] &lt;-&gt; [ 3:30 ] &lt;-&gt; [ tail ]
+              oldest       newest</div>
+<p><code>head</code> and <code>tail</code> are dummy nodes, as on Day 9. With them, every real node always has two neighbours, so there are no special cases for an empty list.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">class Node:
+    def __init__(self, key=None, value=None):
+        self.key, self.value = key, value
+        self.prev = self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.nodes = {}                             # key -&gt; Node
+        self.head, self.tail = Node(), Node()       # dummies
+        self.head.next, self.tail.prev = self.tail, self.head
+
+    def _remove(self, node):
+        node.prev.next, node.next.prev = node.next, node.prev
+
+    def _add_newest(self, node):                    # insert just before tail
+        last = self.tail.prev
+        last.next = self.tail.prev = node
+        node.prev, node.next = last, self.tail
+
+    def get(self, key):
+        if key not in self.nodes:
+            return -1
+        node = self.nodes[key]
+        self._remove(node)
+        self._add_newest(node)
+        return node.value
+
+    def put(self, key, value):
+        if key in self.nodes:
+            self._remove(self.nodes[key])
+        node = Node(key, value)
+        self.nodes[key] = node
+        self._add_newest(node)
+        if len(self.nodes) &gt; self.capacity:
+            oldest = self.head.next
+            self._remove(oldest)
+            del self.nodes[oldest.key]              # this is why a node stores its key</code></pre></div>
+<p>Python&#39;s <code>OrderedDict</code> is a dictionary that keeps an order and has these moves built in:</p>
+<div class="codewrap"><pre><code class="py">from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.data = OrderedDict()
+
+    def get(self, key):
+        if key not in self.data:
+            return -1
+        self.data.move_to_end(key)              # newest at the end
+        return self.data[key]
+
+    def put(self, key, value):
+        self.data[key] = value
+        self.data.move_to_end(key)
+        if len(self.data) &gt; self.capacity:
+            self.data.popitem(last=False)       # remove from the oldest end</code></pre></div>
+<p>Offer this version, and ask whether the interviewer wants the linked list by hand. Usually they do.</p>
+<h3>Step 6: test</h3>
+<p>Capacity 2. The order is from oldest to newest.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Call</th><th>Returns</th><th>Order after</th></tr>
+</thead>
+<tbody>
+<tr><td>put(1, 10)</td><td></td><td>1</td></tr>
+<tr><td>put(2, 20)</td><td></td><td>1, 2</td></tr>
+<tr><td>get(1)</td><td>10</td><td>2, 1</td></tr>
+<tr><td>put(3, 30)</td><td></td><td>1, 3 (2 removed)</td></tr>
+<tr><td>get(2)</td><td>-1</td><td>1, 3</td></tr>
+<tr><td>put(1, 11)</td><td></td><td>3, 1</td></tr>
+<tr><td>put(4, 40)</td><td></td><td>1, 4 (3 removed)</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: capacity 1, replacing a key in a full cache, and a <code>get</code> on an empty cache.</p>
+<h3>Step 7: analyse</h3>
+<p>O(1) for both operations. O(capacity) space.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I need lookup by key and an order of use, both in constant time. A dictionary gives me the node, and a doubly linked list lets me move or remove that node without searching. The oldest entry is always next to the head.&quot;</p></div>
+<p><strong>Common mistakes.</strong> Forgetting to delete the removed key from the dictionary. Not storing the key in the node, so that you cannot delete it. Forgetting that <code>get</code> changes the order. With threads, this also means that <code>get</code> needs the lock as much as <code>put</code> does.</p><div class="notes"><label for="note-d25-w1">My notes: what did I miss?</label><textarea id="note-d25-w1" data-note="d25-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-design-a-parking-lot">Design a parking lot</h2><label class="done"><input type="checkbox" id="done-d25-w2" data-key="d25-w2"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> Design a parking lot. It has spots of different sizes. A vehicle gets a ticket when it enters, and pays by time when it leaves.</p>
+<h3>Step 1: requirements</h3>
+<p>Questions and assumed answers:</p>
+<ul>
+<li><em>Which sizes?</em> Small, medium and large. A vehicle may use a larger spot if its own size is full.</li>
+<li><em>Which spot is chosen?</em> The smallest size that fits, and the lowest number in that size.</li>
+<li><em>What is the price?</em> An hourly rate for the size of the vehicle. A started hour is charged in full.</li>
+<li><em>How many entrances?</em> Several, so two vehicles can arrive at the same moment.</li>
+</ul>
+<p>Out of scope: payment, reservations and display boards.</p>
+<h3>Step 2: classes</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>Class</th><th>Responsibility</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Vehicle</code></td><td>Its plate and size</td></tr>
+<tr><td><code>Ticket</code></td><td>Which vehicle has which spot, and since when</td></tr>
+<tr><td><code>HourlyPricing</code></td><td>Turn a stay into a price</td></tr>
+<tr><td><code>ParkingLot</code></td><td>Choose spots, and keep track of tickets</td></tr>
+</tbody>
+</table></div>
+<p>Pricing is separate because it changes for other reasons than parking does: weekends, discounts, a daily maximum. The lot receives a pricing object, so this is composition. There is no <code>Car(Vehicle)</code> or <code>Van(Vehicle)</code>, since they would differ only in one value.</p>
+<p>A spot does not need a class yet. It is a number with a size. If spots later had chargers, it would become one.</p>
+<h3>Step 3: the main data structure</h3>
+<p><code>park</code> needs &quot;the lowest free number of this size&quot;. A min-heap (Day 11) of free spots for each size gives it in O(log n), and there are only three sizes to try.</p>
+<h3>Step 4: code</h3>
+<div class="codewrap"><pre><code class="py">import heapq
+import math
+import threading
+from enum import IntEnum
+
+class Size(IntEnum):
+    SMALL = 1
+    MEDIUM = 2
+    LARGE = 3
+
+class Vehicle:
+    def __init__(self, plate, size):
+        self.plate, self.size = plate, size
+
+class Ticket:
+    def __init__(self, number, vehicle, spot, spot_size, entered_at):
+        self.number, self.vehicle = number, vehicle
+        self.spot, self.spot_size = spot, spot_size
+        self.entered_at = entered_at
+
+class HourlyPricing:
+    def __init__(self, cents_per_hour):
+        self.cents_per_hour = cents_per_hour            # Size -&gt; cents
+
+    def price(self, ticket, now):
+        hours = max(1, math.ceil((now - ticket.entered_at) / 3600))
+        return hours * self.cents_per_hour[ticket.vehicle.size]
+
+class ParkingLot:
+    def __init__(self, spot_sizes, pricing, clock):
+        self.pricing = pricing
+        self.clock = clock                              # returns the time in seconds
+        self.free = {size: [] for size in Size}         # size -&gt; heap of spot numbers
+        for number, size in enumerate(spot_sizes, start=1):
+            heapq.heappush(self.free[size], number)
+        self.tickets = {}                               # ticket number -&gt; Ticket
+        self.plates = set()
+        self.next_ticket = 1
+        self.lock = threading.Lock()
+
+    def park(self, vehicle):
+        """Return a Ticket, or None if no spot fits."""
+        with self.lock:
+            if vehicle.plate in self.plates:
+                raise ValueError("this vehicle is already inside")
+            for size in Size:                           # from small to large
+                if size &gt;= vehicle.size and self.free[size]:
+                    spot = heapq.heappop(self.free[size])
+                    ticket = Ticket(self.next_ticket, vehicle, spot, size, self.clock())
+                    self.next_ticket += 1
+                    self.tickets[ticket.number] = ticket
+                    self.plates.add(vehicle.plate)
+                    return ticket
+            return None
+
+    def leave(self, ticket_number):
+        """Free the spot and return the price in cents."""
+        with self.lock:
+            ticket = self.tickets.pop(ticket_number, None)
+            if ticket is None:
+                raise KeyError("unknown or used ticket")
+            self.plates.remove(ticket.vehicle.plate)
+            heapq.heappush(self.free[ticket.spot_size], ticket.spot)
+            return self.pricing.price(ticket, self.clock())</code></pre></div>
+<h3>Step 5: test</h3>
+<p>Three spots: 1 is small, 2 is medium, 3 is large. A medium vehicle pays 200 cents per hour.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Time (s)</th><th>Action</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>medium A parks</td><td>spot 2</td></tr>
+<tr><td>600</td><td>medium B parks</td><td>spot 3, because no medium spot is free</td></tr>
+<tr><td>900</td><td>large C parks</td><td>None: full for this size, although spot 1 is free</td></tr>
+<tr><td>3660</td><td>A leaves</td><td>61 minutes is 2 started hours: 400</td></tr>
+<tr><td>3700</td><td>medium D parks</td><td>spot 2</td></tr>
+<tr><td>4200</td><td>B leaves</td><td>exactly 1 hour: 200</td></tr>
+</tbody>
+</table></div>
+<h3>Step 6: threads</h3>
+<p>Two gates may call <code>park</code> at the same moment. &quot;Is there a free spot?&quot; and &quot;take it&quot; are check-then-act, so both are inside one lock. One lock for the whole lot is enough: the work inside takes microseconds, and cars arrive seconds apart. Say this before you suggest a lock per size.</p>
+<p><strong>Cost.</strong> <code>park</code> and <code>leave</code> are O(log n) for n spots. Space is O(n).</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;The nouns are vehicle, spot, ticket and lot. I&#39;ll keep pricing in its own class because it changes most often. The lot holds a heap of free spots per size and one lock, since choosing and taking a spot has to be a single step.&quot;</p></div>
+<p><strong>Common mistakes.</strong> A deep family of vehicle classes with no behaviour. Prices inside <code>ParkingLot</code>. Searching all spots on every arrival. Reading the real clock inside the class, so that a two-hour stay cannot be tested.</p>
+<p><strong>Follow-ups an interviewer may ask.</strong> <em>Several floors?</em> Push <code>(floor, number)</code> pairs into the heaps, and the lowest floor comes first. <em>A daily maximum?</em> Write a new pricing class with the same <code>price</code> method. <em>Electric spots?</em> Now a spot has more than a size, so make it a class with <code>fits(vehicle)</code>.</p><div class="notes"><label for="note-d25-w2">My notes: what did I miss?</label><textarea id="note-d25-w2" data-note="d25-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice</h2>
+<p>The first two are common LeetCode design problems. The last three are about threads. For those, write down the shared data and the statement each thread waits for before you write any code.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-design-hit-counter">Design Hit Counter</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d25-p1" data-key="d25-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: a sliding window over time · <a href="https://leetcode.com/problems/design-hit-counter/" target="_blank" rel="noopener">LeetCode 362</a></p><p><strong>The problem.</strong> Count visits to a page. <code>hit(timestamp)</code> records one visit at that second. <code>getHits(timestamp)</code> returns the number of visits in the last 300 seconds, including the current second. Timestamps never go backwards.</p>
+<div class="ex">hit(10)  hit(10)  hit(200)
+getHits(300)  -&gt; 3        covers seconds 1 to 300
+getHits(310)  -&gt; 1        covers seconds 11 to 310</div>
+<p><strong>Before you code:</strong> is a visit from exactly 300 seconds ago still counted? Use the second example to decide.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Visits arrive in time order, and old ones leave in the same order. Which structure from Day 10 adds at one end and removes at the other?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Before counting, remove from the front while the time is at or before <code>timestamp - 300</code>. Then ask: what if there are a million visits in one second?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>You only need one number for each second. Use 300 slots, and let second <code>t</code> use slot <code>t % 300</code>. Store beside each count which second it belongs to.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The window covers <code>timestamp - 299</code> to <code>timestamp</code>. A visit at time <code>t</code> counts if <code>t &gt; timestamp - 300</code>.</p>
+<p><strong>Brute force.</strong> Keep every time in a list and count through it on each call. This is O(n) per call, and the memory never shrinks.</p>
+<p><strong>Key idea.</strong> Old visits will never count again, so drop them.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+class HitCounter:
+    def __init__(self):
+        self.times = deque()
+
+    def hit(self, timestamp):
+        self.times.append(timestamp)
+
+    def getHits(self, timestamp):
+        while self.times and self.times[0] &lt;= timestamp - 300:
+            self.times.popleft()
+        return len(self.times)</code></pre></div>
+<p>Every visit is added once and removed once, so the cost is O(1) on average per operation. But memory grows with the number of visits in the window.</p>
+<p><strong>With fixed memory.</strong> Keep one counter per second.</p>
+<div class="codewrap"><pre><code class="py">class HitCounter:
+    def __init__(self):
+        self.seconds = [None] * 300         # which second this slot holds now
+        self.counts = [0] * 300
+
+    def hit(self, timestamp):
+        slot = timestamp % 300
+        if self.seconds[slot] != timestamp:
+            self.seconds[slot] = timestamp  # the slot held an old second: start again
+            self.counts[slot] = 0
+        self.counts[slot] += 1
+
+    def getHits(self, timestamp):
+        return sum(count for second, count in zip(self.seconds, self.counts)
+                   if second is not None and second &gt; timestamp - 300)</code></pre></div>
+<p><strong>Why it works.</strong> Two different seconds share a slot only if they are at least 300 apart. So when a new second takes over a slot, the old one has already left the window.</p>
+<p><strong>Trace</strong> of the second version:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Call</th><th>Slot</th><th>Slot holds</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>hit(10)</td><td>10</td><td>second 10, count 1</td><td></td></tr>
+<tr><td>hit(10)</td><td>10</td><td>second 10, count 2</td><td></td></tr>
+<tr><td>hit(200)</td><td>200</td><td>second 200, count 1</td><td></td></tr>
+<tr><td>getHits(300)</td><td></td><td></td><td>2 + 1 = 3</td></tr>
+<tr><td>getHits(310)</td><td></td><td>second 10 is not above 10</td><td>1</td></tr>
+<tr><td>hit(310)</td><td>10</td><td>second 310, count 1</td><td></td></tr>
+<tr><td>getHits(310)</td><td></td><td></td><td>1 + 1 = 2</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> <code>hit</code> is O(1), <code>getHits</code> always looks at 300 slots, which is O(1), and memory is fixed.</p>
+<p><strong>Common mistakes.</strong> Using <code>&lt;</code> and not <code>&lt;=</code> when removing. Forgetting to reset a slot when it is used again.</p>
+<p><strong>Follow-up.</strong> <em>Several threads?</em> <code>hit</code> checks a slot, resets it and adds, so it needs a lock around all three. <em>Many servers?</em> Each keeps its own 300 slots, and a reader adds them up.</p></div></details><div class="notes"><label for="note-d25-p1">My notes: what did I miss?</label><textarea id="note-d25-p1" data-note="d25-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-design-twitter">Design Twitter</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d25-p2" data-key="d25-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: dictionaries, sets, and merging with a heap · <a href="https://leetcode.com/problems/design-twitter/" target="_blank" rel="noopener">LeetCode 355</a></p><p><strong>The problem.</strong> Build a small social network with four methods. <code>postTweet(userId, tweetId)</code> publishes. <code>follow(followerId, followeeId)</code> and <code>unfollow(followerId, followeeId)</code> change who follows whom. <code>getNewsFeed(userId)</code> returns up to 10 tweet IDs, newest first, from the user and the people they follow.</p>
+<div class="ex">postTweet(1, 50)   postTweet(2, 60)   follow(1, 2)   postTweet(1, 51)
+getNewsFeed(1)  -&gt; [51, 60, 50]
+unfollow(1, 2)
+getNewsFeed(1)  -&gt; [51, 50]</div>
+<p><strong>Before you code:</strong> is this push or pull, in the words of Day 24? Which one is easier to keep correct when someone unfollows?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Pull is simpler. Keep each user&#39;s own tweets in a list, and each user&#39;s follows in a set. Tweet IDs do not tell you the order, so what else must you store?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Store a counter that grows with each tweet. Each user&#39;s list is then already sorted by time. You need the 10 newest from several sorted lists: Merge k Sorted Lists, Day 11.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Put the last tweet of each person in a heap. Take out the newest, then put in the tweet just before it from the same person. Stop after 10.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Unfollowing someone you do not follow must do nothing. You always see your own tweets, even if someone calls <code>follow(1, 1)</code> or <code>unfollow(1, 1)</code>.</p>
+<p><strong>Brute force.</strong> Collect all tweets of these people and sort them. It is correct, and slow for users with long histories.</p>
+<div class="codewrap"><pre><code class="py">from collections import defaultdict
+
+class Twitter:
+    def __init__(self):
+        self.time = 0
+        self.tweets = defaultdict(list)         # user -&gt; [(time, tweetId)], oldest first
+        self.following = defaultdict(set)       # user -&gt; users they follow
+
+    def postTweet(self, userId, tweetId):
+        self.time += 1
+        self.tweets[userId].append((self.time, tweetId))
+
+    def follow(self, followerId, followeeId):
+        self.following[followerId].add(followeeId)
+
+    def unfollow(self, followerId, followeeId):
+        self.following[followerId].discard(followeeId)      # no error if absent
+
+    def getNewsFeed(self, userId):
+        people = self.following[userId] | {userId}
+        found = [tweet for person in people for tweet in self.tweets[person]]
+        return [tweetId for _, tweetId in sorted(found, reverse=True)[:10]]</code></pre></div>
+<p><strong>Find the waste.</strong> We sort thousands of tweets to show 10, although each list is already in order. Merge from the newest ends and stop early.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+class HeapFeedTwitter(Twitter):
+    def getNewsFeed(self, userId):
+        heap = []
+        for person in self.following[userId] | {userId}:
+            tweets = self.tweets[person]
+            if tweets:
+                last = len(tweets) - 1
+                time, tweetId = tweets[last]
+                heap.append((-time, tweetId, person, last))     # minus: newest on top
+        heapq.heapify(heap)
+        feed = []
+        while heap and len(feed) &lt; 10:
+            _, tweetId, person, i = heapq.heappop(heap)
+            feed.append(tweetId)
+            if i &gt; 0:
+                time, older = self.tweets[person][i - 1]
+                heapq.heappush(heap, (-time, older, person, i - 1))
+        return feed
+
+Twitter = HeapFeedTwitter       # same class, faster feed</code></pre></div>
+<p>In an interview, write the second <code>getNewsFeed</code> directly into the class. It is a subclass here only to avoid repeating the other methods.</p>
+<p><strong>Trace</strong> of the first feed. User 1 has tweets at times 1 and 3, and user 2 at time 2.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Heap before (time, tweet)</th><th>Taken</th><th>Put in</th></tr>
+</thead>
+<tbody>
+<tr><td>(3, 51), (2, 60)</td><td>51</td><td>(1, 50)</td></tr>
+<tr><td>(2, 60), (1, 50)</td><td>60</td><td>nothing older</td></tr>
+<tr><td>(1, 50)</td><td>50</td><td>nothing older</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> For f people, building the heap is O(f), and ten steps cost O(10 log f). The other methods are O(1).</p>
+<p><strong>Common mistakes.</strong> Using the tweet ID as the time. Using <code>remove</code> on the set, which raises an error when the user is not there. Adding the user to their own set permanently, so that <code>unfollow(1, 1)</code> hides their own tweets.</p>
+<p><strong>Follow-up.</strong> <em>How does this grow to 50 million users?</em> That is the news feed of Day 24.</p></div></details><div class="notes"><label for="note-d25-p2">My notes: what did I miss?</label><textarea id="note-d25-p2" data-note="d25-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-token-bucket-rate-limiter-class">Token-bucket rate limiter class</h2><label class="done"><input type="checkbox" id="done-d25-p3" data-key="d25-p3"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: refill by arithmetic, with a clock you can control</p><p><strong>The problem.</strong> Write the token bucket from Day 23 as a class. <code>TokenBucket(capacity, rate, clock)</code> starts full and gains <code>rate</code> tokens per second, up to <code>capacity</code>. <code>allow()</code> takes one token and returns <code>True</code>, or returns <code>False</code> if there is less than one. Several threads may call it.</p>
+<div class="ex">capacity 4, rate 1
+time 0:    allow() five times  -&gt; True, True, True, True, False
+time 1.5:  allow()             -&gt; True</div>
+<p><strong>Before you code:</strong> how would you test &quot;after 1.5 seconds&quot; without a test that sleeps?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>You do not need a background thread that adds tokens. When a call arrives, you know how much time has passed since the last one.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Pass the clock in as a function. The real one is <code>time.monotonic</code>. In a test, use a function that returns a number you control.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>On each call: calculate the refill, cap it at the capacity, save the time, then check and take. Which of these steps must be inside the lock?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The state is two numbers: the tokens, and the time of the last update.</p>
+<p><strong>Brute force.</strong> A thread that adds a token at each interval. It needs a thread for each bucket, and a million users would need a million timers.</p>
+<p><strong>Key idea.</strong> Calculate the refill only when someone asks: <code>elapsed × rate</code>.</p>
+<div class="codewrap"><pre><code class="py">import threading
+import time
+
+class TokenBucket:
+    def __init__(self, capacity, rate, clock=time.monotonic):
+        self.capacity = capacity
+        self.rate = rate                    # tokens per second
+        self.clock = clock
+        self.tokens = capacity              # start full
+        self.updated = clock()
+        self.lock = threading.Lock()
+
+    def allow(self):
+        with self.lock:
+            now = self.clock()
+            refill = (now - self.updated) * self.rate
+            self.tokens = min(self.capacity, self.tokens + refill)
+            self.updated = now
+            if self.tokens &gt;= 1:
+                self.tokens -= 1
+                return True
+            return False</code></pre></div>
+<p><strong>Why it works.</strong> After each call, <code>tokens</code> is exact for the time <code>updated</code>. All steps are in one critical section, so two threads cannot spend the same token.</p>
+<p><strong>Trace</strong> with capacity 4 and rate 1:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Time</th><th>Tokens after refill</th><th>Result</th><th>Tokens left</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>4</td><td>four calls are True</td><td>0</td></tr>
+<tr><td>0</td><td>0</td><td>False</td><td>0</td></tr>
+<tr><td>0.5</td><td>0.5</td><td>False</td><td>0.5</td></tr>
+<tr><td>1.5</td><td>1.5</td><td>True</td><td>0.5</td></tr>
+<tr><td>6</td><td>4 (4.5 + 0.5 is capped)</td><td>True</td><td>3</td></tr>
+</tbody>
+</table></div>
+<p><strong>Why <code>time.monotonic</code>?</strong> The normal clock <code>time.time()</code> can jump backwards when the machine corrects it. The monotonic clock only goes forward.</p>
+<p><strong>Complexity.</strong> O(1) time and space for each bucket.</p>
+<p><strong>Common mistakes.</strong> Rounding the refill down to a whole number and still saving the new time: with many quick calls, the bucket would never fill. Reading the clock before taking the lock, so that a thread that waited uses an old time.</p>
+<p><strong>Follow-up.</strong> <em>One bucket per user?</em> Keep a dictionary of buckets. Creating one is check-then-act, so it needs a lock too, and buckets that have been full for a long time can be deleted.</p></div></details><div class="notes"><label for="note-d25-p3">My notes: what did I miss?</label><textarea id="note-d25-p3" data-note="d25-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-thread-safe-bounded-queue">Thread-safe bounded queue</h2><label class="done"><input type="checkbox" id="done-d25-p4" data-key="d25-p4"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: two conditions that share one lock</p><p><strong>The problem.</strong> Write a queue with a maximum size that is safe for threads. <code>put(item)</code> waits while the queue is full. <code>get()</code> waits while it is empty, and returns the oldest item. Use <code>threading.Condition</code>, not <code>queue.Queue</code>.</p>
+<div class="ex">BoundedQueue(1)
+thread A: put("x")   returns at once
+thread A: put("y")   waits, because the queue is full
+thread B: get()      -&gt; "x", and now A's put can finish</div>
+<p><strong>Before you code:</strong> write the two statements that threads wait for, and who can make each one true.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>A <code>put</code> waits for &quot;not full&quot;, and a <code>get</code> makes it true. A <code>get</code> waits for &quot;not empty&quot;, and a <code>put</code> makes it true. That is two conditions on the same data.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Create one lock, and pass it to both: <code>threading.Condition(lock)</code>. Each method waits on one condition and notifies the other.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Wait in a <code>while</code> loop. Think of two consumers that are both waiting, one new item, and a third consumer that arrives at just that moment.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is the producer and consumer problem. The limit matters: if producers are faster than consumers, an unlimited queue uses all the memory.</p>
+<p><strong>Brute force.</strong> Take the lock, check, release, and try again in a loop. It is correct, but uses the processor the whole time while waiting. This is called <strong>busy waiting</strong>.</p>
+<p><strong>Key idea.</strong> Sleep until the other side makes a change.</p>
+<div class="codewrap"><pre><code class="py">import threading
+from collections import deque
+
+class BoundedQueue:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.items = deque()
+        lock = threading.Lock()
+        self.not_empty = threading.Condition(lock)      # both use the same lock
+        self.not_full = threading.Condition(lock)
+
+    def put(self, item):
+        with self.not_full:
+            while len(self.items) == self.capacity:
+                self.not_full.wait()
+            self.items.append(item)
+            self.not_empty.notify()                     # one item, so wake one consumer
+
+    def get(self):
+        with self.not_empty:
+            while not self.items:
+                self.not_empty.wait()
+            item = self.items.popleft()
+            self.not_full.notify()                      # one free place, so wake one producer
+            return item</code></pre></div>
+<p><strong>Why it works.</strong> The items change only while the lock is held. <code>wait()</code> releases the lock while it sleeps, so the other side can enter. After waking, the thread holds the lock again and checks again.</p>
+<p><strong>Trace</strong> with capacity 1:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Step</th><th>Thread</th><th>What happens</th><th>Items after</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>A</td><td>put(&quot;x&quot;): not full, append</td><td>x</td></tr>
+<tr><td>2</td><td>A</td><td>put(&quot;y&quot;): full, wait and release the lock</td><td>x</td></tr>
+<tr><td>3</td><td>B</td><td>get(): take x, notify not_full</td><td>empty</td></tr>
+<tr><td>4</td><td>A</td><td>wakes, checks again, append y</td><td>y</td></tr>
+<tr><td>5</td><td>B</td><td>get(): take y</td><td>empty</td></tr>
+</tbody>
+</table></div>
+<p><strong>Why two conditions?</strong> With only one, <code>notify()</code> might wake another producer when a consumer was needed. That producer goes back to sleep, and the program can stop for ever. With one condition you would have to use <code>notify_all()</code>, which is correct but wakes everybody.</p>
+<p><strong>Complexity.</strong> O(1) work for each call, apart from waiting. O(capacity) space.</p>
+<p><strong>Common mistakes.</strong> <code>if</code> in place of <code>while</code>. Two separate locks, which protect nothing. Calling <code>notify()</code> without holding the lock, which raises an error in Python.</p>
+<p><strong>Follow-up.</strong> <em>How do the consumers stop at the end?</em> Put one special &quot;stop&quot; item for each consumer. <em>How do you add a timeout?</em> Use <code>wait_for(test, timeout)</code>. Here <code>test</code> is a function, and the result is <code>False</code> if the time ran out. <em>And in real code?</em> Use <code>queue.Queue(maxsize=n)</code>, which does all this.</p></div></details><div class="notes"><label for="note-d25-p4">My notes: what did I miss?</label><textarea id="note-d25-p4" data-note="d25-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-print-in-order">Print in Order</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d25-p5" data-key="d25-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: one signal between each pair of steps · <a href="https://leetcode.com/problems/print-in-order/" target="_blank" rel="noopener">LeetCode 1114</a></p><p><strong>The problem.</strong> A class <code>Foo</code> has three methods, and three different threads call one each. <code>first(printFirst)</code> calls <code>printFirst()</code>, and the others do the same with theirs. The threads may start in any order. Make sure that the output is always first, then second, then third.</p>
+<div class="ex">threads start in the order third, first, second   -&gt;  "firstsecondthird"</div>
+<p><strong>Before you code:</strong> why does it not help to start the threads in the right order?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>There are two rules: second waits for first, and third waits for second. Each rule needs a signal that one thread gives once, and another waits for.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Look at the table in the lesson. <code>Event</code> has <code>set()</code> and <code>wait()</code>. What happens if <code>set()</code> comes before <code>wait()</code>?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The operating system chooses which thread runs, so the order of starting promises nothing. The threads must wait for each other explicitly.</p>
+<p><strong>Brute force.</strong> <code>while not self.first_done: pass</code>. This is busy waiting: it gives the right order but wastes the processor.</p>
+<p><strong>Key idea.</strong> Use one event for each &quot;must come after&quot;.</p>
+<div class="codewrap"><pre><code class="py">import threading
+
+class Foo:
+    def __init__(self):
+        self.first_done = threading.Event()
+        self.second_done = threading.Event()
+
+    def first(self, printFirst):
+        printFirst()
+        self.first_done.set()
+
+    def second(self, printSecond):
+        self.first_done.wait()
+        printSecond()
+        self.second_done.set()
+
+    def third(self, printThird):
+        self.second_done.wait()
+        printThird()</code></pre></div>
+<p><strong>Why it works.</strong> An event stays set. If <code>set()</code> comes first, a later <code>wait()</code> returns at once. So no signal can be missed, whatever the order.</p>
+<p><strong>Trace</strong> for the start order third, first, second:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Thread</th><th>Action</th><th>Output so far</th></tr>
+</thead>
+<tbody>
+<tr><td>third</td><td>waits for second_done</td><td></td></tr>
+<tr><td>first</td><td>prints, sets first_done</td><td>first</td></tr>
+<tr><td>second</td><td>first_done is already set, prints, sets second_done</td><td>firstsecond</td></tr>
+<tr><td>third</td><td>wakes, prints</td><td>firstsecondthird</td></tr>
+</tbody>
+</table></div>
+<p><strong>The same with a condition,</strong> which grows better to many steps:</p>
+<div class="codewrap"><pre><code class="py">class Foo:
+    def __init__(self):
+        self.turn = 1
+        self.changed = threading.Condition()
+
+    def _run(self, number, action):
+        with self.changed:
+            while self.turn != number:
+                self.changed.wait()
+            action()
+            self.turn += 1
+            self.changed.notify_all()       # we do not know who is next in the waiting line
+
+    def first(self, printFirst):
+        self._run(1, printFirst)
+
+    def second(self, printSecond):
+        self._run(2, printSecond)
+
+    def third(self, printThird):
+        self._run(3, printThird)</code></pre></div>
+<p><strong>Complexity.</strong> O(1) work for each thread, and no processor time while waiting.</p>
+<p><strong>Common mistakes.</strong> Setting the event before printing: the next thread could then print too early. Using <code>notify()</code> in the second version, which may wake the wrong thread and leave the right one asleep.</p>
+<p><strong>Follow-up.</strong> <em>Two threads must print in turns, n times each.</em> An event would have to be cleared every time, which is easy to get wrong. Use two semaphores that start at 1 and 0. Each thread takes its own and releases the other&#39;s.</p></div></details><div class="notes"><label for="note-d25-p5">My notes: what did I miss?</label><textarea id="note-d25-p5" data-note="d25-p5"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Nouns suggest classes, and verbs suggest methods. Keep only the classes that have data and rules.</li>
+<li>Give each class one responsibility. Prefer &quot;has a&quot; to &quot;is a&quot;. Pass dependencies in, especially the clock.</li>
+<li>A race needs shared data and more than one step. Put the whole decision inside one lock.</li>
+<li>The GIL does not make <code>+=</code> or check-then-act safe.</li>
+<li>Wait with a <code>while</code> loop around <code>condition.wait()</code>.</li>
+<li>Prevent deadlock by always taking locks in the same order.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Core structure</th><th>What must be one step</th></tr>
+</thead>
+<tbody>
+<tr><td>LRU Cache</td><td>Dictionary + doubly linked list</td><td>Find, move and maybe remove</td></tr>
+<tr><td>Parking lot</td><td>Heap of free spots per size</td><td>Choose and take a spot</td></tr>
+<tr><td>Hit Counter</td><td>300 slots</td><td>Reset a slot and add</td></tr>
+<tr><td>Twitter</td><td>Lists by user, heap merge</td><td>Take the next time and append</td></tr>
+<tr><td>Token bucket</td><td>Two numbers and a clock</td><td>Refill, check and take</td></tr>
+<tr><td>Bounded queue</td><td>Deque, one lock, two conditions</td><td>Check the size and change it</td></tr>
+<tr><td>Print in Order</td><td>Two events</td><td>Print, then signal</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>When should a noun in the prompt not become a class?</summary><div class="d-body"><p>When it is only a value with no rules of its own, such as a code or a plate number. A string or a number is enough.</p></div></details>
+<details class="q"><summary>Why is composition often better than inheritance?</summary><div class="d-body"><p>Parts can be combined and replaced freely. With inheritance, each combination of options needs its own class, and a change in the parent affects every child.</p></div></details>
+<details class="q"><summary>Why does an LRU cache need both a dictionary and a doubly linked list?</summary><div class="d-body"><p>The dictionary finds the node in O(1) but knows nothing about use. The list keeps the order and removes any node in O(1), but cannot find one. Together they do both.</p></div></details>
+<details class="q"><summary>Two threads each run <code>count += 1</code> once, from 0. What values are possible?</summary><div class="d-body"><p>2 or 1. It is 1 when both read 0 before either writes. The GIL does not prevent this.</p></div></details>
+<details class="q"><summary>Why must <code>condition.wait()</code> be inside a <code>while</code> loop?</summary><div class="d-body"><p>Another thread may change the data between the notification and the moment the sleeper gets the lock again. It has to check the statement once more.</p></div></details>
+<details class="q"><summary>What is a deadlock, and what is the simplest way to prevent one?</summary><div class="d-body"><p>Threads that hold locks and wait for each other in a circle. Take the locks in the same fixed order everywhere.</p></div></details>
+<details class="q"><summary>When do threads make a Python program faster, and when do they not?</summary><div class="d-body"><p>They help when the work is mostly waiting for a network or disk. They do not help pure Python calculations under the GIL. Use processes for those.</p></div></details>
+<details class="q"><summary>Why pass a clock into the token bucket?</summary><div class="d-body"><p>A test can then set the time and check the refill exactly, without sleeping. It is the D in SOLID.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Re-code the LRU Cache with the linked list from a blank file, then again with <code>OrderedDict</code>.</li>
+<li>Take the parking lot and add a pricing class with a daily maximum, without changing <code>ParkingLot</code>.</li>
+<li>Re-code the bounded queue. Change <code>while</code> to <code>if</code> and explain in words how it can fail.</li>
+<li>Choose a new prompt, such as a library or a vending machine. List nouns, verbs and responsibilities in 10 minutes, with no code.</li>
+<li>Tomorrow begins two days on AI engineering: how to build systems around a language model.</li>
+</ol>

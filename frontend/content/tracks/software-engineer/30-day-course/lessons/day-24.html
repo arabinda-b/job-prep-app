@@ -1,0 +1,391 @@
+<header class="hero"><p class="kicker">Week 4 · Day 24 of 30</p><h1>System design III: full designs</h1><p class="lead">Put the method and the building blocks together in five full designs: a news feed, a chat system, notifications, a web crawler and search autocomplete. For each one, learn the single hard question that the interviewer is waiting for.</p></header><p>On Day 22 you learned the method, and on Day 23 you learned what happens inside databases, caches and queues. Today adds very little new theory. You will use what you have on five systems that are asked again and again.</p>
+<p>This is a long day. Do not try to memorise the diagrams. Each design has one or two hard questions at its centre, and the rest is routine. If you can find the hard question and argue both sides of it, you can handle a system you have never seen.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Design a news feed</td><td></td><td>On this page</td></tr><tr><td>Example 2</td><td>Design a chat system</td><td></td><td>On this page</td></tr><tr><td>Problem 1</td><td>Design a notification service</td><td></td><td>On this page</td></tr><tr><td>Problem 2</td><td>Design a web crawler</td><td></td><td>On this page</td></tr><tr><td>Problem 3</td><td>Design search autocomplete</td><td></td><td>On this page</td></tr></table></div>
+<h2 id="hard">The hard question in each design</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>System</th><th>The hard question</th></tr>
+</thead>
+<tbody>
+<tr><td>News feed</td><td>Do the work when someone posts, or when someone reads?</td></tr>
+<tr><td>Chat</td><td>How does a message reach a person now, in order, exactly once on the screen?</td></tr>
+<tr><td>Notifications</td><td>How do you keep urgent messages fast when millions of others are waiting?</td></tr>
+<tr><td>Web crawler</td><td>How do you go fast overall, but slowly on each website, and never repeat a page?</td></tr>
+<tr><td>Autocomplete</td><td>How do you answer in a few milliseconds from millions of past searches?</td></tr>
+</tbody>
+</table></div>
+<p>Three ideas return in all five.</p>
+<h3>Push or pull</h3>
+<p>Data can be <strong>pushed</strong> when it is created, or <strong>pulled</strong> when somebody needs it. Pushing makes reads fast and writes expensive. Pulling does the opposite. Compare how often each side happens, and how many receivers one write has. Many real systems mix the two.</p>
+<h3>Compute before or compute on request</h3>
+<p>If many people ask for the same answer, compute it once, before they ask. The price is that the answer is slightly old, and that you compute some answers nobody wants. It is the same trade as prefix sums on Day 6: prepare once, then answer quickly.</p>
+<h3>Keep slow things away from fast things</h3>
+<p>A slow email provider must not delay a login code. A slow website must not stop the crawler. The tool is always the same: separate queues and separate workers, so that one can be full while the others run.</p>
+<h2 id="dive">How to run a deep dive</h2>
+<p>Use the same four sentences each time:</p>
+<ol>
+<li><strong>Problem.</strong> &quot;The difficult part is that one post may need to reach 30 million people.&quot;</li>
+<li><strong>Two options.</strong> &quot;We can write to every follower&#39;s list, or build the list when they open the app.&quot;</li>
+<li><strong>Choice, with a number.</strong> &quot;Most accounts have about 200 followers, so writing is cheap for them. I would use the second way only for very large accounts.&quot;</li>
+<li><strong>Price.</strong> &quot;The price is two code paths, and a merge on each read.&quot;</li>
+</ol>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">An option without its price is only half an answer.</span> Interviewers often disagree with your choice on purpose, to see whether you know what it costs. Agree with what is true in the objection, then explain why the requirement still points your way.</p></div>
+<details class="check"><summary><b>Check yourself.</b> A system has 10 writes per second, and each write must be visible to 50 people. It has 5,000 reads per second. Push or pull?</summary><div class="d-body"><p>Push. Pushing costs 10 × 50 = 500 small writes per second, and then each of the 5,000 reads finds a ready list. With pull, every read would have to collect data from many places. If one write had to reach 10 million people, you would think again.</p></div></details>
+<h2 id="examples">Worked examples</h2>
+<p>Read these with a pen. After each main step, stop and say what you would do next before you read on.</p>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-design-a-news-feed">Design a news feed</h2><label class="done"><input type="checkbox" id="done-d24-w1" data-key="d24-w1"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> Users follow other users and publish short posts. When a user opens the app, show recent posts from the people they follow, newest first.</p>
+<h3>Requirements</h3>
+<p>Publish a post, follow and unfollow, and read the feed in pages of 20. A feed should open in under 200 milliseconds. A new post may take a few seconds to appear, so eventual consistency is fine. An author should see their own post at once. Out of scope: comments, advertising, and how photos are stored (Day 22 covered that).</p>
+<h3>Numbers</h3>
+<p>Assume 50 million daily users who open the feed 10 times a day. One in five publishes one post a day. An account has 200 followers on average, but a few have 30 million.</p>
+<div class="ex">feed reads        50 million x 10 = 500 million per day  = 5,787 per second   peak x3 = 17,000
+posts             50 million / 5  = 10 million per day   = 116 per second     peak x3 = 350
+copies if pushed  10 million x 200 = 2 billion per day   = 23,148 per second  peak x3 = 70,000</div>
+<h3>API</h3>
+<div class="ex">POST   /posts                     {"text": "...", "media_ids": []}   -&gt; 201 {post_id}
+PUT    /users/{id}/follow                                            -&gt; 204
+DELETE /users/{id}/follow                                            -&gt; 204
+GET    /feed?cursor=...&amp;limit=20                                     -&gt; 200 {posts, next_cursor}</div>
+<p>Use a cursor and not a page number. If three new posts arrive while someone reads page 1, &quot;page 2&quot; would repeat three posts. A cursor that says &quot;older than post 8812&quot; does not move.</p>
+<h3>Data model</h3>
+<div class="ex">posts      post_id (primary key, ordered by time as on Day 23), author_id, text, created_at
+           index on (author_id, post_id)
+follows    (follower_id, followee_id)     and the same pairs indexed by followee_id
+feeds      user_id -&gt; list of the newest 500 post_ids           in memory</div>
+<p>We ask two questions about follows, &quot;who do I follow?&quot; and &quot;who follows me?&quot;, so we need both directions.</p>
+<p>The feed list stores only IDs. If it stored the text, an edited or deleted post would have to be changed in 200 places.</p>
+<h3>High-level design</h3>
+<div class="ex">publish:
+ client --&gt; [ post service ] --&gt; [ posts database ]
+                  |
+                  +--&gt; [ queue ] --&gt; [ fan-out workers ] --&gt; [ feed lists in memory ]
+                                            |
+                                            +-- reads --&gt; [ follows ]
+read:
+ client --&gt; [ feed service ] --&gt; [ feed lists ]  gives 20 post IDs
+                  |
+                  +-----------&gt; [ post cache ]  gives the text of those 20 posts</div>
+<h3>Deep dive 1: fan-out on write or on read?</h3>
+<p><strong>Fan-out</strong> means delivering one item to many receivers.</p>
+<p><strong>On write (push).</strong> When Ana posts, a worker adds the post ID to the feed list of each of her followers. Reading is then a single lookup. The cost is 23,000 small writes per second on average, which a few in-memory machines can do.</p>
+<p><strong>On read (pull).</strong> Publishing only stores the post. When Ben opens his feed, the service takes the newest posts of all 200 accounts he follows and merges them, exactly the &quot;merge k sorted lists&quot; problem from Day 11. The cost is 5,787 × 200, or about 1.2 million list reads per second on average.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>On write</th><th>On read</th></tr>
+</thead>
+<tbody>
+<tr><td>Publishing</td><td>Expensive with many followers</td><td>Cheap</td></tr>
+<tr><td>Opening the feed</td><td>One lookup</td><td>Collect and merge about 200 lists</td></tr>
+<tr><td>Users who never open the app</td><td>Their lists are updated for nothing</td><td>No cost</td></tr>
+<tr><td>New post appears</td><td>After the worker has run</td><td>At once</td></tr>
+</tbody>
+</table></div>
+<p>For the average account, push wins clearly.</p>
+<p><strong>The celebrity case.</strong> An account with 30 million followers publishes. At 100,000 list writes per second, the fan-out takes 30 million / 100,000 = 300 seconds, or 5 minutes. During that time everyone else&#39;s posts wait in the queue behind it.</p>
+<p><strong>Decision: a mix.</strong> Push for normal accounts. For accounts above a limit, say 100,000 followers, do not push. When Ben reads, take his ready list, add the newest posts of the few large accounts he follows, and merge. Those posts are in the cache already, because millions of people are reading them. <span class="insight">Push where followers are few, pull where followers are many.</span></p>
+<p>Another saving: do not push to people who have not opened the app for a month. Build their feed by pull when they return.</p>
+<h3>Deep dive 2: how big are the lists?</h3>
+<div class="ex">one entry       post_id 8 bytes + author_id 8 bytes   = 16 bytes
+one list        500 entries x 16 bytes                = 8 KB
+all lists       50 million x 8 KB                     = 400 GB</div>
+<p>That is about 8 machines with 50 GB of usable memory each, or 16 with copies. We keep the list at 500 because few people scroll further. For those who do, use pull from the posts database.</p>
+<h3>Deep dive 3: deletes and unfollows</h3>
+<p>Do not search millions of lists to remove a deleted post. Filter when reading: if the post cache says a post is deleted, or the reader no longer follows its author, skip it and take the next ID. That is why each entry includes the author ID. Fetch 30 IDs to show 20, so that skipping does not leave a short page.</p>
+<h3>Failures</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>What fails</th><th>What the user sees</th><th>What we do</th></tr>
+</thead>
+<tbody>
+<tr><td>Fan-out workers are slow</td><td>New posts appear late</td><td>Add workers, and watch the age of the oldest message in the queue</td></tr>
+<tr><td>A worker crashes and repeats</td><td>Nothing</td><td>Adding the same ID to a list twice must have no effect, so check for it</td></tr>
+<tr><td>A feed machine is lost</td><td>A slower first page</td><td>Use its copy, or rebuild the list by pull</td></tr>
+<tr><td>Posts database primary fails</td><td>Publishing fails for some seconds</td><td>Reading continues from caches and replicas</td></tr>
+</tbody>
+</table></div>
+<p>An author&#39;s own post is a special case. Add it to the author&#39;s own list directly in the publish request, so they see it even when the queue is slow.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;The central choice is fan-out on write or on read. Reads are fifty times more common than posts and the average account has 200 followers, so I&#39;d push post IDs into a list per user. That breaks for very large accounts, so for those I skip the push and merge their recent posts at read time.&quot;</p></div>
+<p><strong>Common mistakes.</strong> Choosing push and never mentioning the large accounts. Storing full posts in every list. Using page numbers.</p>
+<p><strong>Follow-ups an interviewer may ask.</strong></p>
+<ul>
+<li><em>How would you rank by interest and not by time?</em> Take a few hundred candidates from the same lists, score each one with a model, and sort. The storage design stays, and the cursor must then refer to a saved, ranked list.</li>
+<li><em>What happens when I follow someone new?</em> Merge their latest posts into my list in the background.</li>
+<li><em>How do you count likes on a very popular post?</em> Split the counter into parts, as with the hot key on Day 23.</li>
+</ul><div class="notes"><label for="note-d24-w1">My notes: what did I miss?</label><textarea id="note-d24-w1" data-note="d24-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-design-a-chat-system">Design a chat system</h2><label class="done"><input type="checkbox" id="done-d24-w2" data-key="d24-w2"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> Design a chat system for one-to-one conversations and groups of up to 500 people. Messages should arrive at once when the receiver is online, and wait safely when they are not.</p>
+<h3>Requirements</h3>
+<p>Send and receive messages in real time, load the history, and show who is online. Users may have several devices. An accepted message must never be lost. All members see a conversation in the same order. Out of scope: calls, file sending and search.</p>
+<h3>Numbers</h3>
+<p>Assume 50 million daily users who send 40 messages each, and 10 million connected at the same time. A message is 200 bytes.</p>
+<div class="ex">messages        50 million x 40 = 2 billion per day = 23,148 per second     peak x3 = 70,000
+storage         2 billion x 200 bytes = 400 GB per day, 146 TB per year
+connections     10 million / 100,000 per server = 100 servers, plus spare</div>
+<p>The number of connections, not the number of messages, decides how many chat servers we need. The 100,000 per server is an assumption that you would test.</p>
+<h3>How does the server reach the phone?</h3>
+<p>A normal web request starts at the client. In chat, the server has news and must speak first.</p>
+<ul>
+<li><strong>Polling:</strong> the client asks every few seconds. With 10 million clients and one request every 5 seconds, that is 2 million requests per second, and almost all get the answer &quot;nothing new&quot;.</li>
+<li><strong>Long polling:</strong> the server holds each request open until there is news. It is better, but each message needs a new request.</li>
+<li><strong>WebSocket:</strong> the client opens one connection, and it stays open. Both sides can send at any time.</li>
+</ul>
+<p>Use WebSockets, with long polling as a spare way for networks that block them. The price is that chat servers are not stateless: a user&#39;s connection lives on one particular server.</p>
+<h3>API and data model</h3>
+<div class="ex">over the WebSocket
+  client -&gt; server   {"type": "send", "client_msg_id": "a81", "conversation_id": 7, "text": "hi"}
+  server -&gt; client   {"type": "ack",  "client_msg_id": "a81", "seq": 1042}
+  server -&gt; client   {"type": "message", "conversation_id": 7, "seq": 1042, "from": 3, "text": "hi"}
+
+over normal HTTP
+  GET /conversations/{id}/messages?after_seq=1040&amp;limit=50
+
+messages   shard key conversation_id, sorted by seq    -&gt; sender_id, client_msg_id, text, created_at
+members    (conversation_id, user_id)                  -&gt; last_read_seq
+sessions   user_id -&gt; list of (device_id, chat server)    in memory, with a TTL</div>
+<p>A wide-column store fits the messages table: writes are heavy, and the main query is &quot;the messages of one conversation after number N&quot;.</p>
+<h3>High-level design</h3>
+<div class="ex"> Ana's phone --WebSocket-- [ chat server 1 ] --&gt; [ message service ] --&gt; [ messages store ]
+                                                        |
+                                                        +-- who is a member? where are they?
+                                                        |        [ members ]  [ sessions ]
+                                                        |
+             online:   [ chat server 5 ] &lt;--------------+
+ Ben's phone --WebSocket-- [ chat server 5 ]            |
+             offline:  [ push notification queue ] &lt;----+</div>
+<h3>Main flow: Ana sends &quot;hi&quot; to Ben</h3>
+<ol>
+<li>Ana&#39;s phone sends the message with its own ID, <code>a81</code>, over the open connection.</li>
+<li>The message service gives it the next number in conversation 7, which is 1042, and stores it.</li>
+<li>Only now does Ana get the acknowledgement, and her phone shows one tick.</li>
+<li>The service looks up Ben&#39;s sessions and finds chat server 5, which sends the message to his phone.</li>
+<li>Ben&#39;s phone confirms, and Ana&#39;s phone can show &quot;delivered&quot;.</li>
+</ol>
+<p><span class="insight">Store first, then acknowledge.</span> If the server acknowledged before storing, a crash in between would lose a message that Ana believes was sent.</p>
+<h3>Deep dive 1: order</h3>
+<p>Why not sort by the time on the phone? Phone clocks can be wrong by minutes, so a reply could appear above its question. Server clocks also differ by a few milliseconds.</p>
+<p>Instead, give each conversation its own counter. Each conversation belongs to one shard, and that shard hands out 1041, 1042, 1043 in one place. This works because order only matters inside a conversation. One counter for the whole system would be a bottleneck and would give us nothing useful.</p>
+<p>The number also shows gaps. If a phone has 1041 and then receives 1043, it knows that 1042 is missing and asks for it.</p>
+<h3>Deep dive 2: no loss and no duplicates</h3>
+<p>Suppose Ana&#39;s connection drops after step 2, before the acknowledgement. Her phone does not know whether the message was stored, so it must send it again. That is at-least-once delivery from Day 23, so the server needs to recognise the repeat. It keeps <code>client_msg_id</code> unique for each sender in a conversation. When <code>a81</code> comes a second time, it stores nothing and returns the same number, 1042.</p>
+<p>On the receiving side, a phone ignores any number it already has. The network may deliver twice, but the screen shows the message once.</p>
+<h3>Deep dive 3: offline users and several devices</h3>
+<p>When Ben has no session, the message is already safe in the store. The service adds a push notification to a queue, and that is all. When Ben&#39;s phone connects, it sends the last number it has for each conversation, and receives everything after it:</p>
+<div class="ex">phone:   conversation 7, I have up to 1030
+server:  here are 1031 to 1042</div>
+<p>Each device keeps its own last number, so a laptop that was closed for a week catches up in the same way. <span class="insight">The store is the truth, and live delivery is only a fast path.</span> If a live delivery fails for any reason, the next sync repairs it.</p>
+<h3>Deep dive 4: who is online?</h3>
+<p>Each connected phone sends a small <strong>heartbeat</strong> every 30 seconds. The server stores &quot;Ben, online&quot; with a TTL of 70 seconds, so one lost heartbeat does not make him flicker. If two are missed, the entry disappears. With 10 million connections, that is about 333,000 small updates per second, spread over the chat servers.</p>
+<p>The expensive part is telling others. If each change went to all of Ben&#39;s 300 contacts, presence would cost more than the messages. So send it only to people who have a chat with Ben open on the screen, and accept that it is up to a minute late.</p>
+<h3>Failures</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>What fails</th><th>What happens</th></tr>
+</thead>
+<tbody>
+<tr><td>A chat server</td><td>100,000 phones lose their connection. They reconnect to other servers and sync by number. Each waits a random time first, so that they do not all arrive together</td></tr>
+<tr><td>The sessions store</td><td>Live delivery stops, but messages are still stored. Phones sync every so often until it returns</td></tr>
+<tr><td>A shard of the messages store</td><td>A copy takes over. The numbers must continue from the last stored one, so confirm each write on two copies</td></tr>
+<tr><td>Push provider</td><td>Offline users hear about messages late. Nothing is lost</td></tr>
+</tbody>
+</table></div>
+<p><strong>Trade-offs.</strong> Long-lived connections make chat servers harder to update: move users away slowly before stopping one. Waiting for two copies adds a few milliseconds to each message, in return for not losing any.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I keep a WebSocket per device. A message is stored with a per-conversation sequence number before I acknowledge it, and then I push it to whichever servers hold the receivers&#39; connections. If they&#39;re offline or a push fails, the device asks for everything after its last number when it reconnects. So live delivery can fail without losing messages.&quot;</p></div>
+<p><strong>Common mistakes.</strong> Trusting phone clocks. Acknowledging before storing. Forgetting how one chat server finds the server of the other user. Designing for online users only.</p>
+<p><strong>Follow-ups an interviewer may ask.</strong></p>
+<ul>
+<li><em>Groups of 100,000 people?</em> Do not push to everybody. Send only to members with the group open, and let the others pull when they open it, as with celebrities in the feed.</li>
+<li><em>How do read receipts work?</em> Each member has one number, <code>last_read_seq</code>. Everything up to it is read. There is no need for a mark on each message.</li>
+<li><em>What changes with end-to-end encryption?</em> The server stores text it cannot read. Order and delivery stay the same, but search must happen on the phone.</li>
+</ul><div class="notes"><label for="note-d24-w2">My notes: what did I miss?</label><textarea id="note-d24-w2" data-note="d24-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice</h2>
+<p>Choose two of the three today and keep one for the weekend. Take 35 minutes for each, on a blank page, with a timer. Write down the hard question before you draw the first box.</p>
+<details class="check"><summary><b>Check yourself.</b> Before you start: what should you have on paper after the first 10 minutes?</summary><div class="d-body"><p>A list of two or three features, what is out of scope, three or four numbers with a conclusion for each, and the hard question. If you have a diagram but no numbers, you started too early.</p></div></details>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-design-a-notification-service">Design a notification service</h2><label class="done"><input type="checkbox" id="done-d24-p1" data-key="d24-p1"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: queues by channel and priority, retries, no duplicates</p><p><strong>The problem.</strong> Many teams in a company need to notify users: login codes, delivery updates, weekly offers. Design one service that sends push notifications, emails and text messages for all of them.</p>
+<p>Assume 100 million notifications per day. The largest marketing campaign sends 20 million and should finish in 10 minutes. The actual sending is done by outside providers, which are sometimes slow.</p>
+<p><strong>Before you design:</strong> a campaign with 20 million messages starts at 9:00. At 9:01 a user asks for a login code. In a design with one queue, when does the code arrive?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Compare the average rate with the rate of the campaign. The difference tells you why a queue is needed, and why one queue is not enough.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Separate by channel (push, email, text) because the providers fail independently. Separate by urgency as well. What must a worker check just before it sends?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Providers time out. After a timeout you do not know whether the message was sent. Decide per type of message whether it is worse to send twice or not at all.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Requirements.</strong> Other services request a notification. Users choose which types they get on which channel. Urgent messages leave within seconds. A message should not be sent twice, and an accepted request should not be lost. Out of scope: writing the marketing texts and choosing the audience.</p>
+<p><strong>Numbers.</strong></p>
+<div class="ex">average        100 million / 86,400           = 1,157 per second
+campaign       20 million / 600 seconds       = 33,333 per second
+history        100 million x 300 bytes        = 30 GB per day, 2.7 TB for 90 days</div>
+<p>The campaign is almost 30 times the average. We need a queue to hold the burst, and a way for login codes to pass it.</p>
+<p><strong>API.</strong></p>
+<div class="ex">POST /notifications
+  {"idempotency_key": "order-55-shipped", "user_id": 42, "type": "delivery_update",
+   "data": {"order": 55}, "expires_at": "..."}
+  -&gt; 202 {notification_id}
+
+PUT /users/{id}/preferences     {"type": "offers", "channel": "email", "enabled": false}</div>
+<p>202 means &quot;accepted, not done yet&quot;. The caller sends a type and data, not the final text, so that wording and translation live in one place.</p>
+<p><strong>Data model.</strong> <code>preferences</code> (user, type, channel, on or off). <code>devices</code> (user, device token, last seen). <code>templates</code> (type, channel, language, text). <code>notifications</code> (ID, unique idempotency key, user, type, status, tries, times).</p>
+<p><strong>Diagram.</strong></p>
+<div class="ex"> [ services ] --&gt; [ notification API ] --&gt; [ notifications database ]
+                          |
+                          v
+                 [ choose channels: preferences, templates ]
+                    |                |                |
+            urgent + bulk     urgent + bulk     urgent + bulk        two queues per channel
+                    v                v                v
+              [ push workers ] [ email workers ] [ text workers ] --&gt; [ dead-letter queue ]
+                    v                v                v
+                provider         provider         provider</div>
+<p><strong>Main flow.</strong> The API checks the request, stores it and answers 202. The next step reads the user&#39;s preferences, chooses the channels, fills in the text and puts one job in the right queue for each channel. A worker takes a job, checks it once more, calls the provider and records the result.</p>
+<p><strong>Deep dive 1: urgent before bulk.</strong> With one queue, the login code waits behind up to 20 million messages: about 10 minutes, and the code is useless by then. Give each channel an urgent queue and a bulk queue, with <strong>separate workers</strong> for the urgent one. A shared pool that &quot;prefers urgent&quot; is weaker, because all the workers may already be busy with slow bulk calls.</p>
+<p>Providers also limit your rate. If a text provider accepts 1,000 per second, 20 million texts take 20,000 seconds, or 5.6 hours. So tell the marketing team early that a 10-minute campaign works for push but not for text. Use a token bucket (Day 23) in front of each provider, and keep a part of the limit for urgent messages.</p>
+<p><strong>Deep dive 2: retries.</strong> When a call fails for a temporary reason, try again after 1 second, then 2, 4, 8, with a random part added. This is <strong>exponential backoff</strong>. It gives the provider time to recover. Do not retry permanent errors, such as an address that does not exist. After about 5 tries, move the job to the dead-letter queue. Before each try, check <code>expires_at</code>: a login code that is 10 minutes old should be dropped and not sent.</p>
+<p><strong>Deep dive 3: duplicates.</strong> There are two sources. <em>The caller repeats a request:</em> the unique idempotency key stops it. <em>A worker sends and crashes before it records the result:</em> the job is repeated. If the provider accepts an idempotency key, pass ours. If not, a small chance of duplicates remains. For a delivery update, twice is better than never. For an offer, you may prefer never to twice.</p>
+<p><strong>Deep dive 4: respect the user.</strong> Check preferences again just before sending, since a campaign may sit in a queue while the user switches it off. Hold non-urgent messages during the night in the user&#39;s time zone. Limit offers per user per day.</p>
+<p><strong>Failures.</strong> <em>One provider is down:</em> only its queues grow. For urgent messages, try a second provider or another channel. <em>The database is down:</em> the API returns an error, and callers retry with the same key. <em>A device token is no longer valid:</em> the provider says so, and we delete it.</p>
+<p><strong>Trade-offs.</strong> More queues mean more to watch, but failures stay separate. Rendering the text early makes workers simple, but text changes do not reach jobs that are already waiting.</p>
+<p><strong>Common mistakes.</strong> Calling the provider inside the caller&#39;s request. One queue for everything. Retrying for ever.</p>
+<p><strong>Follow-ups.</strong> <em>How do you know that messages arrive?</em> Providers send back reports such as &quot;delivered&quot; or &quot;opened&quot;. Store them and set an alert when the rate for a channel drops. <em>How do you send at 9:00 local time?</em> Store the jobs with a due time, and let a scheduler move those that are due into the queues each minute.</p></div></details><div class="notes"><label for="note-d24-p1">My notes: what did I miss?</label><textarea id="note-d24-p1" data-note="d24-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-design-a-web-crawler">Design a web crawler</h2><label class="done"><input type="checkbox" id="done-d24-p2" data-key="d24-p2"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: BFS at scale, politeness, and remembering what you have seen</p><p><strong>The problem.</strong> Design a program that starts from a list of web pages, downloads them, finds the links in them, and continues, in order to collect pages for a search engine.</p>
+<p>Assume 1 billion pages per month, 100 KB for an average page, and 50 links on each.</p>
+<p><strong>Before you design:</strong> this is the breadth-first search of Day 15 on a very large graph. On Day 15 you had a queue and a visited set. What goes wrong with each of them when there are billions of pages and the pages belong to other people?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Links on a page mostly point to the same website. A simple first in, first out queue would then send hundreds of requests to one site at once. How could you arrange the queue so that each site gets one request at a time?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The visited set holds billions of addresses. You do not need the full text of an address to know whether you have seen it. What could you store that is shorter?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Some sites create endless pages, such as a calendar with a &quot;next month&quot; link. The visited set does not help, because each address is new. Which limits would?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Requirements.</strong> Download pages, extract links, store the content, and visit pages again when they change. Be polite: follow each site&#39;s rules and do not overload it. It must be possible to stop and continue. Out of scope: pages behind a login, and the search index itself.</p>
+<p><strong>Numbers.</strong></p>
+<div class="ex">pages per second       1 billion / 2.592 million seconds  = 386         plan for about 800
+storage                1 billion x 100 KB                 = 100 TB per month
+links found            386 x 50                           = 19,300 per second to check
+downloads in progress  386 x 2 seconds each               = about 770 at any moment
+
+addresses seen         10 billion x 8 bytes (a hash)      = 80 GB</div>
+<p>&quot;Downloads in progress&quot; is Little&#39;s law from Day 22. The work is mostly waiting for other people&#39;s servers, so one machine can have hundreds of downloads open. A handful of machines is enough. The challenge is the bookkeeping.</p>
+<p><strong>Interfaces.</strong> There is no public API. Operators can add start pages, block a site and see progress. Inside, a worker asks the <strong>frontier</strong> (the set of addresses waiting to be visited) for work and reports the result.</p>
+<p><strong>Data model.</strong></p>
+<div class="ex">urls      url_hash (key), url, host, last_fetched, next_fetch, content_hash, status
+hosts     host (key), robots rules, delay in seconds, next_allowed_time
+content   object storage, key = content_hash</div>
+<p><strong>Diagram.</strong></p>
+<div class="ex"> start pages --&gt; [ frontier: one queue per host ] --&gt; [ downloaders ] --&gt; [ object storage ]
+                        ^                                    |
+                        |                                    v
+                 [ seen before? ] &lt;--- [ clean the links ] &lt;--- [ parser ]</div>
+<p><strong>Main flow.</strong> Take an address whose host may be contacted now. Look up the network address in a local DNS cache. Download, with limits on time and size. Store the content. Extract the links, clean them, drop those already seen, and add the rest to the frontier.</p>
+<p><strong>Deep dive 1: the frontier and politeness.</strong> A site can publish a file called <code>robots.txt</code> that says which parts a crawler may visit. Read it first and store it for a day. Then make sure that each host gets at most one request at a time, with a pause of, say, one second.</p>
+<p>Keep a separate queue for each host, and a min-heap (Day 11) of hosts ordered by <code>next_allowed_time</code>. A worker takes the host at the top of the heap, waits if its time has not come, downloads one page, and puts the host back with a later time. Assign each host to one machine by hashing its name, so that two machines never contact the same site without knowing about each other.</p>
+<p>There is a useful consequence. At one page per second per host, 386 pages per second needs at least 386 different hosts at any time. <span class="insight">Speed comes from the number of sites, not from asking one site faster.</span></p>
+<p>Priority matters too. Among the hosts that are ready, prefer pages that many others link to and pages that change often.</p>
+<p><strong>Deep dive 2: have I seen it?</strong> First clean each address, so that equal pages look equal: lowercase the host, remove the part after <code>#</code>, and remove known tracking parameters. Then hash it to 8 bytes. 10 billion hashes take 80 GB, which can be split over a few machines.</p>
+<p>A <strong>Bloom filter</strong> is smaller. It is an array of bits in which each address sets a few positions chosen by hashing. If any of an address&#39;s positions is still 0, the address is certainly new. With about 10 bits per address it needs 12.5 GB, and it is wrong about 1% of the time, always in the same direction: it may say &quot;seen&quot; for a new address. So we would miss about 1% of new pages. For a search engine, that is often acceptable. For an archive that must be complete, it is not.</p>
+<p>Different addresses can also hold the same page. Hash the content, and if the hash is known, do not store it again or follow its links.</p>
+<p><strong>Deep dive 3: traps.</strong> Set a limit on the length of an address, on the number of link steps from a start page, and on pages per host per day. Raise the limit for sites that prove useful. No single rule catches every trap, so also alert on hosts with many pages and almost no new content.</p>
+<p><strong>Visiting again.</strong> If a page changed since the last visit, halve the time until the next visit. If it did not, double it. Set a smallest and largest value. News pages settle at minutes, old documents at months.</p>
+<p><strong>Failures.</strong> <em>A downloader crashes:</em> its addresses were given out with a time limit, and return to the frontier when it passes. Downloading twice does no harm. <em>A site is slow or returns errors:</em> increase its delay, and give up after several tries. <em>The frontier machine is lost:</em> the queues are saved to disk regularly, and a few repeated pages are fine.</p>
+<p><strong>Trade-offs.</strong> Assigning a host to one machine makes politeness easy, but a very large site can overload its machine. The Bloom filter saves memory at the cost of some missed pages.</p>
+<p><strong>Common mistakes.</strong> One simple queue. Forgetting <code>robots.txt</code>. Running a full DNS lookup for each page. Keeping the visited set only in memory, so that a restart begins from zero.</p>
+<p><strong>Follow-ups.</strong> <em>What about pages that need JavaScript to show content?</em> Load them in a real browser without a screen. It costs far more per page, so do it only for sites where the plain download is nearly empty. <em>How do you detect pages that are almost the same?</em> Use a fingerprint that changes only a little when the text changes a little (SimHash), and compare fingerprints.</p></div></details><div class="notes"><label for="note-d24-p2">My notes: what did I miss?</label><textarea id="note-d24-p2" data-note="d24-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-design-search-autocomplete">Design search autocomplete</h2><label class="done"><input type="checkbox" id="done-d24-p3" data-key="d24-p3"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: a trie with prepared answers, built offline and read from memory</p><p><strong>The problem.</strong> While a user types in a search box, show the 10 most popular past searches that start with the typed text.</p>
+<p>Assume 10 million daily users, 10 searches each, and about 6 requests while typing each search. Suggestions should appear within 100 milliseconds.</p>
+<p><strong>Before you design:</strong> on Day 13 you built a trie. To suggest for &quot;ca&quot;, you could walk to that node and collect every word below it. For the prefix &quot;c&quot;, how many words might that be?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Collecting and sorting the words below a node is slow for short prefixes, and short prefixes are the most common requests. What could you store in each node to avoid the walk?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Store the best 10 searches in every node. A request is then a walk of a few steps and one read. Who updates those lists, and how often do they need to be right?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Suggestions do not have to be up to the second. Count searches in the background, build a new structure once a day, and swap it in. Then think about how to react to breaking news faster than once a day.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Requirements.</strong> Up to 10 suggestions for a prefix, ordered by popularity. Data may be a day old, with faster updates for sudden trends. Harmful and private searches must never appear. Out of scope: correcting spelling, and personal suggestions (see the follow-ups).</p>
+<p><strong>Numbers.</strong></p>
+<div class="ex">searches         10 million x 10    = 100 million per day
+requests         100 million x 6    = 600 million per day = 6,944 per second   peak x3 = 21,000
+
+prepared answers 50 million prefixes x 10 suggestions x 30 bytes = 15 GB</div>
+<p>The number of prefixes is an assumption: about 10 million popular searches that share many of their beginnings. 15 GB fits in the memory of one machine. We copy the whole structure to several machines for traffic and safety.</p>
+<p><strong>API.</strong></p>
+<div class="ex">GET /suggest?q=cab&amp;lang=en   -&gt; 200 ["cabin rental", "cable car", ...]
+    header: Cache-Control: max-age=3600</div>
+<p><strong>Data model.</strong> <code>query_counts</code> (text, day, count) for the offline part. For serving, a trie where every node has its list of the best 10 searches.</p>
+<p><strong>The structure in code.</strong> Insert searches from the most popular to the least. Each search joins the list of every node on its path, as long as that list has space. Since they arrive in order, each list is correct without any sorting at the nodes.</p>
+<div class="codewrap"><pre><code class="py">class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.top = []                       # best searches that start with this prefix
+
+def build(counts, k=10):
+    root = TrieNode()
+    for query in sorted(counts, key=lambda q: (-counts[q], q)):   # most popular first
+        node = root
+        for ch in query:
+            node = node.children.setdefault(ch, TrieNode())
+            if len(node.top) &lt; k:
+                node.top.append(query)
+    return root
+
+def suggest(root, prefix):
+    node = root
+    for ch in prefix:
+        node = node.children.get(ch)
+        if node is None:
+            return []
+    return node.top</code></pre></div>
+<p>With <code>k = 2</code> and the counts car 50, cat 90, cable 70, dog 40:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Inserted</th><th>List at &quot;c&quot;</th><th>List at &quot;ca&quot;</th><th>List at &quot;car&quot;</th></tr>
+</thead>
+<tbody>
+<tr><td>cat (90)</td><td>cat</td><td>cat</td><td></td></tr>
+<tr><td>cable (70)</td><td>cat, cable</td><td>cat, cable</td><td></td></tr>
+<tr><td>car (50)</td><td>full, no change</td><td>full, no change</td><td>car</td></tr>
+<tr><td>dog (40)</td><td>no change</td><td>no change</td><td>no change</td></tr>
+</tbody>
+</table></div>
+<p><code>suggest(root, &quot;ca&quot;)</code> returns cat and cable. A request costs O(length of the prefix), however many searches are stored.</p>
+<p>A simple alternative is a key-value table from each prefix to its list. It uses more memory because it repeats the prefixes, but any key-value store can serve it. Both are good answers.</p>
+<p><strong>Diagram.</strong></p>
+<div class="ex"> typing --&gt; [ browser cache ] --&gt; [ CDN ] --&gt; [ suggestion servers: trie in memory ]
+                                                        ^
+                                                        | load the new version, then swap
+ searches --&gt; [ log ] --&gt; [ daily count ] --&gt; [ filter ] --&gt; [ build trie ] --&gt; [ object storage ]
+                   |
+                   +----&gt; [ last-hour count ] --&gt; [ small list of trends ] --&gt; suggestion servers</div>
+<p><strong>Main flow.</strong> The browser waits until the user has paused for about 50 to 100 milliseconds before it asks. This is called <strong>debouncing</strong>, and it removes many requests from fast typists. The browser and the CDN keep answers for an hour, which helps a lot because everyone types the same first letters. Only the rest reach our servers.</p>
+<p><strong>Deep dive 1: updates.</strong> Changing the live trie on every search would mean 100 million updates per day, each touching every node on a path, while users read it. Almost none would change a top 10. Instead, count the logs once a day, build a new trie on another machine, save it, and let each server load it and swap to it. If the new version is bad, swap back.</p>
+<p>For breaking news, count the last hour separately and keep a small list of searches that grew suddenly. At request time, merge its matches with the prepared list.</p>
+<p><strong>Deep dive 2: what may appear.</strong> Remove searches made by only a few different users, because they can contain names, addresses or phone numbers. Counting users and not searches also makes it harder for one person to push a phrase to the top. Keep a block list that the servers check on every answer, so that a harmful suggestion can be removed in minutes without a new build. The hour of caching delays that removal, so shorten the cache time if it matters.</p>
+<p><strong>Deep dive 3: when it no longer fits.</strong> With many languages the structure may outgrow one machine. Splitting by first letter is tempting but uneven, since far more searches start with &quot;s&quot; than with &quot;x&quot;. Hash the first two or three characters, or split by language first. Prefixes of one letter are few, so keep them on every machine.</p>
+<p><strong>Failures.</strong> <em>A suggestion server fails:</em> the load balancer uses another, since all have the same data. <em>The daily build fails:</em> keep yesterday&#39;s version. Nobody will notice, but set an alert. <em>The whole service is down:</em> the search box still works without suggestions, so the page must never wait for them.</p>
+<p><strong>Trade-offs.</strong> Lists in every node use more memory, in return for a very short walk. Daily builds are simple and safe, but they are late, so trends need a second path.</p>
+<p><strong>Common mistakes.</strong> Running a database search such as <code>LIKE &#39;%cab%&#39;</code> on each keystroke. Showing answers in the wrong order: the reply for &quot;ca&quot; can arrive after the one for &quot;cab&quot;, so the browser must ignore replies that are not for the current text.</p>
+<p><strong>Follow-ups.</strong> <em>Personal suggestions?</em> Keep the user&#39;s own recent searches on the device or in a small store, and place matches first. <em>Spelling mistakes?</em> When there are few results, look up nearby words within one edit (Day 19&#39;s edit distance), prepared offline. <em>Why did we not use a heap?</em> We could keep one at each node while building (Day 11), but inserting in sorted order makes it unnecessary.</p></div></details><div class="notes"><label for="note-d24-p3">My notes: what did I miss?</label><textarea id="note-d24-p3" data-note="d24-p3"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Find the hard question first. Spend your deep dive there.</li>
+<li>Push when receivers are few and reads are many. Pull when one write has millions of receivers. Mix them when both cases exist.</li>
+<li>Store first, then acknowledge. Live delivery is a fast path on top of a store that can always answer &quot;what did I miss?&quot;.</li>
+<li>Keep urgent and bulk work, and slow and fast partners, in separate queues with separate workers.</li>
+<li>Prepare popular answers offline when they may be a little old.</li>
+<li>State each choice with its price.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>System</th><th>Core structure</th><th>Key trade-off</th><th>A follow-up to expect</th></tr>
+</thead>
+<tbody>
+<tr><td>News feed</td><td>List of post IDs per user</td><td>Push or pull, mixed for large accounts</td><td>Ranking</td></tr>
+<tr><td>Chat</td><td>WebSocket, number per conversation</td><td>Connections that hold state</td><td>Very large groups</td></tr>
+<tr><td>Notifications</td><td>Two queues per channel</td><td>Duplicates or lost messages</td><td>Delivery reports</td></tr>
+<tr><td>Crawler</td><td>Queue per host, heap by time</td><td>Memory or missed pages</td><td>JavaScript pages</td></tr>
+<tr><td>Autocomplete</td><td>Trie with the best 10 in each node</td><td>Speed or freshness</td><td>Personal results</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>What is the celebrity problem in a news feed, and how do you solve it?</summary><div class="d-body"><p>With fan-out on write, one post by an account with millions of followers causes millions of writes and blocks the queue. Do not push for such accounts. Merge their recent posts when a follower reads.</p></div></details>
+<details class="q"><summary>Why does the feed list store post IDs and not whole posts?</summary><div class="d-body"><p>A post is copied to hundreds of lists. IDs keep the lists small, and an edit or delete has to happen in one place only.</p></div></details>
+<details class="q"><summary>Why are WebSockets better than polling for chat?</summary><div class="d-body"><p>The server can send as soon as there is a message, and there are no empty requests. The price is that servers hold open connections and are no longer stateless.</p></div></details>
+<details class="q"><summary>Why number messages per conversation and not sort them by phone time?</summary><div class="d-body"><p>Phone clocks can be wrong. A counter in one place gives one order for all members, and gaps in the numbers show that a message is missing.</p></div></details>
+<details class="q"><summary>Ana&#39;s phone sends the same message twice after a lost acknowledgement. Why does Ben see it once?</summary><div class="d-body"><p>The phone uses the same <code>client_msg_id</code>, so the server recognises the repeat and returns the first number. Ben&#39;s phone also ignores numbers it already has.</p></div></details>
+<details class="q"><summary>Why do urgent notifications need their own workers and not only their own queue?</summary><div class="d-body"><p>If workers are shared, all of them can be busy with slow bulk sending when an urgent message arrives. Separate workers are always free for it.</p></div></details>
+<details class="q"><summary>A crawler has a visited set. Why does it still need limits against traps?</summary><div class="d-body"><p>A trap produces new addresses for ever, and the set only recognises old ones. Limits on depth and on pages per host stop it.</p></div></details>
+<details class="q"><summary>Why is the autocomplete trie rebuilt once a day and not updated on every search?</summary><div class="d-body"><p>Single searches almost never change a top 10, and constant updates would compete with reads. A daily build is simple and can be swapped back. A small list of recent trends covers what cannot wait.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Redo the news feed on a blank page in 35 minutes, speaking out loud. Say the celebrity case without being asked.</li>
+<li>Draw the path of one chat message from Ana to Ben, first with Ben online and then with Ben offline.</li>
+<li>For each of the five systems, write the hard question and your choice with its price, in two sentences.</li>
+<li>Plan the practice design you skipped for a day this week.</li>
+<li>Tomorrow goes from boxes to classes: object-oriented design, and what happens when several threads use one object.</li>
+</ol>

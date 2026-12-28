@@ -1,0 +1,588 @@
+<header class="hero"><p class="kicker">Week 2 · Day 13 of 30</p><h1>Trees II: binary search trees and tries</h1><p class="lead">Learn the two trees that make searching fast: the binary search tree, which skips half of the values at every step, and the trie, which finds words letter by letter.</p></header><p>Yesterday&#39;s trees had no order, so to find a value you had to visit every node. Today&#39;s trees have a rule about <strong>where</strong> things are allowed to be. A rule like that lets you decide, at each node, which part of the tree to ignore.</p>
+<p>You already know this idea from binary search on Day 8. The first half of today is binary search in the shape of a tree. The second half is a tree in which each step is one letter of a word.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Validate Binary Search Tree</td><td>Medium</td><td>LeetCode 98</td></tr><tr><td>Example 2</td><td>Implement Trie (Prefix Tree)</td><td>Medium</td><td>LeetCode 208</td></tr><tr><td>Problem 1</td><td>Kth Smallest Element in a BST</td><td>Medium</td><td>LeetCode 230</td></tr><tr><td>Problem 2</td><td>Lowest Common Ancestor of a Binary Search Tree</td><td>Medium</td><td>LeetCode 235</td></tr><tr><td>Problem 3</td><td>Construct Binary Tree from Preorder and Inorder Traversal</td><td>Medium</td><td>LeetCode 105</td></tr><tr><td>Problem 4</td><td>Serialize and Deserialize Binary Tree</td><td>Hard</td><td>LeetCode 297</td></tr><tr><td>Problem 5</td><td>Design Add and Search Words Data Structure</td><td>Medium</td><td>LeetCode 211</td></tr></table></div>
+<h2 id="rule">The ordering rule</h2>
+<p>A <strong>binary search tree</strong> (BST) is a binary tree with one rule, true at <strong>every</strong> node: all values in the left subtree are smaller than the node, and all values in the right subtree are larger.</p>
+<div class="ex">            20
+          /    \
+        10      30
+       /  \    /  \
+      5   15  25   40</div>
+<p>The word that matters is <strong>all</strong>. The rule is not only about the two children. It is about everything below them. Look at this tree:</p>
+<div class="ex">            20
+          /    \
+        10      30
+               /  \
+             15    40        &lt;- 15 is smaller than 30, but it is on the right of 20</div>
+<p>Every child is on the correct side of its own parent, and still this is not a BST: 15 is in the right subtree of 20.</p>
+<h3>The rule as a range</h3>
+<p>A better way to see the rule is that each position in the tree has a <strong>range</strong> of allowed values. The root may hold anything. Each step down makes the range smaller.</p>
+<div class="ex">20: anything
+├─ go left:  10 must be below 20            range (−∞, 20)
+│    ├─ left:   5 must be below 10          range (−∞, 10)
+│    └─ right: 15 must be 10 to 20          range (10, 20)
+└─ go right: 30 must be above 20            range (20, ∞)
+     ├─ left:  25 must be 20 to 30          range (20, 30)
+     └─ right: 40 must be above 30          range (30, ∞)</div>
+<p><span class="insight">Going left lowers the upper limit. Going right raises the lower limit.</span> The other limit stays as it was. In the broken tree, 15 sits in a position whose range is (20, 30), so it is not allowed there.</p>
+<p>This lesson assumes that all values are different, which is the usual convention. If duplicates are possible, ask on which side they go.</p>
+<h2 id="search">Searching and inserting</h2>
+<p>To find a value, compare it with the current node. If it is smaller, it can only be on the left. If it is larger, it can only be on the right. The other side is never visited.</p>
+<div class="codewrap"><pre><code class="py">def search(root, target):
+    node = root
+    while node:
+        if target == node.val:
+            return node
+        node = node.left if target &lt; node.val else node.right
+    return None</code></pre></div>
+<p>There is no recursion here and no queue. A search in a BST follows <strong>one path</strong>, so a simple loop is enough.</p>
+<p>To insert a value, search for it. The place where the search falls off the tree is exactly where the new node belongs.</p>
+<div class="codewrap"><pre><code class="py">def insert(root, val):
+    if root is None:
+        return TreeNode(val)
+    if val &lt; root.val:
+        root.left = insert(root.left, val)
+    elif val &gt; root.val:
+        root.right = insert(root.right, val)
+    return root</code></pre></div>
+<p>Deleting is less common in interviews, but know the idea. A leaf is simply removed. A node with one child is replaced by that child. A node with two children takes the value of the <strong>smallest node in its right subtree</strong>, and that smallest node is removed instead. The smallest larger value is the only one, apart from the largest smaller one, that keeps the order correct.</p>
+<h2 id="inorder">Inorder is sorted</h2>
+<p>Yesterday, inorder meant left, node, right. In a BST the left subtree holds everything smaller and the right subtree everything larger. So inorder visits <strong>all smaller values, then the node, then all larger values</strong>, and this is true at every level.</p>
+<p><span class="insight">The inorder traversal of a BST lists its values in increasing order.</span> For the first tree it gives 5, 10, 15, 20, 25, 30, 40.</p>
+<p>This fact answers a whole family of questions. The k-th smallest value is the k-th one visited. The smallest difference between any two values is between two neighbours in the inorder list. To check that a tree is a BST, check that inorder is increasing.</p>
+<details class="check"><summary><b>Check yourself.</b> How would you list the values from largest to smallest?</summary><div class="d-body"><p>Walk right, node, left. It is inorder reversed. The second largest value is then the second one visited.</p></div></details>
+<h2 id="balance">Balanced and skewed</h2>
+<p>Search, insert and delete all follow one path from the root, so they cost <strong>O(h)</strong>, where h is the height. How large is h? It depends on the order of insertion.</p>
+<div class="ex">insert 20, 10, 30, 5, 15, 25, 40       insert 5, 10, 15, 20, ...
+
+            20                         5
+          /    \                        \
+        10      30                       10
+       /  \    /  \                        \
+      5   15  25   40                       15
+                                              \
+      height 3 for 7 values                    20 ...   height 7 for 7 values</div>
+<p>In the balanced tree every step removes about half of the values: O(log n). In the skewed tree every step removes one: O(n). <span class="insight">Say &quot;O(h), which is O(log n) if the tree is balanced&quot;.</span> Do not say O(log n) alone unless the problem promises balance.</p>
+<p>Real libraries use <strong>self-balancing</strong> trees, such as red-black trees and AVL trees. They rearrange a few nodes after each change so that h stays O(log n). You need to know that they exist and what they guarantee. You will almost never be asked to write one.</p>
+<p><strong>Why use a BST when a hash map finds a value in O(1)?</strong> Because a hash map has no order.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Operation</th><th>Hash map</th><th>Sorted list</th><th>Balanced BST</th></tr>
+</thead>
+<tbody>
+<tr><td>Find an exact value</td><td>O(1) average</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>Insert</td><td>O(1) average</td><td>O(n), it shifts elements</td><td>O(log n)</td></tr>
+<tr><td>Smallest value</td><td>O(n)</td><td>O(1)</td><td>O(log n)</td></tr>
+<tr><td>Next value above x</td><td>O(n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>List everything in order</td><td>O(n log n)</td><td>O(n)</td><td>O(n)</td></tr>
+</tbody>
+</table></div>
+<p>Choose a balanced BST when the data keeps <strong>changing</strong> and you also need <strong>order</strong>: the next booking after a given time, or all prices between two limits. Python has no built-in balanced tree. In an interview, say so, and use a sorted list with <code>bisect</code> if the input is small enough.</p>
+<details class="check"><summary><b>Check yourself.</b> You insert the numbers 1 to 1,000 in increasing order into a plain BST. How many nodes does a search for 1,000 visit?</summary><div class="d-body"><p>All 1,000. Each new value is larger than all the others and goes to the far right, so the tree is a chain.</p></div></details>
+<h2 id="tries">Tries: a tree made of letters</h2>
+<p>A <strong>trie</strong> (pronounced &quot;try&quot;) stores a set of words. Each link is one letter, and a path from the root spells the beginning of a word. Here are the words <code>to</code>, <code>tea</code>, <code>ten</code> and <code>in</code>:</p>
+<div class="ex">            (root)
+            /    \
+          t        i
+         / \        \
+       o*    e        n*
+            / \
+          a*   n*              * = a word ends here</div>
+<p>Words that start with the same letters <strong>share</strong> the same path. <code>tea</code> and <code>ten</code> share <code>t</code> and <code>e</code>. A <strong>prefix</strong> is the beginning of a word, and in a trie each prefix is exactly one node.</p>
+<p>Each node needs two things: a dictionary from a letter to the next node, and a mark that says whether a word ends here.</p>
+<div class="codewrap"><pre><code class="py">class TrieNode:
+    def __init__(self):
+        self.children = {}               # letter -&gt; the next TrieNode
+        self.is_word = False             # does a word end at this node?</code></pre></div>
+<p>Notice that the node does not store its own letter. The letter is the <strong>key</strong> in its parent&#39;s dictionary.</p>
+<p><strong>Why is the mark needed?</strong> The path <code>t</code>, <code>e</code> exists, but <code>te</code> was never added. The path alone means &quot;some word starts like this&quot;. The mark means &quot;this is a complete word&quot;. <span class="insight">A path shows that a prefix exists. Only the mark shows that a word exists.</span></p>
+<h3>What it costs</h3>
+<p>Let L be the length of the word you are handling.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>Hash set of words</th><th>Trie</th></tr>
+</thead>
+<tbody>
+<tr><td>Add a word</td><td>O(L)</td><td>O(L)</td></tr>
+<tr><td>Is this exact word stored?</td><td>O(L)</td><td>O(L)</td></tr>
+<tr><td>Does any word start with this prefix?</td><td>look at every word</td><td>O(L)</td></tr>
+<tr><td>Memory</td><td>all the letters</td><td>at most one node per letter, fewer if prefixes are shared</td></tr>
+</tbody>
+</table></div>
+<p>The cost does not depend on <strong>how many</strong> words are stored. For exact words only, a set is simpler and better. Each trie node carries a dictionary, so a trie can use more memory than a set in practice.</p>
+<p><strong>How to recognise a trie problem</strong>: many words and many questions about <strong>prefixes</strong> (autocomplete, spell checking), wildcards inside words, or a search through letters that you want to stop as soon as no word can match.</p>
+<details class="check"><summary><b>Check yourself.</b> You need to answer &quot;is this word in the dictionary?&quot; a million times and nothing else. Trie or set?</summary><div class="d-body"><p>A set. Both cost O(L) per question, but the set is one line of code. A trie pays off only when you ask about prefixes or partial matches.</p></div></details>
+<h2 id="examples">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-validate-binary-search-tree">Validate Binary Search Tree</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d13-w1" data-key="d13-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: pass a range down the tree · <a href="https://leetcode.com/problems/validate-binary-search-tree/" target="_blank" rel="noopener">LeetCode 98</a></p><p><strong>The problem.</strong> Return whether a binary tree is a valid BST: at every node, everything on the left is strictly smaller and everything on the right is strictly larger.</p>
+<div class="ex">      20
+     /  \
+   10    30          -&gt;  False    (15 is on the right of 20)
+        /  \
+      15    40
+
+    8
+   / \               -&gt;  True
+  3   12</div>
+<p>There are 1 to 10,000 nodes. Values may be negative and very large.</p>
+<h3>Step 1: clarify</h3>
+<p>Are equal values allowed? No, the rule is strict. Can the tree be empty? The constraints say no, but returning <code>True</code> for an empty tree costs nothing and helps the recursion.</p>
+<h3>Step 2: examples</h3>
+<p>The first example is the important one, because each child is fine next to its own parent. A single node is always valid. Two equal values, <code>2</code> with a left child <code>2</code>, are not valid.</p>
+<h3>Step 3: brute force</h3>
+<p>The first idea most people have is wrong:</p>
+<div class="codewrap"><pre><code class="py">def isValidBST(root):                    # WRONG: only looks at the children
+    if root is None:
+        return True
+    if root.left and root.left.val &gt;= root.val:
+        return False
+    if root.right and root.right.val &lt;= root.val:
+        return False
+    return isValidBST(root.left) and isValidBST(root.right)</code></pre></div>
+<p>It returns <code>True</code> for the first example. A correct brute force follows the definition: at every node, check <strong>all</strong> values in the left subtree and all values in the right subtree. A node is then looked at once for each of its ancestors, which is O(n × h), or O(n²) in a skewed tree.</p>
+<h3>Step 4: optimise</h3>
+<p>15 is compared with 30, then again with 20. What each comparison really asks is whether 15 is inside the limits set by its ancestors. Two numbers are enough to remember all of those limits: the tightest lower limit and the tightest upper limit. So pass the range <strong>down</strong>.</p>
+<ul>
+<li><strong>What one call returns</strong>: whether this subtree is a valid BST with all its values strictly between <code>low</code> and <code>high</code>.</li>
+<li><strong>Empty tree</strong>: <code>True</code>.</li>
+<li><strong>Combine</strong>: the node is inside its range, and both sides are valid inside their smaller ranges.</li>
+</ul>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def isValidBST(root):
+    def valid(node, low, high):
+        if node is None:
+            return True
+        if not (low &lt; node.val &lt; high):
+            return False
+        return (valid(node.left, low, node.val)          # going left lowers the upper limit
+                and valid(node.right, node.val, high))   # going right raises the lower limit
+
+    return valid(root, float("-inf"), float("inf"))</code></pre></div>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>node</th><th>low</th><th>high</th><th>inside?</th></tr>
+</thead>
+<tbody>
+<tr><td>20</td><td>−∞</td><td>∞</td><td>yes</td></tr>
+<tr><td>10</td><td>−∞</td><td>20</td><td>yes</td></tr>
+<tr><td>30</td><td>20</td><td>∞</td><td>yes</td></tr>
+<tr><td>15</td><td>20</td><td>30</td><td>no: return False</td></tr>
+</tbody>
+</table></div>
+<p>40 is never visited. Edge cases: a single node is inside (−∞, ∞), so it is valid. For <code>2</code> with a left child <code>2</code>, the child&#39;s range is (−∞, 2), and 2 is not strictly below 2, so the answer is <code>False</code>.</p>
+<h3>Step 7: analyse</h3>
+<p>Each node is checked once: <strong>O(n) time</strong>, <strong>O(h) space</strong> for the waiting calls.</p>
+<p><strong>A second solution.</strong> Inorder must be strictly increasing. You do not need to store the list, only the previous value.</p>
+<div class="codewrap"><pre><code class="py">def isValidBST(root):
+    previous = float("-inf")
+
+    def walk(node):
+        nonlocal previous
+        if node is None:
+            return True
+        if not walk(node.left):
+            return False
+        if node.val &lt;= previous:         # inorder must keep growing
+            return False
+        previous = node.val
+        return walk(node.right)
+
+    return walk(root)</code></pre></div>
+<p>On the first example the walk visits 10, 20 and then 15, which is smaller than 20: <code>False</code>.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;Comparing each node only with its children isn&#39;t enough, because the rule covers the whole subtree. So I&#39;ll pass down the range of allowed values. Going left, the node becomes the upper limit; going right, it becomes the lower limit. Each node is checked once, so it&#39;s linear.&quot;</p></div><div class="notes"><label for="note-d13-w1">My notes: what did I miss?</label><textarea id="note-d13-w1" data-note="d13-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-implement-trie-prefix-tree">Implement Trie (Prefix Tree)</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d13-w2" data-key="d13-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: a tree of letters with an end-of-word mark · <a href="https://leetcode.com/problems/implement-trie-prefix-tree/" target="_blank" rel="noopener">LeetCode 208</a></p><p><strong>The problem.</strong> Build a class <code>Trie</code> with three methods. <code>insert(word)</code> stores a word. <code>search(word)</code> returns whether exactly this word was stored. <code>startsWith(prefix)</code> returns whether any stored word begins with <code>prefix</code>.</p>
+<div class="ex">insert("teapot")
+search("teapot")     -&gt;  True
+search("tea")        -&gt;  False    (only the beginning of a stored word)
+startsWith("tea")    -&gt;  True
+insert("tea")
+search("tea")        -&gt;  True</div>
+<p>Words have 1 to 2,000 lowercase letters, and there are up to 30,000 calls.</p>
+<h3>Step 1: clarify</h3>
+<p>Only lowercase letters? Yes, but a dictionary would handle any character. What if a word is inserted twice? Nothing changes. Does a whole word count as its own prefix? Yes, <code>startsWith(&quot;teapot&quot;)</code> is <code>True</code>.</p>
+<h3>Step 2: examples</h3>
+<p>The two questions about <code>tea</code> before it is inserted show the whole difficulty: the letters are all there, but the word is not.</p>
+<h3>Step 3: brute force</h3>
+<p>Keep the words in a set. <code>insert</code> and <code>search</code> are then easy, but <code>startsWith</code> has to look at every stored word.</p>
+<div class="codewrap"><pre><code class="py">class Trie:
+    def __init__(self):
+        self.words = set()
+
+    def insert(self, word):
+        self.words.add(word)
+
+    def search(self, word):
+        return word in self.words
+
+    def startsWith(self, prefix):
+        return any(word.startswith(prefix) for word in self.words)</code></pre></div>
+<p>With many words and many prefix questions, this is too slow.</p>
+<h3>Step 4: optimise</h3>
+<p>Every <code>startsWith</code> call compares the same first letters of the same words again. Store shared beginnings once, as a tree. Then a prefix question is a walk of L steps.</p>
+<p><code>search</code> and <code>startsWith</code> do the same walk, and they differ only in the final question. Write the walk once, in a helper.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.is_word = False
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for letter in word:
+            if letter not in node.children:
+                node.children[letter] = TrieNode()
+            node = node.children[letter]
+        node.is_word = True              # mark the last node only
+
+    def _walk(self, text):               # the node where this path ends, or None
+        node = self.root
+        for letter in text:
+            if letter not in node.children:
+                return None
+            node = node.children[letter]
+        return node
+
+    def search(self, word):
+        node = self._walk(word)
+        return node is not None and node.is_word
+
+    def startsWith(self, prefix):
+        return self._walk(prefix) is not None</code></pre></div>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>call</th><th>what happens</th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>insert(&quot;teapot&quot;)</td><td>creates 6 nodes, marks the last t</td><td></td></tr>
+<tr><td>search(&quot;tea&quot;)</td><td>the path exists, a is not marked</td><td>False</td></tr>
+<tr><td>startsWith(&quot;tea&quot;)</td><td>the path exists</td><td>True</td></tr>
+<tr><td>insert(&quot;tea&quot;)</td><td>creates no nodes, marks a</td><td></td></tr>
+<tr><td>search(&quot;tea&quot;)</td><td>the path exists, a is marked</td><td>True</td></tr>
+<tr><td>search(&quot;ten&quot;)</td><td>after t, e there is no n</td><td>False</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: a word that is a prefix of another (tested above), the same word twice, and a prefix longer than any stored word, where the walk ends early with <code>None</code>.</p>
+<h3>Step 7: analyse</h3>
+<p>Every method takes one step per letter: <strong>O(L) time</strong>. The <strong>space</strong> is at most one node per inserted letter.</p>
+<p><strong>Common mistakes.</strong> Returning <code>True</code> from <code>search</code> as soon as the path exists. Marking every node on the way instead of only the last. Creating nodes during a search, which makes <code>startsWith</code> true for things that were never inserted.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;ll use a trie: each node has a dictionary of children and a flag for the end of a word. Insert, search and prefix check all walk one step per letter. The only difference is that search also checks the flag.&quot;</p></div><div class="notes"><label for="note-d13-w2">My notes: what did I miss?</label><textarea id="note-d13-w2" data-note="d13-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice</h2>
+<p>For the first two problems, ask yourself what the ordering rule lets you skip.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-kth-smallest-element-in-a-bst">Kth Smallest Element in a BST</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d13-p1" data-key="d13-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: inorder traversal, stop early · <a href="https://leetcode.com/problems/kth-smallest-element-in-a-bst/" target="_blank" rel="noopener">LeetCode 230</a></p><p><strong>The problem.</strong> Given the root of a BST and a number <code>k</code>, return the k-th smallest value, counting from 1.</p>
+<div class="ex">        20
+       /  \
+     10    30        k = 3  -&gt;  15    (5, 10, 15, 20, 30)
+    /  \             k = 1  -&gt;  5
+   5    15</div>
+<p>There are up to 10,000 nodes, and k is always valid.</p>
+<p><strong>Before you code</strong>: which traversal order gives you the values already sorted? Do you need all of them?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Inorder gives increasing order. Put the values in a list and read position <code>k - 1</code>. That is a complete first solution.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>For k = 1 you should not need to visit a million nodes. You want an inorder walk that you can stop at any moment. A loop is easier to stop than recursion.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Keep your own stack. Go left as far as you can and push each node. Pop one: it is the next smallest. Then move to its right child and repeat.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>First solution: collect everything.</strong></p>
+<div class="codewrap"><pre><code class="py">def kthSmallest(root, k):
+    values = []
+
+    def inorder(node):
+        if node:
+            inorder(node.left)
+            values.append(node.val)
+            inorder(node.right)
+
+    inorder(root)
+    return values[k - 1]</code></pre></div>
+<p>O(n) time and O(n) space, even when k is 1.</p>
+<p><strong>Find the waste.</strong> Values after the k-th are never used. Walk inorder with a stack and stop at the k-th pop.</p>
+<div class="codewrap"><pre><code class="py">def kthSmallest(root, k):
+    stack = []
+    node = root
+    while node or stack:
+        while node:                      # go as far left as possible
+            stack.append(node)
+            node = node.left
+        node = stack.pop()               # the next smallest value
+        k -= 1
+        if k == 0:
+            return node.val
+        node = node.right                # then everything between it and its parent</code></pre></div>
+<p><strong>Why it works.</strong> The stack holds nodes whose left side is being handled and whose own turn has not come. The top one is always the smallest value not yet visited.</p>
+<p><strong>Trace</strong> k = 3. The stack is shown after the inner loop, with the top on the right.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>stack</th><th>popped</th><th>k after</th><th>next node</th></tr>
+</thead>
+<tbody>
+<tr><td>20, 10, 5</td><td>5</td><td>2</td><td>None</td></tr>
+<tr><td>20, 10</td><td>10</td><td>1</td><td>15</td></tr>
+<tr><td>20, 15</td><td>15</td><td>0</td><td>return 15</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(h + k) time: h steps down to the smallest value, then k visits. O(h) space.</p>
+<p><strong>Common mistakes.</strong> Decreasing k when a node is pushed instead of when it is popped. Writing <code>while stack:</code> alone, which never starts because the stack is empty at the beginning.</p>
+<p><strong>Follow-up.</strong> &quot;The tree changes often and this question is asked often.&quot; Store in each node the size of its left subtree. If the left side has at least k nodes, go left. If it has exactly k − 1, this node is the answer. Otherwise go right with a smaller k. That is O(h) per question.</p></div></details><div class="notes"><label for="note-d13-p1">My notes: what did I miss?</label><textarea id="note-d13-p1" data-note="d13-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-lowest-common-ancestor-of-a-binary-search-tree">Lowest Common Ancestor of a Binary Search Tree</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d13-p2" data-key="d13-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: follow one path, stop where the two values split · <a href="https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/" target="_blank" rel="noopener">LeetCode 235</a></p><p><strong>The problem.</strong> Given a BST and two of its nodes <code>p</code> and <code>q</code>, return their lowest common ancestor: the deepest node that has both of them in its subtree. A node counts as part of its own subtree.</p>
+<div class="ex">            20
+          /    \
+        10      30          p = 5,  q = 12   -&gt;  10
+       /  \    /  \         p = 12, q = 15   -&gt;  15
+      5   15  25   40       p = 15, q = 25   -&gt;  20
+         /
+        12</div>
+<p>There are up to 100,000 nodes with distinct values.</p>
+<p><strong>Before you code</strong>: yesterday&#39;s solution visits the whole tree. Stand on 20 and look for 5 and 12. Do you need to look on the right at all?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Compare both values with the current node. If both are smaller, both nodes are in the left subtree, and so is their lowest common ancestor.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>If both are larger, go right. What does it mean if neither is the case?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> Use yesterday&#39;s method for any binary tree: O(n) time. It ignores the order of the values.</p>
+<p><strong>Key idea.</strong> <span class="insight">The answer is the first node, coming from the root, where <code>p</code> and <code>q</code> do not both go to the same side.</span> Either they split there, or the node is one of them.</p>
+<div class="codewrap"><pre><code class="py">def lowestCommonAncestor(root, p, q):
+    node = root
+    while node:
+        if p.val &lt; node.val and q.val &lt; node.val:
+            node = node.left
+        elif p.val &gt; node.val and q.val &gt; node.val:
+            node = node.right
+        else:
+            return node                  # they split here, or this is one of them</code></pre></div>
+<p><strong>Why it works.</strong> While both values are on the same side, the child on that side is also a common ancestor, and a deeper one. When they are not on the same side, no child has both of them below it, so this node is the lowest.</p>
+<p><strong>Trace</strong> p = 12, q = 15.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>node</th><th>12 compared</th><th>15 compared</th><th>move</th></tr>
+</thead>
+<tbody>
+<tr><td>20</td><td>smaller</td><td>smaller</td><td>left</td></tr>
+<tr><td>10</td><td>larger</td><td>larger</td><td>right</td></tr>
+<tr><td>15</td><td>smaller</td><td>equal</td><td>return 15</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(h) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Assuming that <code>p</code> is smaller than <code>q</code>. The code above does not depend on it. Treating &quot;equal&quot; as a third special case, when <code>else</code> already covers it.</p>
+<p><strong>Follow-up.</strong> &quot;What if it is not a BST?&quot; Then there is no order to follow, and you need yesterday&#39;s O(n) solution.</p></div></details><div class="notes"><label for="note-d13-p2">My notes: what did I miss?</label><textarea id="note-d13-p2" data-note="d13-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-construct-binary-tree-from-preorder-and-inorder-traversal">Construct Binary Tree from Preorder and Inorder Traversal</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d13-p3" data-key="d13-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: the root splits both lists · <a href="https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/" target="_blank" rel="noopener">LeetCode 105</a></p><p><strong>The problem.</strong> You are given two lists, the <code>preorder</code> and the <code>inorder</code> traversal of the same binary tree. All values are distinct. Rebuild the tree and return its root. It is an ordinary binary tree, not a BST.</p>
+<div class="ex">preorder = [6, 2, 4, 7, 9]              6
+inorder  = [4, 2, 7, 6, 9]     -&gt;      / \
+                                      2   9
+                                     / \
+                                    4   7</div>
+<p>There are up to 3,000 values.</p>
+<p><strong>Before you code</strong>: which value must be the root, and which list tells you so? Now find that value in the other list. What is on its left?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Preorder starts with the root: 6. In inorder, everything to the left of 6 is the left subtree and everything to the right of 6 is the right subtree.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The left part of inorder has 3 values. So the next 3 values in preorder belong to the left subtree. Now you have two smaller copies of the same problem.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>To avoid searching inorder every time, store each value&#39;s position in a dictionary. To avoid copying lists, pass the start and end of the inorder part, and move one shared index through preorder.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Preorder is <code>root, [left part], [right part]</code>. Inorder is <code>[left part], root, [right part]</code>. Preorder gives us the root, and inorder gives us the sizes.</p>
+<p><strong>First solution: cut the lists.</strong></p>
+<div class="codewrap"><pre><code class="py">def buildTree(preorder, inorder):
+    if not preorder:
+        return None
+    root = TreeNode(preorder[0])
+    mid = inorder.index(preorder[0])     # how many values are in the left subtree
+    root.left = buildTree(preorder[1:mid + 1], inorder[:mid])
+    root.right = buildTree(preorder[mid + 1:], inorder[mid + 1:])
+    return root</code></pre></div>
+<p>Correct and short. But <code>index</code> searches and the slices copy, both O(n) per node: O(n²) in a skewed tree.</p>
+<p><strong>Find the waste.</strong> A dictionary replaces the search (Day 3). Two limits replace the copies.</p>
+<div class="codewrap"><pre><code class="py">def buildTree(preorder, inorder):
+    position = {value: i for i, value in enumerate(inorder)}
+    next_root = 0                        # the next unused index in preorder
+
+    def build_part(lo, hi):              # builds the tree of inorder[lo..hi]
+        nonlocal next_root
+        if lo &gt; hi:
+            return None
+        root = TreeNode(preorder[next_root])
+        next_root += 1
+        mid = position[root.val]
+        root.left = build_part(lo, mid - 1)      # left first: preorder lists it first
+        root.right = build_part(mid + 1, hi)
+        return root
+
+    return build_part(0, len(inorder) - 1)</code></pre></div>
+<p><strong>Why it works.</strong> We create nodes in the order root, left, right. That is preorder itself, so the next unused value is always the root of the part we are building.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo, hi</th><th>inorder part</th><th>root taken</th><th>mid</th></tr>
+</thead>
+<tbody>
+<tr><td>0, 4</td><td>4, 2, 7, 6, 9</td><td>6</td><td>3</td></tr>
+<tr><td>0, 2</td><td>4, 2, 7</td><td>2</td><td>1</td></tr>
+<tr><td>0, 0</td><td>4</td><td>4</td><td>0</td></tr>
+<tr><td>2, 2</td><td>7</td><td>7</td><td>2</td></tr>
+<tr><td>4, 4</td><td>9</td><td>9</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p>Calls with an empty part return <code>None</code> and are not shown.</p>
+<p><strong>Complexity.</strong> O(n) time, O(n) space for the dictionary and the new tree.</p>
+<p><strong>Common mistakes.</strong> Building the right side before the left, which takes the wrong values from preorder. Forgetting <code>nonlocal</code>. Cutting preorder at the wrong place.</p>
+<p><strong>Follow-up.</strong> &quot;What about inorder and postorder?&quot; (LeetCode 106.) The root is the <strong>last</strong> value of postorder. Read it from the end and build the right side first. Preorder and postorder alone are not enough: with two nodes you cannot tell whether the child is on the left or on the right.</p></div></details><div class="notes"><label for="note-d13-p3">My notes: what did I miss?</label><textarea id="note-d13-p3" data-note="d13-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-serialize-and-deserialize-binary-tree">Serialize and Deserialize Binary Tree</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d13-p4" data-key="d13-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: preorder that also records the missing children · <a href="https://leetcode.com/problems/serialize-and-deserialize-binary-tree/" target="_blank" rel="noopener">LeetCode 297</a></p><p><strong>The problem.</strong> Write two functions. <code>serialize(root)</code> turns a binary tree into one string. <code>deserialize(data)</code> turns that string back into the same tree. You choose the format. (On LeetCode they are two methods of a class called <code>Codec</code>.)</p>
+<div class="ex">     7
+    / \
+   3   9        -&gt;  a string of your choice  -&gt;  the same tree
+    \
+     5</div>
+<p>There are up to 10,000 nodes. Values can be negative and can repeat.</p>
+<p><strong>Before you code</strong>: the preorder of this tree is 7, 3, 5, 9. Draw another tree with the same preorder. What information is missing?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Preorder alone loses the shape. The previous problem used inorder as well, but only because the values were distinct, and here they can repeat. What else could you write down?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Write a mark such as <code>#</code> for every missing child. Then the reader knows exactly where each branch stops.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>To rebuild, read the tokens one by one, in the order in which they were written. A <code>#</code> means <code>None</code>. A number means: create a node, then read its left subtree, then its right subtree.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>First idea.</strong> Store the preorder and the inorder lists, and rebuild with the previous problem. This breaks when values repeat, because a value&#39;s position in inorder is no longer unique.</p>
+<p><strong>Key idea.</strong> <span class="insight">Preorder with a mark for every missing child describes exactly one tree.</span> The reader never has to guess.</p>
+<div class="codewrap"><pre><code class="py">def serialize(root):
+    parts = []
+
+    def write(node):
+        if node is None:
+            parts.append("#")
+            return
+        parts.append(str(node.val))
+        write(node.left)
+        write(node.right)
+
+    write(root)
+    return ",".join(parts)
+
+def deserialize(data):
+    tokens = iter(data.split(","))       # gives one token at a time
+
+    def read():
+        token = next(tokens)
+        if token == "#":
+            return None
+        node = TreeNode(int(token))
+        node.left = read()
+        node.right = read()
+        return node
+
+    return read()</code></pre></div>
+<p>The example becomes <code>7,3,#,5,#,#,9,#,#</code>. <code>iter</code> gives an object that remembers its place in the list, and <code>next</code> takes the following token. It does the job of the shared index in the previous problem.</p>
+<p><strong>Why it works.</strong> <code>write</code> and <code>read</code> have the same structure: node, left, right. When <code>read</code> is asked for a left subtree, the next token is the first one that <code>write</code> produced for that subtree. It uses exactly the tokens of that subtree and stops, so the right subtree starts in the correct place.</p>
+<p><strong>Trace</strong> reading the string.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>token</th><th>action</th></tr>
+</thead>
+<tbody>
+<tr><td>7</td><td>create 7, read its left</td></tr>
+<tr><td>3</td><td>create 3 as the left of 7, read its left</td></tr>
+<tr><td>#</td><td>the left of 3 is None, read its right</td></tr>
+<tr><td>5</td><td>create 5 as the right of 3</td></tr>
+<tr><td>#, #</td><td>5 has no children, so 3 is finished</td></tr>
+<tr><td>9</td><td>create 9 as the right of 7</td></tr>
+<tr><td>#, #</td><td>9 has no children, so 7 is finished</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time and space for both. A tree with n nodes has n + 1 missing children, so the string has 2n + 1 tokens.</p>
+<p><strong>Common mistakes.</strong> Leaving out the separator, so that 1 and 12 cannot be told apart from 11 and 2. Building the string with <code>+=</code> in a loop, which can copy it again and again. Forgetting to turn the text back into numbers.</p>
+<p><strong>Follow-up.</strong> &quot;The tree is a BST. Can the string be shorter?&quot; Yes. Preorder alone is enough, because the ordering rule tells you on which side each value goes. Another follow-up is very deep trees: write level by level with a queue, and no recursion is needed.</p></div></details><div class="notes"><label for="note-d13-p4">My notes: what did I miss?</label><textarea id="note-d13-p4" data-note="d13-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-design-add-and-search-words-data-structure">Design Add and Search Words Data Structure</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d13-p5" data-key="d13-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: trie with a branching search · <a href="https://leetcode.com/problems/design-add-and-search-words-data-structure/" target="_blank" rel="noopener">LeetCode 211</a></p><p><strong>The problem.</strong> Build a class <code>WordDictionary</code>. <code>addWord(word)</code> stores a word of lowercase letters. <code>search(word)</code> returns whether any stored word matches. The search text may contain dots, and a dot matches <strong>any one letter</strong>.</p>
+<div class="ex">addWord("ten")
+addWord("tea")
+addWord("sea")
+search("tea")   -&gt;  True
+search(".ea")   -&gt;  True      (tea or sea)
+search("t..")   -&gt;  True      (ten or tea)
+search("te")    -&gt;  False     (no stored word has two letters)
+search("..n.")  -&gt;  False</div>
+<p>Words have up to 25 letters, a search has at most 2 dots, and there are up to 10,000 calls.</p>
+<p><strong>Before you code</strong>: without dots this is the trie from today. When you meet a dot, which children could be correct?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>With a normal letter you follow one child. With a dot you have to try <strong>every</strong> child, and one success is enough.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Trying several branches is a job for recursion. Let <code>match(node, i)</code> answer: &quot;starting from this node, can the letters from position <code>i</code> to the end be matched?&quot;</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> Keep a list of words. For a search, compare with every word of the same length, letter by letter, letting a dot match anything.</p>
+<div class="codewrap"><pre><code class="py">class WordDictionary:
+    def __init__(self):
+        self.words = []
+
+    def addWord(self, word):
+        self.words.append(word)
+
+    def search(self, word):
+        return any(len(w) == len(word) and all(a == b or b == "." for a, b in zip(w, word))
+                   for w in self.words)</code></pre></div>
+<p>Every search looks at every word.</p>
+<p><strong>Key idea.</strong> Store the words in a trie. A letter leaves one road open and closes all the others. Only a dot opens several. This uses the <code>TrieNode</code> class from earlier in the lesson.</p>
+<div class="codewrap"><pre><code class="py">class WordDictionary:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def addWord(self, word):
+        node = self.root
+        for letter in word:
+            if letter not in node.children:
+                node.children[letter] = TrieNode()
+            node = node.children[letter]
+        node.is_word = True
+
+    def search(self, word):
+        def match(node, i):              # can word[i:] be matched from this node?
+            if i == len(word):
+                return node.is_word
+            if word[i] == ".":
+                return any(match(child, i + 1) for child in node.children.values())
+            if word[i] not in node.children:
+                return False
+            return match(node.children[word[i]], i + 1)
+
+        return match(self.root, 0)</code></pre></div>
+<p><strong>Why it works.</strong> At each position the code tries exactly the children that are allowed: one for a letter, all of them for a dot. <code>any</code> stops at the first success.</p>
+<p><strong>Trace</strong> <code>search(&quot;.ea&quot;)</code> with the three words above.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>path so far</th><th>next character</th><th>what happens</th></tr>
+</thead>
+<tbody>
+<tr><td>(root)</td><td>.</td><td>try the children t and s, t first</td></tr>
+<tr><td>t</td><td>e</td><td>follow e</td></tr>
+<tr><td>te</td><td>a</td><td>follow a</td></tr>
+<tr><td>tea</td><td>(end)</td><td>marked as a word: True</td></tr>
+</tbody>
+</table></div>
+<p>The branch s is never tried.</p>
+<p><strong>Complexity.</strong> <code>addWord</code> is O(L). A search without dots is O(L). Each dot can multiply the work by up to 26, so with d dots the bound is O(26^d × L), and never more than the number of nodes in the trie.</p>
+<p><strong>Common mistakes.</strong> Returning <code>True</code> when the text ends without checking <code>is_word</code>. Returning the result of the first child for a dot, instead of trying the others when it fails.</p>
+<p><strong>Follow-up.</strong> &quot;What if every search is all dots?&quot; Then the trie does not help much. Storing the set of word lengths answers that case at once.</p></div></details><div class="notes"><label for="note-d13-p5">My notes: what did I miss?</label><textarea id="note-d13-p5" data-note="d13-p5"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>In a BST <strong>everything</strong> on the left is smaller and <strong>everything</strong> on the right is larger. Think of a range that gets smaller on the way down.</li>
+<li>Search and insert follow one path: O(h). That is O(log n) only if the tree is balanced.</li>
+<li>Inorder on a BST is sorted. Use it for the k-th smallest, for neighbours and for validation.</li>
+<li>Choose a balanced BST over a hash map when you need order and the data keeps changing.</li>
+<li>A trie shares prefixes. Path exists: some word starts like this. Mark is set: this is a word.</li>
+<li>Preorder with marks for missing children describes a tree completely.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Key move</th><th>Time</th><th>Extra space</th></tr>
+</thead>
+<tbody>
+<tr><td>Validate BST</td><td>pass the range down</td><td>O(n)</td><td>O(h)</td></tr>
+<tr><td>Implement Trie</td><td>one node per letter, mark the end</td><td>O(L) per call</td><td>one node per letter</td></tr>
+<tr><td>Kth Smallest</td><td>inorder with a stack, stop at k</td><td>O(h + k)</td><td>O(h)</td></tr>
+<tr><td>LCA of a BST</td><td>first node where the values split</td><td>O(h)</td><td>O(1)</td></tr>
+<tr><td>Build from Preorder and Inorder</td><td>root from preorder, sizes from inorder</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Serialize and Deserialize</td><td>preorder with a mark for None</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Add and Search Words</td><td>trie, try all children on a dot</td><td>O(L) without dots</td><td>O(1), or O(L) for the calls</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why is it not enough to compare each node with its two children when validating a BST?</summary><div class="d-body"><p>The rule covers whole subtrees. A value can be correct next to its parent and still be on the wrong side of a node higher up.</p></div></details>
+<details class="q"><summary>When you step from a node to its left child, how does the allowed range change?</summary><div class="d-body"><p>The node&#39;s value becomes the new upper limit. The lower limit stays the same.</p></div></details>
+<details class="q"><summary>What is special about the inorder traversal of a BST?</summary><div class="d-body"><p>It lists the values in increasing order.</p></div></details>
+<details class="q"><summary>When is a search in a BST O(n)?</summary><div class="d-body"><p>When the tree is skewed, for example after inserting values that were already sorted. The height is then n.</p></div></details>
+<details class="q"><summary>Name two things a balanced BST can do that a hash map cannot do efficiently.</summary><div class="d-body"><p>Find the next larger or smaller value, and list all values in order or within a range.</p></div></details>
+<details class="q"><summary>In a trie, what is the difference between <code>search</code> and <code>startsWith</code>?</summary><div class="d-body"><p>Both walk the same path. <code>startsWith</code> needs only the path to exist. <code>search</code> also needs the last node to be marked as the end of a word.</p></div></details>
+<details class="q"><summary>Why does rebuilding a tree need inorder as well as preorder?</summary><div class="d-body"><p>Preorder tells you which value is the root, but not how the remaining values are divided. The root&#39;s position in inorder tells you which values are on the left and which are on the right.</p></div></details>
+<details class="q"><summary>Why does serialization write a mark for each missing child?</summary><div class="d-body"><p>Without marks, different shapes give the same list of values. With marks, the reader knows exactly where every branch ends.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Re-code Validate Binary Search Tree both ways: with a range, and with inorder.</li>
+<li>Write the <code>Trie</code> class from memory, then add a method that counts how many stored words begin with a prefix.</li>
+<li>For each problem today, say which part of the tree is skipped and why that is safe.</li>
+<li>Tomorrow is a review day with your second mock interview. Bring your mistake log, and keep 45 minutes without interruptions.</li>
+</ol>

@@ -35,6 +35,7 @@ export const tracks: Track[] = [
       {
         title: "30-day interview course",
         description: "One lesson a day, with worked examples and practice problems.",
+        href: "/tracks/software-engineer/30-day-course",
       },
       { title: "Question bank", description: "Practice problems grouped by pattern." },
       { title: "Behavioral guide", description: "Prepare the stories interviewers ask for." },

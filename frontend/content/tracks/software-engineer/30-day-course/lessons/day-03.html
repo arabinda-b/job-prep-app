@@ -1,0 +1,649 @@
+<header class="hero"><p class="kicker">Week 1 · Day 3 of 30</p><h1>Hash maps and sets</h1><p class="lead">See how a dictionary finds a key in constant time, learn the five ways hash maps are used in interviews, and practise spotting the moment a nested loop can be replaced by a lookup.</p></header><p>On Day 1, three different problems got faster the same way: a scan was replaced by a set or a dictionary. That move is the most common optimisation in all of interviewing, and today you learn why it works and how to recognise when to use it.</p>
+<p>Some names first, because they are used loosely. A <strong>hash table</strong> is the underlying idea. A <strong>hash map</strong> stores key and value pairs; in Python it is the <code>dict</code>. A <strong>hash set</strong> stores keys only; in Python it is the <code>set</code>. They work the same way inside.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Two Sum</td><td>Easy</td><td>LeetCode 1</td></tr><tr><td>Example 2</td><td>Group Anagrams</td><td>Medium</td><td>LeetCode 49</td></tr><tr><td>Problem 1</td><td>First Unique Character in a String</td><td>Easy</td><td>LeetCode 387</td></tr><tr><td>Problem 2</td><td>Isomorphic Strings</td><td>Easy</td><td>LeetCode 205</td></tr><tr><td>Problem 3</td><td>Top K Frequent Elements</td><td>Medium</td><td>LeetCode 347</td></tr><tr><td>Problem 4</td><td>Longest Consecutive Sequence</td><td>Medium</td><td>LeetCode 128</td></tr><tr><td>Problem 5</td><td>Valid Sudoku</td><td>Medium</td><td>LeetCode 36</td></tr></table></div>
+<h2 id="why">The problem hashing solves</h2>
+<p>Suppose you keep a guest list as a Python list and someone asks "is Priya invited?" You have to read down the list until you find her or reach the end. With a thousand guests that is up to a thousand comparisons, and it gets slower as the list grows. That is O(n).</p>
+<p>Now imagine a cloakroom with numbered hooks. When a coat arrives, the attendant computes a hook number from the ticket and hangs the coat there. To fetch it later, the attendant computes the same number and walks straight to the hook. No searching, and it takes the same time whether there are ten coats or ten thousand.</p>
+<p>A hash table is that cloakroom. Instead of searching for a key, it <strong>calculates where the key must be</strong>.</p>
+<h2 id="how">How a hash table works</h2>
+<p>There are three parts.</p>
+<p><strong>1. An array of slots</strong>, usually called buckets. Yesterday you saw that reaching index <code>i</code> of an array is O(1). The hash table is built on that fact.</p>
+<p><strong>2. A hash function</strong> that turns any key into a number. Python has one built in, called <code>hash</code>.</p>
+<div class="codewrap"><pre><code class="py">print(hash("priya") == hash("priya"))     # True: the same key always gives the same number
+print(hash(42))                           # 42: small integers hash to themselves</code></pre></div>
+<p><strong>3. A rule to turn that number into a slot</strong>: take the remainder after dividing by the number of buckets. With 8 buckets, <code>hash(key) % 8</code> is always between 0 and 7.</p>
+<p>So storing a key means: hash it, take the remainder, put it in that bucket. Looking a key up means: hash it, take the remainder, look in that one bucket.</p>
+<h3>Collisions</h3>
+<p>Two different keys can land in the same bucket. That is called a <strong>collision</strong>, and it is normal. The simplest fix is to let each bucket hold a short list of the entries that landed there. A lookup goes to the right bucket and then checks the few entries in it.</p>
+<p>Here is a complete, working hash map in twenty lines. Read it carefully; nothing in Python's real <code>dict</code> is conceptually different.</p>
+<div class="codewrap"><pre><code class="py">class TinyHashMap:
+    def __init__(self, size=8):
+        self.buckets = [[] for _ in range(size)]
+
+    def _index(self, key):
+        return hash(key) % len(self.buckets)        # which bucket this key belongs in
+
+    def put(self, key, value):
+        bucket = self.buckets[self._index(key)]
+        for pair in bucket:
+            if pair[0] == key:                      # key already stored: replace its value
+                pair[1] = value
+                return
+        bucket.append([key, value])
+
+    def get(self, key, default=None):
+        for k, v in self.buckets[self._index(key)]:
+            if k == key:
+                return v
+        return default</code></pre></div>
+<h3>Why it is O(1), and when it is not</h3>
+<p>If the buckets stay short, a lookup is one calculation plus a look at one or two entries: O(1). Two things keep them short. A good hash function spreads keys evenly, and the table <strong>grows</strong> when it fills up: Python moves everything into a bigger array of buckets once the table is about two-thirds full, the same way a list grows.</p>
+<p>In the worst case every key lands in one bucket and a lookup scans all of them: O(n). With Python's built-in types this essentially does not happen, so the honest statement, and the one to give in an interview, is:</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"Dictionary and set operations are O(1) on average. The worst case is O(n) if many keys collide, but that's not a practical concern here."</p></div>
+<details class="check"><summary><b>Check yourself.</b> If <code>x in my_set</code> is O(1), why not use sets for everything instead of lists?</summary><div class="d-body"><p>Three reasons. A set has no order and no positions, so there is no "third element". It cannot hold duplicates. And it uses noticeably more memory than a list. Use a list when you need order or positions, and a set when the only question is "is it in there?"</p></div></details>
+<h2 id="keys">What can be a key</h2>
+<p>A key must always hash to the same number, so it must never change. Python enforces this: only <strong>immutable</strong> values can be keys.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Can be a key</th>
+<th>Cannot be a key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int</code>, <code>float</code>, <code>str</code>, <code>bool</code></td>
+<td><code>list</code></td>
+</tr>
+<tr>
+<td><code>tuple</code> (if everything inside is hashable)</td>
+<td><code>dict</code></td>
+</tr>
+<tr>
+<td><code>frozenset</code></td>
+<td><code>set</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Using a list as a key gives <code>TypeError: unhashable type: 'list'</code>. The fix is almost always to convert it to a tuple.</p>
+<div class="codewrap"><pre><code class="py">position = (2, 5)                   # a row and column pair works as a key
+visited = {position}
+
+letters = sorted("listen")          # ['e', 'i', 'l', 'n', 's', 't'] is a list: not usable as a key
+key = tuple(letters)                # usable
+also_a_key = "".join(letters)       # 'eilnst' is usable too</code></pre></div>
+<h2 id="tools">The dict and set you will actually write</h2>
+<div class="codewrap"><pre><code class="py">ages = {"ana": 31, "bo": 25}
+ages["cy"] = 40                      # add or overwrite
+print(ages["ana"])                   # 31; raises KeyError if the key is missing
+print(ages.get("dee", 0))            # 0; get returns a default instead of raising
+print("bo" in ages)                  # True; checks keys, in O(1)
+for name, age in ages.items():       # loop over pairs
+    print(name, age)
+del ages["bo"]
+
+seen = {1, 2, 3}
+seen.add(4)
+seen.discard(9)                      # remove if present; no error if absent
+print(seen &amp; {3, 4, 5})              # {3, 4}: in both
+print(seen | {9})                    # {1, 2, 3, 4, 9}: in either
+empty_set = set()                    # careful: {} is an empty dict, not an empty set</code></pre></div>
+<p>And the two helpers from Day 1, which remove most of the fiddly code:</p>
+<div class="codewrap"><pre><code class="py">from collections import Counter, defaultdict
+
+count = Counter("mississippi")
+print(count["s"], count["z"])        # 4 0   a missing key counts as 0
+print(count.most_common(2))          # [('i', 4), ('s', 4)]
+
+by_length = defaultdict(list)        # a missing key starts as an empty list
+for word in ["hi", "yo", "hey"]:
+    by_length[len(word)].append(word)
+print(dict(by_length))               # {2: ['hi', 'yo'], 3: ['hey']}</code></pre></div>
+<h2 id="patterns">The five ways hash maps are used</h2>
+<p>Nearly every hash map problem is one of these five. Learn to name the one you are using.</p>
+<h3>1. Have I seen this before?</h3>
+<p>Keep a set of everything seen so far. Check before adding. This was Contains Duplicate on Day 1.</p>
+<div class="codewrap"><pre><code class="py">def first_repeated(items):
+    seen = set()
+    for x in items:
+        if x in seen:
+            return x
+        seen.add(x)
+    return None</code></pre></div>
+<h3>2. Is my partner here?</h3>
+<p>Each element needs one specific other value to complete it. Instead of searching for the partner, look it up. This is Two Sum, the first worked example below.</p>
+<h3>3. Count things</h3>
+<p>Build a map from each item to how many times it appears, then answer questions from the counts. Valid Anagram on Day 1 was this.</p>
+<h3>4. Group things that are "the same"</h3>
+<p>Decide what makes two items belong together, compute a <strong>key</strong> that is identical for everything in the same group, and use a <code>defaultdict(list)</code> to collect them. Group Anagrams, the second worked example, is this.</p>
+<h3>5. Remember where</h3>
+<p>Store value to index, so you can jump back to where something was. Two Sum does this as well, since it has to return positions.</p>
+<div class="note"><p class="lbl">Key idea</p><p>The signal for all five is the same. <span class="insight">If your brute force has an inner loop whose only job is to <strong>find</strong> something, replace that loop with a lookup.</span> Ask: "what would I need to have stored already, so that this search becomes a single <code>in</code> check?"</p></div>
+<h2 id="limits">When a hash map is the wrong tool</h2>
+<ul>
+<li><strong>You need things in sorted order, or the smallest or largest.</strong> A hash map knows nothing about order. Sort, or use a heap (Day 11).</li>
+<li><strong>You need "the nearest value" or a range of values.</strong> Hashing only answers exact matches. Use sorting with binary search (Day 8).</li>
+<li><strong>Memory is tight.</strong> A hash map costs O(n) extra space. Some problems have an O(1)-space answer using two pointers on sorted data, which is tomorrow's topic.</li>
+</ul>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-two-sum">Two Sum</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d3-w1" data-key="d3-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/two-sum/" target="_blank" rel="noopener">LeetCode 1</a></p><p>The most famous interview question. It is worth understanding completely, because its idea returns in dozens of other problems.</p>
+<p><strong>The problem.</strong> Given a list of integers <code>nums</code> and an integer <code>target</code>, return the indices of the two numbers that add up to <code>target</code>. Exactly one valid pair exists. You may not use the same position twice. The two indices can be returned in either order.</p>
+<div class="ex">nums = [2, 7, 11, 15], target = 9    -&gt;  [0, 1]     (2 + 7)
+nums = [3, 2, 4],      target = 6    -&gt;  [1, 2]     (2 + 4)
+nums = [3, 3],         target = 6    -&gt;  [0, 1]</div>
+<h3>Step 1: clarify</h3>
+<ul>
+<li>Do I return the values or the positions? Positions.</li>
+<li>Is the list sorted? No.</li>
+<li>Can numbers be negative? Yes.</li>
+<li>"Not the same position twice" needs care. Compare the second and third examples. In <code>[3, 2, 4]</code> there is a single 3, at index 0. Using it twice to make 6 is not allowed, so the answer is 2 + 4. In <code>[3, 3]</code> there are two 3s at <strong>different</strong> positions, so <code>[0, 1]</code> is fine. <span class="insight">The rule is about positions, not values.</span></li>
+</ul>
+<h3>Step 2: examples</h3>
+<p>Use <code>[3, 2, 4]</code> with target 6 as the test case, because it contains the trap: a number that is exactly half the target.</p>
+<h3>Step 3: brute force</h3>
+<p>Try every pair.</p>
+<div class="codewrap"><pre><code class="py">def twoSum(nums, target):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]
+    return []</code></pre></div>
+<p>Correct. O(n²) time, O(1) space. Starting <code>j</code> at <code>i + 1</code> is what prevents using one position twice.</p>
+<h3>Step 4: optimise</h3>
+<p>Look at what the inner loop does. For a fixed <code>nums[i]</code>, it searches for one specific value: <code>target - nums[i]</code>. Call that value the <strong>partner</strong>. When <code>nums[i]</code> is 2 and the target is 9, the only number that can help is 7.</p>
+<p>So the inner loop is a search for a known value. That is exactly what a hash map removes. If every number we have already passed is stored in a dictionary, "is my partner here?" is a single lookup.</p>
+<p>We need to return positions, so the dictionary maps <strong>value to index</strong>.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def twoSum(nums, target):
+    seen = {}                           # value -&gt; index where we saw it
+    for i, x in enumerate(nums):
+        partner = target - x
+        if partner in seen:
+            return [seen[partner], i]
+        seen[x] = i                     # store only after checking
+    return []</code></pre></div>
+<p><strong>The order of the two steps is the whole trick.</strong> We check for the partner first and store the current number second. So when we look in <code>seen</code>, it contains only <strong>earlier</strong> positions. A number can never find itself, and that is how "not the same position twice" is guaranteed with no extra code.</p>
+<h3>Step 6: test</h3>
+<p>Trace <code>[3, 2, 4]</code>, target 6.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>x</th>
+<th>partner</th>
+<th>seen before</th>
+<th>partner in seen?</th>
+<th>action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>3</td>
+<td>3</td>
+<td>{}</td>
+<td>no</td>
+<td>store 3 → 0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2</td>
+<td>4</td>
+<td>{3: 0}</td>
+<td>no</td>
+<td>store 2 → 1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>4</td>
+<td>2</td>
+<td>{3: 0, 2: 1}</td>
+<td>yes, at index 1</td>
+<td>return [1, 2]</td>
+</tr>
+</tbody>
+</table></div>
+<p>At <code>i = 0</code> the partner of 3 is 3, and it was <strong>not</strong> found, because 3 had not been stored yet. That is the trap being avoided.</p>
+<p>Now <code>[3, 3]</code>, target 6. At <code>i = 0</code>: partner 3, not in the empty map, store 3 → 0. At <code>i = 1</code>: partner 3 is in the map at index 0, return <code>[0, 1]</code>. The second 3 finds the first one. Correct.</p>
+<h3>Step 7: analyse</h3>
+<p>One pass, with one O(1) lookup and one O(1) store per element: O(n) time. The dictionary can hold up to n entries: O(n) space.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Time</th>
+<th>Extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every pair</td>
+<td>O(n²)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Dictionary of seen values</td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"For each number I know exactly which value would complete the pair, so instead of scanning for it I'll keep a dictionary from value to index of everything I've passed. I check for the partner before I insert the current number, so I never match an element with itself."</p></div>
+<p><strong>Follow-ups to expect.</strong> "What if the list is sorted?" Then two pointers solve it with O(1) extra space; that is tomorrow's first worked example. "What if there can be many pairs and you must return them all?" Then you need to think about duplicates, which is the 3Sum problem, also tomorrow.</p><div class="notes"><label for="note-d3-w1">My notes: what did I miss?</label><textarea id="note-d3-w1" data-note="d3-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-group-anagrams">Group Anagrams</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d3-w2" data-key="d3-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/group-anagrams/" target="_blank" rel="noopener">LeetCode 49</a></p><p><strong>The problem.</strong> Given a list of words, put the words that are anagrams of each other into the same group. Return the groups in any order.</p>
+<div class="ex">["eat", "tea", "tan", "ate", "nat", "bat"]
+-&gt;  [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]
+
+[""]    -&gt;  [[""]]
+["a"]   -&gt;  [["a"]]</div>
+<p>There can be up to 10,000 words of up to 100 lowercase letters each.</p>
+<h3>Step 1: clarify</h3>
+<p>Are all the letters lowercase? Yes. Can a word be empty? Yes, and it forms its own group. Does the order of groups or of words inside a group matter? No.</p>
+<h3>Step 2: examples</h3>
+<p>"eat", "tea" and "ate" belong together. "bat" is alone.</p>
+<h3>Step 3: brute force</h3>
+<p>Compare every word with every other word using an anagram check, and merge the matches. With n words that is about n² comparisons, each costing the length of a word. Too slow for 10,000 words, and awkward to code.</p>
+<h3>Step 4: optimise</h3>
+<p>This is pattern 4, <strong>group things that are the same</strong>. The question to ask is: what could I compute from a word that comes out <strong>identical for every anagram of it, and different for everything else</strong>? That value is the group's key.</p>
+<p>Day 1 gave two answers.</p>
+<ul>
+<li><strong>The sorted letters.</strong> "eat", "tea" and "ate" all sort to "aet".</li>
+<li><strong>The letter counts.</strong> All three contain one a, one e and one t.</li>
+</ul>
+<p>With a key in hand, the algorithm is one pass: compute each word's key and append the word to that key's list.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">from collections import defaultdict
+
+def groupAnagrams(strs):
+    groups = defaultdict(list)              # key -&gt; the words with that key
+    for word in strs:
+        key = "".join(sorted(word))         # "tea" -&gt; ['a', 'e', 't'] -&gt; "aet"
+        groups[key].append(word)
+    return list(groups.values())</code></pre></div>
+<p><code>sorted(word)</code> returns a list, and a list cannot be a dictionary key, so we join it back into a string. <code>tuple(sorted(word))</code> would work equally well.</p>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>word</th>
+<th>key</th>
+<th>groups after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>eat</td>
+<td>aet</td>
+<td>{aet: [eat]}</td>
+</tr>
+<tr>
+<td>tea</td>
+<td>aet</td>
+<td>{aet: [eat, tea]}</td>
+</tr>
+<tr>
+<td>tan</td>
+<td>ant</td>
+<td>{aet: [eat, tea], ant: [tan]}</td>
+</tr>
+<tr>
+<td>ate</td>
+<td>aet</td>
+<td>{aet: [eat, tea, ate], ant: [tan]}</td>
+</tr>
+<tr>
+<td>nat</td>
+<td>ant</td>
+<td>{aet: [eat, tea, ate], ant: [tan, nat]}</td>
+</tr>
+<tr>
+<td>bat</td>
+<td>abt</td>
+<td>{aet: [eat, tea, ate], ant: [tan, nat], abt: [bat]}</td>
+</tr>
+</tbody>
+</table></div>
+<p>Edge case: the empty string sorts to the empty string, which is a valid key, so <code>[""]</code> gives <code>[[""]]</code>.</p>
+<h3>Step 7: analyse</h3>
+<p>Sorting a word of length k costs O(k log k), and there are n words: <strong>O(n × k log k) time</strong>. The dictionary stores every word once: O(n × k) space.</p>
+<p><strong>Removing the sort.</strong> Since the letters are lowercase only, count them into a list of 26 numbers and use that as the key. Counting is O(k), so the total becomes O(n × k).</p>
+<div class="codewrap"><pre><code class="py">from collections import defaultdict
+
+def groupAnagrams(strs):
+    groups = defaultdict(list)
+    for word in strs:
+        counts = [0] * 26
+        for ch in word:
+            counts[ord(ch) - ord("a")] += 1     # 'a' -&gt; 0, 'b' -&gt; 1, ...
+        groups[tuple(counts)].append(word)      # a tuple can be a key; a list cannot
+    return list(groups.values())</code></pre></div>
+<p>Start with the sorted key in an interview. It is shorter and hard to get wrong. Offer the counting key as the improvement.</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">Whenever a problem says "group", "same", "equivalent" or "duplicates under some rule", look for a canonical key: a value that is equal for exactly the things that belong together.</span></p></div><div class="notes"><label for="note-d3-w2">My notes: what did I miss?</label><textarea id="note-d3-w2" data-note="d3-w2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-first-unique-character-in-a-string">First Unique Character in a String</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d3-p1" data-key="d3-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: count, then scan again · <a href="https://leetcode.com/problems/first-unique-character-in-a-string/" target="_blank" rel="noopener">LeetCode 387</a></p><p><strong>The problem.</strong> Return the index of the first character in <code>s</code> that appears only once. If there is none, return −1.</p>
+<div class="ex">"leetcode"       -&gt;  0    (l appears once)
+"loveleetcode"   -&gt;  2    (l and o repeat; v is the first that does not)
+"aabb"           -&gt;  -1</div>
+<p><strong>Before you code</strong>: which of the five patterns is this? Can you answer the question in a single pass?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>When you look at a character, you cannot know whether it is unique until you have seen the <strong>rest</strong> of the string. So one pass is not enough. What could a first pass prepare?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>First pass: count every character. Second pass: walk the string from the start and return the index of the first character whose count is 1.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> "Appears only once" is a question about counts, so this is pattern 3. The answer depends on the whole string, which is why it takes two passes.</p>
+<p><strong>Brute force.</strong> For each character, scan the entire string to count it: O(n²).</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">from collections import Counter
+
+def firstUniqChar(s):
+    count = Counter(s)                  # pass 1: how often each character appears
+    for i, ch in enumerate(s):          # pass 2: first one that appears once
+        if count[ch] == 1:
+            return i
+    return -1</code></pre></div>
+<p><strong>Why the second pass walks the string, not the dictionary.</strong> We need the <strong>first</strong> unique character in the string's order. Walking the string in order guarantees that.</p>
+<p><strong>Trace</strong> "loveleetcode". Counts: l 2, o 2, v 1, e 4, t 1, c 1, d 1. Second pass: index 0 is l (count 2), index 1 is o (count 2), index 2 is v (count 1). Return 2.</p>
+<p><strong>Complexity.</strong> Two passes: O(n) time. At most 26 different letters: O(1) space.</p>
+<p><strong>Common mistakes.</strong> Returning the character instead of its index. Trying to do it in one pass and returning too early.</p>
+<p><strong>Follow-up.</strong> "The characters arrive as a stream and you must report the first unique one at any moment" (LeetCode 1429). Keep the counts, plus a queue of candidates; remove from the front of the queue while its count is above 1.</p></div></details><div class="notes"><label for="note-d3-p1">My notes: what did I miss?</label><textarea id="note-d3-p1" data-note="d3-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-isomorphic-strings">Isomorphic Strings</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d3-p2" data-key="d3-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: two maps kept consistent · <a href="https://leetcode.com/problems/isomorphic-strings/" target="_blank" rel="noopener">LeetCode 205</a></p><p><strong>The problem.</strong> Two strings of equal length are <strong>isomorphic</strong> if you can replace each character of <code>s</code> with some character to get <code>t</code>, where the same character is always replaced by the same character, and no two different characters are replaced by the same one. A character may map to itself.</p>
+<div class="ex">s = "egg",   t = "add"     -&gt;  True     (e -&gt; a, g -&gt; d)
+s = "foo",   t = "bar"     -&gt;  False    (o would have to become both a and r)
+s = "paper", t = "title"   -&gt;  True
+s = "badc",  t = "baba"    -&gt;  False    (b and d would both become b)</div>
+<p><strong>Before you code</strong>: the last example passes a check that only looks from <code>s</code> to <code>t</code>. Why?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Walk both strings together. Remember which character of <code>t</code> each character of <code>s</code> was paired with. If the same character of <code>s</code> later meets a different partner, fail.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>That catches "foo" and "bar". It does not catch "badc" and "baba", where two different letters of <code>s</code> are sent to the same letter of <code>t</code>. You need a second dictionary going the other way.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The rule has two halves. Each letter of <code>s</code> goes to exactly one letter of <code>t</code>, <strong>and</strong> each letter of <code>t</code> comes from exactly one letter of <code>s</code>. One dictionary checks one half only.</p>
+<p><strong>Approach.</strong> Keep <code>forward</code> (letter of <code>s</code> to letter of <code>t</code>) and <code>backward</code> (letter of <code>t</code> to letter of <code>s</code>). At each position, both must agree with what was recorded before.</p>
+<div class="codewrap"><pre><code class="py">def isIsomorphic(s, t):
+    forward, backward = {}, {}
+    for a, b in zip(s, t):
+        if a in forward and forward[a] != b:
+            return False            # a was already paired with a different letter
+        if b in backward and backward[b] != a:
+            return False            # b was already claimed by a different letter
+        forward[a] = b
+        backward[b] = a
+    return True</code></pre></div>
+<p><strong>Trace</strong> <code>s = "badc"</code>, <code>t = "baba"</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>a</th>
+<th>b</th>
+<th>forward before</th>
+<th>backward before</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>b</td>
+<td>b</td>
+<td>{}</td>
+<td>{}</td>
+<td>record b→b</td>
+</tr>
+<tr>
+<td>a</td>
+<td>a</td>
+<td>{b: b}</td>
+<td>{b: b}</td>
+<td>record a→a</td>
+</tr>
+<tr>
+<td>d</td>
+<td>b</td>
+<td>{b: b, a: a}</td>
+<td>{b: b, a: a}</td>
+<td>backward[b] is b, not d: return False</td>
+</tr>
+</tbody>
+</table></div>
+<p>With only the <code>forward</code> dictionary, the third step would have passed, since d had no pairing yet.</p>
+<p><strong>Complexity.</strong> O(n) time. The dictionaries hold at most one entry per distinct character: O(1) space for a fixed alphabet.</p>
+<p><strong>Common mistakes.</strong> Using one dictionary. Forgetting that <code>zip</code> stops at the shorter string; here the problem guarantees equal lengths, but say so.</p>
+<p><strong>Related problem.</strong> Word Pattern (LeetCode 290) is the same idea with words in place of letters.</p></div></details><div class="notes"><label for="note-d3-p2">My notes: what did I miss?</label><textarea id="note-d3-p2" data-note="d3-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-top-k-frequent-elements">Top K Frequent Elements</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d3-p3" data-key="d3-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: count, then bucket by frequency · <a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">LeetCode 347</a></p><p><strong>The problem.</strong> Return the <code>k</code> values that appear most often in <code>nums</code>, in any order. The answer is guaranteed to be unique.</p>
+<div class="ex">nums = [1, 1, 1, 2, 2, 3], k = 2   -&gt;  [1, 2]
+nums = [1], k = 1                  -&gt;  [1]</div>
+<p>The follow-up in the original problem: do better than O(n log n).</p>
+<p><strong>Before you code</strong>: there is a short solution using sorting. Find it first, state its cost, and only then look for something faster.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Step one is the same whatever you do next: count how often each value appears.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The simple finish: sort the distinct values by their count, largest first, and take the first k. What does that cost?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>To avoid sorting, notice that a count can never be larger than <code>len(nums)</code>. Make a list of buckets where <code>buckets[f]</code> holds the values that appear exactly <code>f</code> times. Then walk the buckets from the highest index down.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Pattern 3 gets the counts. The real question is how to pick the k largest counts.</p>
+<p><strong>First solution: sort by count.</strong></p>
+<div class="codewrap"><pre><code class="py">from collections import Counter
+
+def topKFrequent(nums, k):
+    count = Counter(nums)
+    ranked = sorted(count, key=count.get, reverse=True)
+    return ranked[:k]</code></pre></div>
+<p>Iterating over a dictionary gives its keys, so <code>sorted(count, ...)</code> sorts the <strong>distinct values</strong>. <code>key=count.get</code> tells it to compare values by their counts, and <code>reverse=True</code> puts the most frequent first. Time: O(n) to count plus O(m log m) to sort m distinct values, so O(n log n) in the worst case.</p>
+<p>This is a good answer. Give it, then address the follow-up.</p>
+<p><strong>Find the waste.</strong> Sorting works for any numbers. But counts are special: each one is a whole number between 1 and n. When the things you are sorting are small whole numbers in a known range, you can drop them straight into numbered buckets instead of comparing them. That idea is called <strong>bucket sort</strong>.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">from collections import Counter
+
+def topKFrequent(nums, k):
+    count = Counter(nums)
+    buckets = [[] for _ in range(len(nums) + 1)]    # buckets[f] = values appearing f times
+    for value, freq in count.items():
+        buckets[freq].append(value)
+    result = []
+    for freq in range(len(buckets) - 1, 0, -1):     # most frequent first
+        for value in buckets[freq]:
+            result.append(value)
+            if len(result) == k:
+                return result
+    return result</code></pre></div>
+<p><strong>Trace</strong> <code>[1, 1, 1, 2, 2, 3]</code>, k = 2. Counts: 1 → 3, 2 → 2, 3 → 1.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>bucket index (frequency)</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>values</td>
+<td></td>
+<td>3</td>
+<td>2</td>
+<td>1</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Walking down from index 6: buckets 6, 5 and 4 are empty. Bucket 3 gives 1. Bucket 2 gives 2. We have k = 2 values, so return <code>[1, 2]</code>.</p>
+<p><strong>Complexity.</strong> Counting is O(n). Filling the buckets is O(m). The walk visits n + 1 buckets and each value once. Total <strong>O(n) time</strong> and O(n) space.</p>
+<p><strong>Common mistakes.</strong> Making <code>len(nums)</code> buckets instead of <code>len(nums) + 1</code>, which fails when every element is the same and the count equals <code>len(nums)</code>. Walking the buckets upward and returning the least frequent values.</p>
+<p><strong>A third option.</strong> A heap that holds only k items gives O(n log k) and is the best choice when data arrives as a stream. You will build it on Day 11.</p></div></details><div class="notes"><label for="note-d3-p3">My notes: what did I miss?</label><textarea id="note-d3-p3" data-note="d3-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-longest-consecutive-sequence">Longest Consecutive Sequence</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d3-p4" data-key="d3-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: set lookups, counting only from the start of a run · <a href="https://leetcode.com/problems/longest-consecutive-sequence/" target="_blank" rel="noopener">LeetCode 128</a></p><p><strong>The problem.</strong> Given an unsorted list of integers, return the length of the longest run of consecutive <strong>values</strong>, such as 4, 5, 6, 7. The values can sit anywhere in the list. Your solution must run in O(n) time.</p>
+<div class="ex">[100, 4, 200, 1, 3, 2]              -&gt;  4    (1, 2, 3, 4)
+[0, 3, 7, 2, 5, 8, 4, 6, 0, 1]      -&gt;  9    (0 through 8)
+[]                                  -&gt;  0</div>
+<p><strong>Before you code</strong>: sorting would make this easy. What does sorting cost, and why is it ruled out?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Put every number in a set. Now "is x + 1 present?" is O(1). How could you measure a run using only that question?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>From a number x, keep asking for x + 1, x + 2, and so on, counting until one is missing. That measures the run that starts at x. But doing it from <strong>every</strong> number repeats a lot of work.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Only start counting from numbers that begin a run. A number x begins a run exactly when x − 1 is <strong>not</strong> in the set.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Positions do not matter here, only which values exist. Sorting would line the runs up, but costs O(n log n), and the problem demands O(n).</p>
+<p><strong>First attempt.</strong> Put the values in a set and count upward from every value.</p>
+<div class="codewrap"><pre><code class="py">for x in values:
+    length = 1
+    while x + length in values:
+        length += 1</code></pre></div>
+<p>On the input 1, 2, 3, …, n this counts n steps from 1, then n − 1 steps from 2, then n − 2 from 3. That is O(n²). The run 1..n is being re-measured from every one of its members.</p>
+<p><strong>Find the waste.</strong> A run only needs to be measured once, from its first number. How do we know x is the first number of its run? Nothing comes before it: <code>x - 1</code> is not in the set.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">def longestConsecutive(nums):
+    values = set(nums)
+    best = 0
+    for x in values:
+        if x - 1 not in values:             # x is the start of a run
+            length = 1
+            while x + length in values:
+                length += 1
+            best = max(best, length)
+    return best</code></pre></div>
+<p><strong>Trace</strong> <code>[100, 4, 200, 1, 3, 2]</code>. (A set has no fixed order. The rows are shown in the order of the input to make them easy to follow; the result is the same in any order.)</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>x</th>
+<th>x − 1 in set?</th>
+<th>action</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100</td>
+<td>no</td>
+<td>start: 101 missing, length 1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>yes (3)</td>
+<td>skip</td>
+<td>1</td>
+</tr>
+<tr>
+<td>200</td>
+<td>no</td>
+<td>start: 201 missing, length 1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>no</td>
+<td>start: 2, 3, 4 present, 5 missing, length 4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>3</td>
+<td>yes (2)</td>
+<td>skip</td>
+<td>4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>yes (1)</td>
+<td>skip</td>
+<td>4</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why is this O(n) when there is a <code>while</code> inside a <code>for</code>?</strong> This is the most important thing to be able to explain. The <code>while</code> loop only runs for numbers that start a run, and it walks along that run once. Every number belongs to exactly one run. So across the <strong>whole</strong> execution, the <code>while</code> loop body runs at most n times in total, not n times per outer step. The outer loop does n checks, the inner loop does at most n steps overall: O(n).</p>
+<p><span class="insight">Do not assume nested loops mean O(n²). Count how many times the inner body can run in total.</span> You will use this argument again for two pointers, sliding windows and stacks.</p>
+<p><strong>Complexity.</strong> O(n) time, O(n) space for the set.</p>
+<p><strong>Common mistakes.</strong> Leaving out the <code>x - 1 not in values</code> check, which gives the O(n²) version. Looping over <code>nums</code> instead of <code>values</code>: correct, but a list with many copies of a run's first number would start the same count again and again.</p></div></details><div class="notes"><label for="note-d3-p4">My notes: what did I miss?</label><textarea id="note-d3-p4" data-note="d3-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-valid-sudoku">Valid Sudoku</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d3-p5" data-key="d3-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: one set of labelled keys · <a href="https://leetcode.com/problems/valid-sudoku/" target="_blank" rel="noopener">LeetCode 36</a></p><p><strong>The problem.</strong> A 9 × 9 Sudoku board is partly filled with digits "1" to "9"; empty cells hold ".". Decide whether the filled cells are <strong>valid so far</strong>: no digit repeats in any row, in any column, or in any of the nine 3 × 3 boxes. You do not need to check whether the puzzle can be solved.</p>
+<div class="ex">A row containing "5" twice           -&gt;  False
+A column containing "8" twice        -&gt;  False
+Two "3"s inside one 3 x 3 box        -&gt;  False
+Otherwise                            -&gt;  True</div>
+<p><strong>Before you code</strong>: this is "have I seen this before?" asked in three different ways at once. How would you tell which 3 × 3 box a cell belongs to?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Integer division finds the box. Rows 0 to 2 are in box-row 0, rows 3 to 5 in box-row 1, rows 6 to 8 in box-row 2. That is <code>r // 3</code>. The same works for columns.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>You could keep 9 sets for rows, 9 for columns and 9 for boxes. A simpler way is a single set whose entries say what they are, such as <code>("row", 4, "7")</code>, meaning "row 4 already contains a 7".</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> For each filled cell there are three facts that must not already be true: this row has this digit, this column has this digit, this box has this digit. That is pattern 1, three times over.</p>
+<p><strong>Approach.</strong> Tuples can be keys, so one set can hold all three kinds of fact, as long as each one is labelled.</p>
+<div class="codewrap"><pre><code class="py">def isValidSudoku(board):
+    seen = set()
+    for r in range(9):
+        for c in range(9):
+            digit = board[r][c]
+            if digit == ".":
+                continue
+            facts = [("row", r, digit),
+                     ("col", c, digit),
+                     ("box", r // 3, c // 3, digit)]
+            for fact in facts:
+                if fact in seen:
+                    return False
+                seen.add(fact)
+    return True</code></pre></div>
+<p><strong>Why the labels are needed.</strong> Without them, "row 2 contains 5" and "column 2 contains 5" would both be stored as <code>(2, "5")</code> and would collide wrongly.</p>
+<p><strong>How the box key works.</strong> The cell at row 4, column 7 has <code>4 // 3 = 1</code> and <code>7 // 3 = 2</code>, so it is in box (1, 2): the middle band, right-hand box. All nine cells of that box produce the same pair.</p>
+<p><strong>Complexity.</strong> The board is always 9 × 9, so strictly this is O(1). For an n × n board it would be O(n²) time and space, one visit per cell.</p>
+<p><strong>Common mistakes.</strong> Using <code>r % 3</code> instead of <code>r // 3</code>: the remainder gives the position <strong>inside</strong> a box, not which box. Treating "." as a digit.</p>
+<p><strong>The idea to keep.</strong> A tuple as a key lets one dictionary or set stand in for several. You will use <code>(row, col)</code> tuples as keys constantly in the graph lessons.</p></div></details><div class="notes"><label for="note-d3-p5">My notes: what did I miss?</label><textarea id="note-d3-p5" data-note="d3-p5"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>A hash table calculates where a key lives: hash the key, take the remainder, go to that bucket. Collisions share a bucket. The table grows to keep buckets short.</li>
+<li><code>dict</code> and <code>set</code> operations are O(1) on average, O(n) in a worst case you can mention and then set aside.</li>
+<li>Keys must be immutable: numbers, strings, tuples. Convert a list to a tuple to use it as a key.</li>
+<li>Five uses: seen before, partner lookup, counting, grouping by a canonical key, remembering positions.</li>
+<li>If an inner loop exists only to find something, replace it with a lookup.</li>
+<li>Nested loops are not automatically O(n²). Count how often the inner body runs in total.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Pattern</th>
+<th>Time / extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two Sum</td>
+<td>Partner lookup, value → index</td>
+<td>O(n) / O(n)</td>
+</tr>
+<tr>
+<td>Group Anagrams</td>
+<td>Group by a canonical key</td>
+<td>O(n × k log k) or O(n × k) / O(n × k)</td>
+</tr>
+<tr>
+<td>First Unique Character</td>
+<td>Count, then scan again</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Isomorphic Strings</td>
+<td>Two maps kept consistent</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Top K Frequent Elements</td>
+<td>Count, then bucket by frequency</td>
+<td>O(n) / O(n)</td>
+</tr>
+<tr>
+<td>Longest Consecutive Sequence</td>
+<td>Set lookups from the start of each run</td>
+<td>O(n) / O(n)</td>
+</tr>
+<tr>
+<td>Valid Sudoku</td>
+<td>One set of labelled tuple keys</td>
+<td>O(1) for a fixed board</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>In one sentence, how does a hash table find a key without searching?</summary><div class="d-body"><p>It runs the key through a hash function to get a number, turns that number into a bucket index, and looks only in that bucket.</p></div></details>
+<details class="q"><summary>What is a collision, and how is it handled?</summary><div class="d-body"><p>Two different keys landing in the same bucket. The bucket holds a short list of entries, and a lookup checks the few entries in it.</p></div></details>
+<details class="q"><summary>Why can't a list be a dictionary key, and what do you use instead?</summary><div class="d-body"><p>A list can change, which would change its hash and make it unfindable. Convert it to a tuple, or to a string.</p></div></details>
+<details class="q"><summary>In Two Sum, why do you check for the partner before storing the current number?</summary><div class="d-body"><p>So the dictionary only contains earlier positions. That stops a number from being paired with itself, for example a single 3 when the target is 6.</p></div></details>
+<details class="q"><summary>What makes a good canonical key for grouping anagrams?</summary><div class="d-body"><p>Something identical for all anagrams and different otherwise: the sorted letters, or a tuple of the 26 letter counts.</p></div></details>
+<details class="q"><summary>Why is Longest Consecutive Sequence O(n) despite the nested loop?</summary><div class="d-body"><p>The inner loop only runs from the first number of each run and walks that run once. Each number is in one run, so the inner body runs at most n times in total.</p></div></details>
+<details class="q"><summary>In Top K Frequent Elements, why can you use buckets instead of sorting?</summary><div class="d-body"><p>A count is a whole number between 1 and n, so each value can go directly into the bucket for its count. Walking the buckets from the top gives the values in frequency order with no comparisons.</p></div></details>
+<details class="q"><summary>Name two situations where a hash map is the wrong tool.</summary><div class="d-body"><p>When you need sorted order or the smallest or largest item, and when you need the nearest value or a range instead of an exact match.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Re-code Two Sum and Group Anagrams from a blank file. Say the reason for each line out loud.</li>
+<li>Write <code>TinyHashMap</code> from memory. If you can, add a <code>remove</code> method. (This is LeetCode 706, Design HashMap.)</li>
+<li>Add to your mistake log.</li>
+<li>Tomorrow: two pointers, which solves many of the same problems with no extra memory when the data is sorted.</li>
+</ol>

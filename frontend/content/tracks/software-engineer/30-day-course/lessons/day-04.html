@@ -1,0 +1,929 @@
+<header class="hero"><p class="kicker">Week 1 · Day 4 of 30</p><h1>Two pointers</h1><p class="lead">Replace a nested loop with two indices that each cross the data once. Learn the three shapes the technique takes, and the argument that proves it never skips the right answer.</p></header><p>Yesterday's lesson removed inner loops by spending memory on a hash map. Today's technique removes them <strong>without extra memory</strong>, by using order. When data is sorted, or can be sorted, two indices moving in a planned way can do in one pass what two nested loops do in n² steps.</p>
+<p>"Pointer" here just means an index variable such as <code>lo</code> or <code>hi</code>. Nothing more exotic than that.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Two Sum II: Input Array Is Sorted</td><td>Medium</td><td>LeetCode 167</td></tr><tr><td>Example 2</td><td>3Sum</td><td>Medium</td><td>LeetCode 15</td></tr><tr><td>Problem 1</td><td>Valid Palindrome</td><td>Easy</td><td>LeetCode 125</td></tr><tr><td>Problem 2</td><td>Move Zeroes</td><td>Easy</td><td>LeetCode 283</td></tr><tr><td>Problem 3</td><td>Container With Most Water</td><td>Medium</td><td>LeetCode 11</td></tr><tr><td>Problem 4</td><td>Sort Colors</td><td>Medium</td><td>LeetCode 75</td></tr><tr><td>Problem 5</td><td>Trapping Rain Water</td><td>Hard</td><td>LeetCode 42</td></tr></table></div>
+<h2 id="idea">The idea in one picture</h2>
+<p>A nested loop looks at every pair of positions. Two pointers look at far fewer pairs, because <strong>each step throws away many pairs at once</strong>.</p>
+<p>Take a sorted list and the question "do any two numbers add up to 10?"</p>
+<div class="ex">[1, 3, 4, 6, 8, 11]        target 10
+ ^               ^
+ lo              hi        1 + 11 = 12, too big</div>
+<p>The sum is too big. Here is the important reasoning. <code>1</code> is the <strong>smallest</strong> number available. If 11 is too big even when paired with the smallest number, it is too big with <strong>every</strong> number. So 11 cannot be part of any answer, and we can discard it for good by moving <code>hi</code> left.</p>
+<p>One comparison just ruled out five pairs: (1, 11), (3, 11), (4, 11), (6, 11) and (8, 11).</p>
+<div class="ex">[1, 3, 4, 6, 8, 11]
+ ^            ^
+ lo           hi           1 + 8 = 9, too small</div>
+<p>Now the sum is too small. <code>8</code> is the <strong>largest</strong> number still available. If 1 is too small even with the largest, 1 is too small with everything. Discard 1 by moving <code>lo</code> right.</p>
+<p>Every step removes one number from consideration. With n numbers, that is at most n steps: O(n) instead of O(n²).</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">Two pointers work when each comparison lets you safely discard one end.</span> Before you use the technique, you should be able to say out loud why the element you are discarding cannot be part of the answer. If you cannot, the technique does not apply.</p></div>
+<h2 id="opposite">Shape 1: opposite ends</h2>
+<p>Start one pointer at each end and move them towards each other. This is the shape for pairs in <strong>sorted</strong> data, for palindromes, and for anything about the outermost elements.</p>
+<div class="codewrap"><pre><code class="py">def has_pair_with_sum(sorted_nums, target):
+    lo, hi = 0, len(sorted_nums) - 1
+    while lo &lt; hi:                          # stop when the pointers meet
+        total = sorted_nums[lo] + sorted_nums[hi]
+        if total == target:
+            return True
+        if total &lt; target:
+            lo += 1                         # need a bigger sum: only moving lo can raise it
+        else:
+            hi -= 1                         # need a smaller sum: only moving hi can lower it
+    return False</code></pre></div>
+<p>Three things to notice, because they are the same in every opposite-ends solution.</p>
+<ul>
+<li><strong>The loop condition is <code>lo &lt; hi</code>.</strong> When they are equal, they point at the same element, and a pair needs two different elements.</li>
+<li><strong>Exactly one pointer moves per step</strong> (or both, when you have found a match and want to continue).</li>
+<li><strong>Each move must be justified.</strong> Here the justification is the sorted order.</li>
+</ul>
+<details class="check"><summary><b>Check yourself.</b> The list must be sorted for this to work. What goes wrong on <code>[8, 1, 11, 3]</code> with target 4?</summary><div class="d-body"><p><code>lo</code> is at 8 and <code>hi</code> at 3: the sum is 11, too big, so we move <code>hi</code> left and discard 3. But 3 was half of the answer (1 + 3). The argument "the left value is the smallest remaining" is false when the list is not sorted, so discarding is no longer safe.</p></div></details>
+<h2 id="same">Shape 2: same direction</h2>
+<p>Both pointers start at the left and move right, at different speeds or for different reasons. You have already used this shape: the <strong>read and write pointers</strong> from Day 2 are two pointers moving in the same direction.</p>
+<p>The other common version puts <strong>one pointer in each of two lists</strong>. Here is how two sorted lists are merged into one. At each step, take the smaller of the two front values.</p>
+<div class="codewrap"><pre><code class="py">def merge_sorted(a, b):
+    i = j = 0
+    merged = []
+    while i &lt; len(a) and j &lt; len(b):
+        if a[i] &lt;= b[j]:
+            merged.append(a[i])
+            i += 1
+        else:
+            merged.append(b[j])
+            j += 1
+    merged.extend(a[i:])        # one list ran out; the rest of the other is already sorted
+    merged.extend(b[j:])
+    return merged</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>j</th>
+<th>a[i]</th>
+<th>b[j]</th>
+<th>appended</th>
+<th>merged</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+<td>[1]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>4</td>
+<td>2</td>
+<td>2</td>
+<td>[1, 2]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>3</td>
+<td>3</td>
+<td>[1, 2, 3]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>2</td>
+<td>4</td>
+<td>9</td>
+<td>4</td>
+<td>[1, 2, 3, 4]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>(a is finished)</td>
+<td>9</td>
+<td>the rest of b</td>
+<td>[1, 2, 3, 4, 9]</td>
+</tr>
+</tbody>
+</table></div>
+<p>That was <code>a = [1, 4]</code> and <code>b = [2, 3, 9]</code>. Each pointer only moves forward, so the cost is O(len(a) + len(b)). This merge step is the heart of merge sort, which you will build on Day 11.</p>
+<h2 id="regions">Shape 3: three regions</h2>
+<p>Sometimes you need to sort a list into a small number of groups in a single pass: negatives, zeros and positives, for example. Use three pointers that divide the list into regions.</p>
+<div class="ex">[ group A | group B | not looked at yet | group C ]
+          ^         ^                   ^
+          low       mid                 high</div>
+<p><code>mid</code> examines one element at a time. If it belongs in group A, swap it to <code>low</code>. If it belongs in group C, swap it to <code>high</code>. If it belongs in group B, leave it. The unexamined region shrinks until it is empty. You will write this in Sort Colors below.</p>
+<h2 id="dupes">Skipping duplicates</h2>
+<p>When a problem asks for <strong>unique</strong> results from sorted data, equal values sit next to each other, so skipping duplicates is a small loop:</p>
+<div class="codewrap"><pre><code class="py">while lo &lt; hi and nums[lo] == nums[lo - 1]:
+    lo += 1</code></pre></div>
+<p>Read it as: "keep moving while I am still looking at the same value as the one I just used." This appears in 3Sum, the second worked example.</p>
+<h2 id="sort">Should I sort first?</h2>
+<p>If the input is not sorted, you can often sort it yourself and then use two pointers. Three things to weigh, and to say out loud:</p>
+<ul>
+<li><strong>Sorting costs O(n log n).</strong> Fine if you are replacing an O(n²) approach.</li>
+<li><strong>Sorting destroys the original positions.</strong> If the problem asks for indices, as Two Sum does, sorting makes that awkward. That is why Two Sum uses a hash map and Two Sum II, where the input is already sorted, uses two pointers.</li>
+<li><strong>Sorting changes the input.</strong> Ask whether that is allowed, or sort a copy.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>Hash map</th>
+<th>Two pointers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Needs sorted data</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Extra memory</td>
+<td>O(n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Keeps original positions</td>
+<td>Yes</td>
+<td>Not if you had to sort</td>
+</tr>
+<tr>
+<td>Finds exact matches</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Finds "closest to" or "less than"</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last row matters. A hash map can only answer "is this exact value present?" Two pointers on sorted data can also answer "what is the pair with the sum nearest to the target?", because moving a pointer nudges the sum up or down.</p>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-two-sum-ii-input-array-is-sorted">Two Sum II: Input Array Is Sorted</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d4-w1" data-key="d4-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/" target="_blank" rel="noopener">LeetCode 167</a></p><p><strong>The problem.</strong> <code>numbers</code> is sorted in increasing order. Find two numbers that add up to <code>target</code> and return their positions <strong>counting from 1</strong>, smaller position first. Exactly one answer exists. Use only O(1) extra space.</p>
+<div class="ex">numbers = [2, 7, 11, 15], target = 9    -&gt;  [1, 2]
+numbers = [2, 3, 4],      target = 6    -&gt;  [1, 3]
+numbers = [-1, 0],        target = -1   -&gt;  [1, 2]</div>
+<h3>Step 1: clarify</h3>
+<p>Positions count from 1, not 0: an easy point to lose. The same element cannot be used twice. The list can contain negative numbers. The O(1) space requirement rules out yesterday's dictionary.</p>
+<h3>Step 2: examples</h3>
+<p><code>[2, 3, 4]</code> with target 6: the answer is 2 + 4 at positions 1 and 3. Note that 3 + 3 is not allowed, because there is only one 3.</p>
+<h3>Step 3: brute force</h3>
+<p>Try every pair: O(n²) time, O(1) space. It meets the space requirement and ignores the fact that the list is sorted.</p>
+<p>A second option: for each number, binary search for its partner. That is O(n log n). Better, and worth mentioning.</p>
+<h3>Step 4: optimise</h3>
+<p>The input is sorted and we want a pair. That is Shape 1. Put <code>lo</code> at the smallest value and <code>hi</code> at the largest, and compare their sum with the target.</p>
+<ul>
+<li><strong>Sum too small.</strong> <code>numbers[hi]</code> is the largest value left. If <code>numbers[lo]</code> is too small even with the largest partner, it cannot be in the answer. Move <code>lo</code> right.</li>
+<li><strong>Sum too big.</strong> <code>numbers[lo]</code> is the smallest value left. If <code>numbers[hi]</code> is too big even with the smallest partner, it cannot be in the answer. Move <code>hi</code> left.</li>
+<li><strong>Sum equal.</strong> Done.</li>
+</ul>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def twoSum(numbers, target):
+    lo, hi = 0, len(numbers) - 1
+    while lo &lt; hi:
+        total = numbers[lo] + numbers[hi]
+        if total == target:
+            return [lo + 1, hi + 1]         # the problem counts positions from 1
+        if total &lt; target:
+            lo += 1
+        else:
+            hi -= 1
+    return []</code></pre></div>
+<h3>Step 6: test</h3>
+<p>Trace <code>[1, 3, 4, 6, 8, 11]</code> with target 10.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>lo (value)</th>
+<th>hi (value)</th>
+<th>total</th>
+<th>decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 (1)</td>
+<td>5 (11)</td>
+<td>12</td>
+<td>too big: discard 11, hi moves left</td>
+</tr>
+<tr>
+<td>0 (1)</td>
+<td>4 (8)</td>
+<td>9</td>
+<td>too small: discard 1, lo moves right</td>
+</tr>
+<tr>
+<td>1 (3)</td>
+<td>4 (8)</td>
+<td>11</td>
+<td>too big: discard 8</td>
+</tr>
+<tr>
+<td>1 (3)</td>
+<td>3 (6)</td>
+<td>9</td>
+<td>too small: discard 3</td>
+</tr>
+<tr>
+<td>2 (4)</td>
+<td>3 (6)</td>
+<td>10</td>
+<td>found: return [3, 4]</td>
+</tr>
+</tbody>
+</table></div>
+<p>Edge case: a list of two elements. <code>lo</code> is 0 and <code>hi</code> is 1, they are checked once, and either that is the answer or the loop ends.</p>
+<h3>Step 7: analyse</h3>
+<p>Each step moves one pointer inward, and they start n − 1 apart: at most n − 1 steps. <strong>O(n) time, O(1) space.</strong></p>
+<p><strong>Why this never misses the answer.</strong> Suppose the true answer is at positions <code>a</code> and <code>b</code>. The pointers start outside that pair and move inward one step at a time, so one of them reaches its target position first. Say <code>lo</code> reaches <code>a</code> while <code>hi</code> is still to the right of <code>b</code>. Then the sum is <code>numbers[a]</code> plus something bigger than <code>numbers[b]</code>, which is too big, so the code moves <code>hi</code> left. It keeps doing that until <code>hi</code> arrives at <code>b</code>. <code>lo</code> never moves past <code>a</code>. The other case is the mirror image.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"Because the array is sorted, I can use two pointers from the ends. If the sum is too large, the right value is too large for any remaining left value, so I drop it. If it's too small, I drop the left value for the same reason. Each step eliminates one element, so it's linear time and constant space."</p></div><div class="notes"><label for="note-d4-w1">My notes: what did I miss?</label><textarea id="note-d4-w1" data-note="d4-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-3sum">3Sum</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d4-w2" data-key="d4-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/3sum/" target="_blank" rel="noopener">LeetCode 15</a></p><p><strong>The problem.</strong> Return all <strong>unique</strong> triplets of values from <code>nums</code> that add up to 0. A triplet uses three different positions. The result must not contain the same triplet of values twice.</p>
+<div class="ex">[-1, 0, 1, 2, -1, -4]   -&gt;  [[-1, -1, 2], [-1, 0, 1]]
+[0, 1, 1]               -&gt;  []
+[0, 0, 0]               -&gt;  [[0, 0, 0]]</div>
+<p>The list can have up to 3,000 numbers.</p>
+<h3>Step 1: clarify</h3>
+<ul>
+<li>Do I return values or positions? Values.</li>
+<li>"Unique" means by value: <code>[-1, 0, 1]</code> should appear once, even though the input has two −1s that could each form it.</li>
+<li>Does the order of triplets, or of numbers inside a triplet, matter? No.</li>
+</ul>
+<h3>Step 2: examples</h3>
+<p>In the first example, the two −1s are at different positions, so <code>[-1, -1, 2]</code> is a valid triplet. And <code>[-1, 0, 1]</code> can be formed with either −1, but must be listed once. This is the hard part of the problem.</p>
+<h3>Step 3: brute force</h3>
+<p>Three nested loops over every triple of positions, with a set to remove duplicate triplets. That is O(n³). For 3,000 numbers it is 27 billion steps: far too slow. The constraint of 3,000 suggests O(n²) is the target.</p>
+<h3>Step 4: optimise</h3>
+<p><strong>Reduce to a problem you already know.</strong> Fix one number, call it <code>a</code>. Now you need two other numbers that add up to <code>−a</code>. That is Two Sum. Doing a Two Sum search for each choice of <code>a</code> costs n × O(n) = O(n²).</p>
+<p><strong>Which Two Sum?</strong> The hash map version works, but removing duplicate triplets becomes messy. If we <strong>sort first</strong>, two things get easy at once: Two Sum II's pointers apply, and equal values sit next to each other, so duplicates can be skipped by comparing neighbours.</p>
+<p>So the plan:</p>
+<ol>
+<li>Sort the list.</li>
+<li>For each index <code>i</code>, treat <code>nums[i]</code> as the first number.</li>
+<li>Use <code>lo</code> and <code>hi</code> on the part to the right of <code>i</code> to find pairs that sum to <code>−nums[i]</code>.</li>
+<li>Skip duplicates in two places: for the first number, and after recording a triplet.</li>
+</ol>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def threeSum(nums):
+    nums.sort()
+    n = len(nums)
+    result = []
+    for i in range(n - 2):
+        if nums[i] &gt; 0:
+            break                               # three positive numbers cannot sum to 0
+        if i &gt; 0 and nums[i] == nums[i - 1]:
+            continue                            # this first number was already tried
+        lo, hi = i + 1, n - 1
+        while lo &lt; hi:
+            total = nums[i] + nums[lo] + nums[hi]
+            if total &lt; 0:
+                lo += 1
+            elif total &gt; 0:
+                hi -= 1
+            else:
+                result.append([nums[i], nums[lo], nums[hi]])
+                lo += 1
+                hi -= 1
+                while lo &lt; hi and nums[lo] == nums[lo - 1]:
+                    lo += 1                     # skip repeats of the second number
+    return result</code></pre></div>
+<p>Three lines deserve a closer look.</p>
+<ul>
+<li><strong><code>if i &gt; 0 and nums[i] == nums[i - 1]: continue</code></strong> skips a first number equal to the previous first number. Everything that value can form was found on its first visit. The check <code>i &gt; 0</code> stops us from comparing index 0 with index −1, which in Python would silently read the last element.</li>
+<li><strong><code>lo = i + 1</code></strong> starts the search to the right of <code>i</code>. Every triplet is therefore found with its numbers in sorted order, which is another reason no duplicates appear.</li>
+<li><strong>The inner <code>while</code></strong> after recording a triplet moves <code>lo</code> past copies of the value just used. Only <code>lo</code> needs this. Once <code>lo</code> points at a new value, <code>hi</code> cannot produce a repeat.</li>
+</ul>
+<h3>Step 6: test</h3>
+<p><code>[-1, 0, 1, 2, -1, -4]</code> sorts to <code>[-4, -1, -1, 0, 1, 2]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i (value)</th>
+<th>lo (value)</th>
+<th>hi (value)</th>
+<th>total</th>
+<th>action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 (−4)</td>
+<td>1 (−1)</td>
+<td>5 (2)</td>
+<td>−3</td>
+<td>too small, lo moves; this repeats until lo meets hi</td>
+</tr>
+<tr>
+<td>1 (−1)</td>
+<td>2 (−1)</td>
+<td>5 (2)</td>
+<td>0</td>
+<td>record [−1, −1, 2]; lo → 3, hi → 4</td>
+</tr>
+<tr>
+<td>1 (−1)</td>
+<td>3 (0)</td>
+<td>4 (1)</td>
+<td>0</td>
+<td>record [−1, 0, 1]; lo → 4, hi → 3, loop ends</td>
+</tr>
+<tr>
+<td>2 (−1)</td>
+<td></td>
+<td></td>
+<td></td>
+<td>same as previous first number: skip</td>
+</tr>
+<tr>
+<td>3 (0)</td>
+<td>4 (1)</td>
+<td>5 (2)</td>
+<td>3</td>
+<td>too big, hi moves, loop ends</td>
+</tr>
+</tbody>
+</table></div>
+<p>Result: <code>[[-1, -1, 2], [-1, 0, 1]]</code>.</p>
+<p>Edge case <code>[0, 0, 0]</code>: i = 0, lo = 1, hi = 2, total 0, record <code>[0, 0, 0]</code>, the pointers cross, and the outer loop is finished. One triplet, as required.</p>
+<h3>Step 7: analyse</h3>
+<p>Sorting is O(n log n). The outer loop runs n times and the pointer scan inside is O(n): O(n²). The larger term wins: <strong>O(n²) time</strong>. Extra space is O(1) apart from the output and whatever the sort uses.</p>
+<p><strong>Common mistakes.</strong> Forgetting to sort. Skipping duplicates with <code>nums[i] == nums[i + 1]</code> instead of <code>nums[i - 1]</code>, which wrongly rejects <code>[-1, -1, 2]</code>: you want to skip a value you have <strong>already used</strong> as the first number, not one you are about to use. Moving only one pointer after a match and looping forever.</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">When a problem asks for three or more things, fix one of them with a loop and solve the smaller problem you already know.</span> 4Sum (LeetCode 18) is one more loop around this code, and 3Sum Closest (LeetCode 16) is this code tracking the nearest total instead of exact zeros.</p></div><div class="notes"><label for="note-d4-w2">My notes: what did I miss?</label><textarea id="note-d4-w2" data-note="d4-w2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-valid-palindrome">Valid Palindrome</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d4-p1" data-key="d4-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: opposite ends, skipping characters · <a href="https://leetcode.com/problems/valid-palindrome/" target="_blank" rel="noopener">LeetCode 125</a></p><p><strong>The problem.</strong> A phrase is a palindrome if it reads the same forwards and backwards once you ignore upper and lower case and remove everything that is not a letter or digit. Return whether <code>s</code> is a palindrome.</p>
+<div class="ex">"A man, a plan, a canal: Panama"   -&gt;  True     (amanaplanacanalpanama)
+"race a car"                       -&gt;  False    (raceacar)
+" "                                -&gt;  True     (nothing left; an empty string reads the same both ways)</div>
+<p><strong>Before you code</strong>: there is a two-line solution that builds a cleaned-up copy. Find it, state its space cost, then solve it without the copy.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The simple way: build a new string of only the letters and digits, lowercased, and compare it with its reverse.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>To avoid the copy, compare the string with itself from both ends. Put <code>lo</code> at the start and <code>hi</code> at the end.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>If <code>s[lo]</code> is not a letter or digit, move <code>lo</code> and try again. Same for <code>hi</code>. Only when both point at real characters do you compare them, in lowercase.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Three things are ignored: case, spaces and punctuation. <code>str.isalnum()</code> is true for letters and digits, and <code>str.lower()</code> handles case.</p>
+<p><strong>First solution: clean, then compare.</strong></p>
+<div class="codewrap"><pre><code class="py">def isPalindrome(s):
+    cleaned = [ch.lower() for ch in s if ch.isalnum()]
+    return cleaned == cleaned[::-1]</code></pre></div>
+<p>Clear and correct: O(n) time, O(n) extra space for the cleaned copy and its reverse. In many interviews this is enough. The usual follow-up is "can you do it in O(1) space?"</p>
+<p><strong>Optimal: two pointers on the original string.</strong></p>
+<div class="codewrap"><pre><code class="py">def isPalindrome(s):
+    lo, hi = 0, len(s) - 1
+    while lo &lt; hi:
+        if not s[lo].isalnum():
+            lo += 1                         # skip a character that does not count
+        elif not s[hi].isalnum():
+            hi -= 1
+        elif s[lo].lower() != s[hi].lower():
+            return False
+        else:
+            lo += 1
+            hi -= 1
+    return True</code></pre></div>
+<p>Each pass through the loop does exactly one thing: skip on the left, skip on the right, fail, or accept a matching pair and move both pointers. Writing it as one <code>if</code>/<code>elif</code> chain keeps the <code>lo &lt; hi</code> check in a single place, so the pointers can never run past each other.</p>
+<p><strong>Trace</strong> <code>"race a car"</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>lo (char)</th>
+<th>hi (char)</th>
+<th>action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 (r)</td>
+<td>9 (r)</td>
+<td>match, both move</td>
+</tr>
+<tr>
+<td>1 (a)</td>
+<td>8 (a)</td>
+<td>match</td>
+</tr>
+<tr>
+<td>2 (c)</td>
+<td>7 (c)</td>
+<td>match</td>
+</tr>
+<tr>
+<td>3 (e)</td>
+<td>6 (space)</td>
+<td>skip the space on the right</td>
+</tr>
+<tr>
+<td>3 (e)</td>
+<td>5 (a)</td>
+<td>e is not a: return False</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) extra space.</p>
+<p><strong>Common mistakes.</strong> Using <code>isalpha()</code>, which rejects digits. Writing inner <code>while</code> loops to skip characters and forgetting to re-check <code>lo &lt; hi</code> inside them, which runs off the end on a string like <code>".,"</code>.</p>
+<p><strong>Follow-up.</strong> Valid Palindrome II (LeetCode 680): you may delete at most one character. When a mismatch is found, try skipping the left character or the right one and check whether the rest is a plain palindrome.</p></div></details><div class="notes"><label for="note-d4-p1">My notes: what did I miss?</label><textarea id="note-d4-p1" data-note="d4-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-move-zeroes">Move Zeroes</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d4-p2" data-key="d4-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: read and write pointers, with a swap · <a href="https://leetcode.com/problems/move-zeroes/" target="_blank" rel="noopener">LeetCode 283</a></p><p><strong>The problem.</strong> Move all the zeros in <code>nums</code> to the end, keeping the other numbers in their original order. Do it in place.</p>
+<div class="ex">[0, 1, 0, 3, 12]   -&gt;  [1, 3, 12, 0, 0]
+[0]                -&gt;  [0]</div>
+<p><strong>Before you code</strong>: you solved almost exactly this on Day 2. What is the "keep" test, and what is the one extra thing this problem needs?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Use the read and write pointers from Day 2 with the test "is not zero". That packs the non-zero values at the front in order.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>After packing, the positions from <code>write</code> onwards still hold old values. Either fill them with zeros in a second loop, or <strong>swap</strong> instead of copy, so that the zeros are carried to the back as you go.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is Shape 2. The non-zero numbers are the keepers.</p>
+<p><strong>Brute force.</strong> Build a new list of the non-zero values, then append the right number of zeros. O(n) time but O(n) extra space, and the problem says in place.</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">def moveZeroes(nums):
+    write = 0
+    for read in range(len(nums)):
+        if nums[read] != 0:
+            nums[write], nums[read] = nums[read], nums[write]
+            write += 1</code></pre></div>
+<p><strong>Why swap instead of copy?</strong> Everything between <code>write</code> and <code>read</code> is a zero: those are the values <code>read</code> has skipped. Swapping moves the non-zero value forward and puts one of those zeros where it was. The zeros drift to the back with no second loop.</p>
+<p><strong>Trace</strong> <code>[0, 1, 0, 3, 12]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>read</th>
+<th>nums[read]</th>
+<th>action</th>
+<th>list after</th>
+<th>write after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>skip</td>
+<td>[0, 1, 0, 3, 12]</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>swap positions 0 and 1</td>
+<td>[1, 0, 0, 3, 12]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0</td>
+<td>skip</td>
+<td>[1, 0, 0, 3, 12]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>3</td>
+<td>swap positions 1 and 3</td>
+<td>[1, 3, 0, 0, 12]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>12</td>
+<td>swap positions 2 and 4</td>
+<td>[1, 3, 12, 0, 0]</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) extra space.</p>
+<p><strong>Common mistakes.</strong> Deleting zeros and appending them inside the loop, which shifts the list each time and costs O(n²). Returning a new list when the problem says to change the given one.</p>
+<p><strong>The invariant.</strong> At every moment, everything before <code>write</code> is non-zero and in its original order, and everything from <code>write</code> up to <code>read</code> is zero. A statement like that, which stays true throughout a loop, is called an <strong>invariant</strong>. Saying yours out loud is a strong signal in an interview, and it is the best way to convince yourself the code is right.</p></div></details><div class="notes"><label for="note-d4-p2">My notes: what did I miss?</label><textarea id="note-d4-p2" data-note="d4-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-container-with-most-water">Container With Most Water</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d4-p3" data-key="d4-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: opposite ends, move the shorter side · <a href="https://leetcode.com/problems/container-with-most-water/" target="_blank" rel="noopener">LeetCode 11</a></p><p><strong>The problem.</strong> <code>height[i]</code> is the height of a vertical line drawn at position <code>i</code>. Choose two lines. Together with the ground they form a container, and the water it holds is its <strong>width times the shorter of the two heights</strong>. Return the most water any pair can hold.</p>
+<div class="ex">[1, 8, 6, 2, 5, 4, 8, 3, 7]   -&gt;  49    (the lines of height 8 and 7, seven positions apart)
+[1, 1]                        -&gt;  1</div>
+<p>There can be up to 100,000 lines.</p>
+<p><strong>Before you code</strong>: the list is not sorted and sorting would destroy the positions, which the width depends on. So the usual two-pointer justification does not apply. Look for a different reason that discarding an end is safe.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Start with the widest possible container: <code>lo</code> at the first line and <code>hi</code> at the last. Any other container is narrower. What would have to be true for a narrower one to hold more?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>A narrower container can only win if it is <strong>taller</strong>. The height is limited by the shorter line. If you keep the shorter line and move the other one inward, can the height go up?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>No: the water level can never be above the shorter line, and the width shrinks. So the shorter line has already done the best it will ever do. Discard it by moving that pointer inward.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> area = (hi − lo) × min(height[lo], height[hi]). Brute force tries every pair: O(n²), which for 100,000 lines is too slow.</p>
+<p><strong>Key idea.</strong> Begin with the widest container. At each step one of the two lines is the shorter one. Consider every other container that still uses that shorter line: it is narrower, and its water level is still capped by that line. So none of them can beat the current one. <span class="insight">The shorter line is already paired with the best partner it will ever have, so it is safe to discard it.</span></p>
+<p>That is a valid elimination argument even though the data is not sorted. Two pointers need a reason to discard an end; sorted order is the most common reason, not the only one.</p>
+<div class="codewrap"><pre><code class="py">def maxArea(height):
+    lo, hi = 0, len(height) - 1
+    best = 0
+    while lo &lt; hi:
+        width = hi - lo
+        best = max(best, width * min(height[lo], height[hi]))
+        if height[lo] &lt; height[hi]:
+            lo += 1                     # the left line is the limit: discard it
+        else:
+            hi -= 1
+    return best</code></pre></div>
+<p><strong>Trace</strong> <code>[1, 8, 6, 2, 5, 4, 8, 3, 7]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>lo (height)</th>
+<th>hi (height)</th>
+<th>width</th>
+<th>area</th>
+<th>best</th>
+<th>move</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 (1)</td>
+<td>8 (7)</td>
+<td>8</td>
+<td>8</td>
+<td>8</td>
+<td>lo</td>
+</tr>
+<tr>
+<td>1 (8)</td>
+<td>8 (7)</td>
+<td>7</td>
+<td>49</td>
+<td>49</td>
+<td>hi</td>
+</tr>
+<tr>
+<td>1 (8)</td>
+<td>7 (3)</td>
+<td>6</td>
+<td>18</td>
+<td>49</td>
+<td>hi</td>
+</tr>
+<tr>
+<td>1 (8)</td>
+<td>6 (8)</td>
+<td>5</td>
+<td>40</td>
+<td>49</td>
+<td>hi</td>
+</tr>
+<tr>
+<td>1 (8)</td>
+<td>5 (4)</td>
+<td>4</td>
+<td>16</td>
+<td>49</td>
+<td>hi</td>
+</tr>
+<tr>
+<td>1 (8)</td>
+<td>4 (5)</td>
+<td>3</td>
+<td>15</td>
+<td>49</td>
+<td>hi</td>
+</tr>
+<tr>
+<td>1 (8)</td>
+<td>3 (2)</td>
+<td>2</td>
+<td>4</td>
+<td>49</td>
+<td>hi</td>
+</tr>
+<tr>
+<td>1 (8)</td>
+<td>2 (6)</td>
+<td>1</td>
+<td>6</td>
+<td>49</td>
+<td>hi</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What if the two heights are equal?</strong> Move either one. A better container would need both lines to be taller than this height, so both of these lines will have to go eventually.</p>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Moving the <strong>taller</strong> line, which throws away the line that might still be useful. Using <code>hi - lo + 1</code> for the width; the width is the distance between the lines, <code>hi - lo</code>.</p></div></details><div class="notes"><label for="note-d4-p3">My notes: what did I miss?</label><textarea id="note-d4-p3" data-note="d4-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-sort-colors">Sort Colors</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d4-p4" data-key="d4-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: three regions in one pass · <a href="https://leetcode.com/problems/sort-colors/" target="_blank" rel="noopener">LeetCode 75</a></p><p><strong>The problem.</strong> <code>nums</code> contains only the values 0, 1 and 2 (standing for red, white and blue). Sort it in place so that all 0s come first, then all 1s, then all 2s. Do not use the built-in sort. Aim for a single pass.</p>
+<div class="ex">[2, 0, 2, 1, 1, 0]   -&gt;  [0, 0, 1, 1, 2, 2]
+[2, 0, 1]            -&gt;  [0, 1, 2]</div>
+<p><strong>Before you code</strong>: find the easy two-pass solution first. Then look at Shape 3 in the lesson.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Two passes: count how many 0s, 1s and 2s there are, then overwrite the list with that many of each. It is a perfectly good O(n) answer. The question is whether one pass is possible.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep three pointers. Everything before <code>low</code> is 0. Everything after <code>high</code> is 2. <code>mid</code> scans the part in between that has not been looked at.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>If <code>nums[mid]</code> is 0, swap it with <code>nums[low]</code> and advance both. If it is 1, just advance <code>mid</code>. If it is 2, swap it with <code>nums[high]</code> and move <code>high</code> left, but do <strong>not</strong> advance <code>mid</code>. Work out why.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Two-pass solution (counting).</strong></p>
+<div class="codewrap"><pre><code class="py">def sortColors(nums):
+    counts = [0, 0, 0]
+    for x in nums:
+        counts[x] += 1
+    i = 0
+    for value in range(3):
+        for _ in range(counts[value]):
+            nums[i] = value
+            i += 1</code></pre></div>
+<p>O(n) time, O(1) space. Say it first. It also shows you know counting sort, which works whenever values come from a small known range.</p>
+<p><strong>One-pass solution (three regions).</strong> This is known as the Dutch national flag algorithm. Maintain this picture at all times:</p>
+<div class="ex">[ 0s ........ | 1s ........ | not examined yet | 2s ........ ]
+              ^             ^                  ^
+              low           mid                high</div>
+<div class="codewrap"><pre><code class="py">def sortColors(nums):
+    low, mid, high = 0, 0, len(nums) - 1
+    while mid &lt;= high:
+        if nums[mid] == 0:
+            nums[low], nums[mid] = nums[mid], nums[low]
+            low += 1
+            mid += 1
+        elif nums[mid] == 1:
+            mid += 1
+        else:
+            nums[mid], nums[high] = nums[high], nums[mid]
+            high -= 1                   # mid stays: the value swapped in has not been examined</code></pre></div>
+<p><strong>Why does <code>mid</code> advance after a swap with <code>low</code> but not after a swap with <code>high</code>?</strong> The value arriving from <code>high</code> comes from the unexamined region, so it could be anything, and <code>mid</code> must look at it. The value arriving from <code>low</code> comes from the region between <code>low</code> and <code>mid</code>, which <code>mid</code> has already passed, so it is known to be a 1 (or it is the same element, when <code>low</code> equals <code>mid</code>). It needs no second look.</p>
+<p><strong>Why <code>mid &lt;= high</code> and not <code>mid &lt; high</code>?</strong> The element at <code>high</code> itself has not been examined yet, so the loop has to run once more when the two are equal.</p>
+<p><strong>Trace</strong> <code>[2, 0, 2, 1, 1, 0]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>low</th>
+<th>mid</th>
+<th>high</th>
+<th>nums[mid]</th>
+<th>action</th>
+<th>list after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>5</td>
+<td>2</td>
+<td>swap with high, high → 4</td>
+<td>[0, 0, 2, 1, 1, 2]</td>
+</tr>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>4</td>
+<td>0</td>
+<td>swap with low, low → 1, mid → 1</td>
+<td>[0, 0, 2, 1, 1, 2]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>0</td>
+<td>swap with low, low → 2, mid → 2</td>
+<td>[0, 0, 2, 1, 1, 2]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>4</td>
+<td>2</td>
+<td>swap with high, high → 3</td>
+<td>[0, 0, 1, 1, 2, 2]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>3</td>
+<td>1</td>
+<td>mid → 3</td>
+<td>[0, 0, 1, 1, 2, 2]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>3</td>
+<td>3</td>
+<td>1</td>
+<td>mid → 4, loop ends</td>
+<td>[0, 0, 1, 1, 2, 2]</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Each step either advances <code>mid</code> or lowers <code>high</code>, so at most n steps: O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Advancing <code>mid</code> after swapping with <code>high</code>. Using <code>mid &lt; high</code> and leaving the last element unexamined.</p>
+<p><strong>Where this goes next.</strong> The same three-region partition is the core step of quicksort, covered on Day 11.</p></div></details><div class="notes"><label for="note-d4-p4">My notes: what did I miss?</label><textarea id="note-d4-p4" data-note="d4-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-trapping-rain-water">Trapping Rain Water</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d4-p5" data-key="d4-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: opposite ends with running maximums · <a href="https://leetcode.com/problems/trapping-rain-water/" target="_blank" rel="noopener">LeetCode 42</a></p><p>This is a stretch problem. It is one of the best-known hard questions, and everything you need for it is in this week's lessons. Give it a real attempt before the hints.</p>
+<p><strong>The problem.</strong> <code>height[i]</code> is the height of a bar of width 1 at position <code>i</code>. After rain, water collects in the dips between bars. Return the total amount of water trapped.</p>
+<div class="ex">[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]   -&gt;  6
+[4, 2, 0, 3, 2, 5]                     -&gt;  9</div>
+<p><strong>Before you code</strong>: do not think about puddles. Think about <strong>one position</strong>. How much water sits directly above the bar at index <code>i</code>?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Water above position <code>i</code> is held in by the tallest bar somewhere to its left and the tallest bar somewhere to its right. The water rises to the <strong>lower</strong> of those two walls.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>So the water above <code>i</code> is <code>min(tallest to the left, tallest to the right) − height[i]</code>, where "tallest" includes position <code>i</code> itself so the result is never negative. Computing those two maximums by scanning for every <code>i</code> is O(n²). How could you prepare them in advance?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Build a list <code>left</code> where <code>left[i]</code> is the tallest bar from the start up to <code>i</code>, using one left-to-right pass, and a list <code>right</code> the same way from the other end. Then one more pass adds up the water. That is O(n) time and O(n) space. For O(1) space, use two pointers and carry the two maximums as you go.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Look at position 5 in the first example (height 0). The tallest bar to its left is 2 and the tallest to its right is 3. Water rises to the lower wall, 2, so that position holds 2 − 0 = 2 units. Add this up over all positions.</p>
+<p><strong>Brute force.</strong> For each position, scan left for a maximum and scan right for a maximum: O(n²).</p>
+<p><strong>Find the waste.</strong> The maximums are recomputed from scratch at every position, but "the tallest bar up to position i" is just "the tallest up to i − 1" compared with <code>height[i]</code>. That is running state, from Day 2.</p>
+<p><strong>First solution: two prepared lists.</strong></p>
+<div class="codewrap"><pre><code class="py">def trap(height):
+    n = len(height)
+    if n == 0:
+        return 0
+    left = [0] * n                      # left[i]  = tallest bar in height[0..i]
+    right = [0] * n                     # right[i] = tallest bar in height[i..n-1]
+    left[0] = height[0]
+    for i in range(1, n):
+        left[i] = max(left[i - 1], height[i])
+    right[n - 1] = height[n - 1]
+    for i in range(n - 2, -1, -1):
+        right[i] = max(right[i + 1], height[i])
+    return sum(min(left[i], right[i]) - height[i] for i in range(n))</code></pre></div>
+<p>For <code>[4, 2, 0, 3, 2, 5]</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>height</td>
+<td>4</td>
+<td>2</td>
+<td>0</td>
+<td>3</td>
+<td>2</td>
+<td>5</td>
+</tr>
+<tr>
+<td>left</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+<td>5</td>
+</tr>
+<tr>
+<td>right</td>
+<td>5</td>
+<td>5</td>
+<td>5</td>
+<td>5</td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr>
+<td>water = min − height</td>
+<td>0</td>
+<td>2</td>
+<td>4</td>
+<td>1</td>
+<td>2</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Total 9. O(n) time, O(n) space. This is a strong answer, and the one to write first.</p>
+<p><strong>Second solution: two pointers, O(1) space.</strong> We do not actually need both maximums at every position. We need the <strong>smaller</strong> of them.</p>
+<p>Keep <code>lo</code> and <code>hi</code> at the ends, with <code>left_max</code> and <code>right_max</code> as the tallest bars seen so far from each side. Suppose <code>height[lo] &lt; height[hi]</code>. Then there is a bar on the right, namely <code>height[hi]</code>, at least as tall as anything seen on the left so far. So the water above <code>lo</code> is limited by the left side alone: it is <code>left_max − height[lo]</code>. We can settle position <code>lo</code> and move on. The mirror argument settles <code>hi</code> when it is the lower one.</p>
+<div class="codewrap"><pre><code class="py">def trap(height):
+    lo, hi = 0, len(height) - 1
+    left_max = right_max = 0
+    water = 0
+    while lo &lt; hi:
+        if height[lo] &lt; height[hi]:
+            left_max = max(left_max, height[lo])
+            water += left_max - height[lo]
+            lo += 1
+        else:
+            right_max = max(right_max, height[hi])
+            water += right_max - height[hi]
+            hi -= 1
+    return water</code></pre></div>
+<p><strong>Why is <code>left_max</code> the right limit when <code>height[lo] &lt; height[hi]</code>?</strong> The pointers always move away from the smaller side. So whenever we are working on the left, the left maximum is no bigger than the bar currently at <code>hi</code>. A wall at least as high as <code>left_max</code> is guaranteed to exist on the right, which means the left maximum is the lower wall.</p>
+<p><strong>Trace</strong> <code>[4, 2, 0, 3, 2, 5]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>lo (h)</th>
+<th>hi (h)</th>
+<th>side settled</th>
+<th>max on that side</th>
+<th>water added</th>
+<th>total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 (4)</td>
+<td>5 (5)</td>
+<td>left</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1 (2)</td>
+<td>5 (5)</td>
+<td>left</td>
+<td>4</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>2 (0)</td>
+<td>5 (5)</td>
+<td>left</td>
+<td>4</td>
+<td>4</td>
+<td>6</td>
+</tr>
+<tr>
+<td>3 (3)</td>
+<td>5 (5)</td>
+<td>left</td>
+<td>4</td>
+<td>1</td>
+<td>7</td>
+</tr>
+<tr>
+<td>4 (2)</td>
+<td>5 (5)</td>
+<td>left</td>
+<td>4</td>
+<td>2</td>
+<td>9</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>What to take from this problem.</strong> The route was: answer the question for one position, notice a quantity being recomputed, prepare it in advance, and only then squeeze out the memory. That sequence solves a large share of hard array problems. Day 6 is about the "prepare it in advance" step.</p></div></details><div class="notes"><label for="note-d4-p5">My notes: what did I miss?</label><textarea id="note-d4-p5" data-note="d4-p5"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Two pointers replace a nested loop when each comparison lets you discard one end for good. Always be able to say <strong>why</strong> the discard is safe.</li>
+<li><strong>Opposite ends</strong>: sorted pairs, palindromes, containers. Loop while <code>lo &lt; hi</code>.</li>
+<li><strong>Same direction</strong>: read and write, or one pointer in each of two lists.</li>
+<li><strong>Three regions</strong>: partition into groups in one pass with <code>low</code>, <code>mid</code>, <code>high</code>.</li>
+<li>Sorting first costs O(n log n) and loses the original positions. If you need positions, prefer a hash map.</li>
+<li>For three or more values, fix one with a loop and solve the smaller problem inside it.</li>
+<li>Skip duplicates in sorted data by comparing with the neighbour you just used.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Shape</th>
+<th>Why the discard is safe</th>
+<th>Time / extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two Sum II</td>
+<td>Opposite ends</td>
+<td>Sorted: too big with the smallest means too big with all</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>3Sum</td>
+<td>Loop + opposite ends</td>
+<td>Same, after sorting</td>
+<td>O(n²) / O(1)</td>
+</tr>
+<tr>
+<td>Valid Palindrome</td>
+<td>Opposite ends</td>
+<td>Characters must match in mirrored pairs</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Move Zeroes</td>
+<td>Same direction</td>
+<td><code>write</code> never passes <code>read</code></td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Container With Most Water</td>
+<td>Opposite ends</td>
+<td>The shorter line cannot do better with a narrower container</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Sort Colors</td>
+<td>Three regions</td>
+<td>Each value is swapped into its region</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Trapping Rain Water</td>
+<td>Opposite ends + maximums</td>
+<td>The lower side's maximum is the limiting wall</td>
+<td>O(n) / O(1)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why is two pointers on a sorted list O(n)?</summary><div class="d-body"><p>Each step moves one pointer inward and the pointers start n − 1 apart, so there are at most n − 1 steps.</p></div></details>
+<details class="q"><summary>In Two Sum II, the sum is too big. Which pointer moves, and why is that safe?</summary><div class="d-body"><p><code>hi</code> moves left. The value at <code>lo</code> is the smallest remaining, so if the value at <code>hi</code> is too big with it, it is too big with every remaining value and cannot be in the answer.</p></div></details>
+<details class="q"><summary>Why does Two Sum use a hash map while Two Sum II uses two pointers?</summary><div class="d-body"><p>Two Sum's input is unsorted and it asks for original positions, which sorting would destroy. Two Sum II's input is already sorted, so two pointers give O(1) extra space.</p></div></details>
+<details class="q"><summary>In 3Sum, why is the duplicate check <code>nums[i] == nums[i - 1]</code> and not <code>nums[i] == nums[i + 1]</code>?</summary><div class="d-body"><p>You want to skip a value that has already been used as the first number. Comparing with the next element would skip the first occurrence and wrongly reject triplets such as [−1, −1, 2].</p></div></details>
+<details class="q"><summary>In Container With Most Water, why move the shorter line?</summary><div class="d-body"><p>Any narrower container that keeps the shorter line has the same height limit and less width, so it cannot be better. The shorter line has nothing more to offer.</p></div></details>
+<details class="q"><summary>In Sort Colors, why does <code>mid</code> stay put after a swap with <code>high</code>?</summary><div class="d-body"><p>The value swapped in from <code>high</code> has not been examined yet, so <code>mid</code> must look at it before moving on.</p></div></details>
+<details class="q"><summary>What is a loop invariant? Give the one for Move Zeroes.</summary><div class="d-body"><p>A statement that is true every time around the loop. For Move Zeroes: everything before <code>write</code> is non-zero and in original order, and everything from <code>write</code> up to <code>read</code> is zero.</p></div></details>
+<details class="q"><summary>For Trapping Rain Water, how much water sits above a single position?</summary><div class="d-body"><p>The lower of the tallest bar to its left and the tallest bar to its right, minus its own height.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Re-code Two Sum II and 3Sum from a blank file. For 3Sum, say why each of the three duplicate-related lines is there.</li>
+<li>For each practice problem you solved, write one sentence saying why the discard is safe.</li>
+<li>Add to your mistake log.</li>
+<li>Tomorrow: sliding window, which is two pointers moving in the same direction around a stretch of the array.</li>
+</ol>

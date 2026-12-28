@@ -1,0 +1,588 @@
+<header class="hero"><p class="kicker">Week 3 · Day 17 of 30</p><h1>Recursion and backtracking</h1><p class="lead">Generate every subset, ordering or arrangement by making one choice at a time, exploring it, and undoing it. One template covers all eight problems today.</p></header><p>Yesterday&#39;s graphs were given to you: nodes and edges were in the input. Today there is no graph in the input, but you will search one anyway. Each node is a <strong>partly built answer</strong>, and each edge is a <strong>choice</strong> that extends it. You walk this tree with DFS, exactly as on Days 12 and 15.</p>
+<p>This technique is called <strong>backtracking</strong>. The problems look very different from each other, but the code changes only in a few lines.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Subsets</td><td>Medium</td><td>LeetCode 78</td></tr><tr><td>Example 2</td><td>Permutations</td><td>Medium</td><td>LeetCode 46</td></tr><tr><td>Problem 1</td><td>Combination Sum</td><td>Medium</td><td>LeetCode 39</td></tr><tr><td>Problem 2</td><td>Letter Combinations of a Phone Number</td><td>Medium</td><td>LeetCode 17</td></tr><tr><td>Problem 3</td><td>Generate Parentheses</td><td>Medium</td><td>LeetCode 22</td></tr><tr><td>Problem 4</td><td>Word Search</td><td>Medium</td><td>LeetCode 79</td></tr><tr><td>Problem 5</td><td>Palindrome Partitioning</td><td>Medium</td><td>LeetCode 131</td></tr><tr><td>Problem 6</td><td>N-Queens</td><td>Hard</td><td>LeetCode 51</td></tr></table></div>
+<h2 id="idea">Why loops are not enough</h2>
+<p>Suppose you flip a coin twice and want every possible result. Two nested loops do it. For three flips you need three loops. For <code>n</code> flips you would need <code>n</code> nested loops, and you cannot write a number of loops that you do not know yet.</p>
+<p>Recursion solves this. <strong>Each call makes one choice, and the next call makes the rest.</strong> Here is every result for two flips, drawn as a <strong>decision tree</strong>:</p>
+<div class="ex">                 []
+          /              \
+       [H]                [T]             first choice
+      /    \             /    \
+  [H, H]  [H, T]     [T, H]  [T, T]       second choice: complete answers</div>
+<p>The root is the empty answer. Going down one level makes one choice. The nodes at the bottom, called <strong>leaves</strong>, are complete answers.</p>
+<p>As on Day 12, a recursive function needs two parts:</p>
+<ul>
+<li>a <strong>base case</strong>: when the answer is complete, record it and return;</li>
+<li>a <strong>recursive case</strong>: for each choice, make it and let the next call do the rest.</li>
+</ul>
+<h2 id="template">The template: choose, explore, undo</h2>
+<div class="codewrap"><pre><code class="py">def flips(n):
+    result = []
+    path = []                               # the partly built answer
+
+    def explore():
+        if len(path) == n:                  # base case: complete
+            result.append(path[:])          # record a COPY
+            return
+        for side in "HT":
+            path.append(side)               # choose
+            explore()                       # explore
+            path.pop()                      # undo
+    explore()
+    return result</code></pre></div>
+<p>There is only <strong>one</strong> <code>path</code> list, shared by all the calls. It always holds the choices on the way from the root to the node you are at now.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>step</th><th>path after</th><th>what happens</th></tr>
+</thead>
+<tbody>
+<tr><td>choose H</td><td>[H]</td><td>go down</td></tr>
+<tr><td>choose H</td><td>[H, H]</td><td>complete: record it</td></tr>
+<tr><td>undo</td><td>[H]</td><td>back at [H]</td></tr>
+<tr><td>choose T</td><td>[H, T]</td><td>complete: record it</td></tr>
+<tr><td>undo, undo</td><td>[]</td><td>back at the root</td></tr>
+<tr><td>choose T</td><td>[T]</td><td>the right half begins</td></tr>
+</tbody>
+</table></div>
+<p><strong>Why the undo is correct.</strong> <span class="insight">After a call returns, <code>path</code> must be exactly as it was before the call.</span> Then the next choice in the loop starts from a clean state. If every call undoes its own change, this is always true, however deep the recursion goes.</p>
+<h3>Copy the path when you record it</h3>
+<p><code>result.append(path)</code> stores a reference to the one shared list, not its current contents. Every later <code>append</code> and <code>pop</code> changes it. At the end the root has undone everything, so you get a list of empty lists.</p>
+<div class="codewrap"><pre><code class="py">result.append(path)         # wrong: the same list object, stored many times
+result.append(path[:])      # right: a snapshot of the list at this moment</code></pre></div>
+<details class="check"><summary><b>Check yourself.</b> You remove the path.pop() line from flips(2). What happens to the path after the first answer [H, H] is recorded?</summary><div class="d-body"><p>The path stays <code>[H, H]</code>. The loop then appends T, giving <code>[H, H, T]</code>, whose length is 3. The test <code>len(path) == n</code> is never true again, so the recursion does not stop, and Python raises a <code>RecursionError</code>. A missing undo damages every branch that comes after it.</p></div></details>
+<h2 id="questions">Four questions before you code</h2>
+<p>Answer these for every backtracking problem, and the code follows:</p>
+<ol>
+<li><strong>What is one choice?</strong> The next number, the next letter, the column for this row.</li>
+<li><strong>What choices are allowed now?</strong> Anything, only later items, or only unused items.</li>
+<li><strong>When is an answer complete?</strong> At a fixed length, at a target sum, or at every node.</li>
+<li><strong>When can I stop early?</strong> When no completion of this path can be valid.</li>
+</ol>
+<p>Question 2 separates the three classic families:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Family</th><th>Allowed choices</th><th>How the code does it</th></tr>
+</thead>
+<tbody>
+<tr><td>Subsets and combinations (order does not matter)</td><td>Only items after the last one chosen</td><td>A <code>start</code> index</td></tr>
+<tr><td>Permutations (order matters)</td><td>Any item not used yet</td><td>A <code>used</code> list or set</td></tr>
+<tr><td>Free sequences (items may repeat in any position)</td><td>Everything, every time</td><td>A plain loop</td></tr>
+</tbody>
+</table></div>
+<p><strong>Why does a <code>start</code> index work?</strong> <code>[1, 2]</code> and <code>[2, 1]</code> are the same subset. If you may only choose items to the right of the last one, only <code>[1, 2]</code> can be built. Each subset appears once, in the order of the input.</p>
+<h2 id="pruning">Pruning: do not enter dead branches</h2>
+<p><strong>Pruning</strong> means cutting a branch as soon as you know it cannot lead to an answer. Suppose you may add 5 or 8, as often as you like, to reach a total of 7. The path is already <code>[5]</code>:</p>
+<div class="ex">[5]  needs 2 more
+ |-- add 5  -&gt; 10, too big: cut
+ |-- add 8  -&gt; 13, too big: cut, and nothing below it is ever visited</div>
+<p>One test near the top can remove thousands of nodes below it. That is why you should test <strong>before</strong> you go down, not when the answer is complete.</p>
+<p>A pruning rule must be <strong>safe</strong>: it may only cut branches that contain no valid answer. &quot;The sum is already too big&quot; is safe when all the numbers are positive. If the list may contain negative numbers, a later one could bring the sum back down, and the rule would lose answers.</p>
+<p>Sorting often makes pruning stronger. When the choices are in increasing order and one is too big, all the later ones are too, so you can <code>break</code> out of the loop instead of using <code>continue</code>.</p>
+<h2 id="duplicates">Handling duplicates in the input</h2>
+<p>Take all subsets of <code>[1, 2, 2]</code>. The plain method builds <code>[1, 2]</code> twice, once with each 2. You could put the results in a set, but you would still do the repeated work. A better way is to never enter the repeated branch.</p>
+<p>As with 3Sum on Day 4, sort first so that equal values are neighbours. Then, <strong>within one loop</strong>, skip a value equal to the one just tried:</p>
+<div class="codewrap"><pre><code class="py">def subsets_with_duplicates(nums):
+    nums = sorted(nums)
+    result, path = [], []
+
+    def explore(start):
+        result.append(path[:])
+        for i in range(start, len(nums)):
+            if i &gt; start and nums[i] == nums[i - 1]:
+                continue                    # this value was already tried at this position
+            path.append(nums[i])
+            explore(i + 1)
+            path.pop()
+    explore(0)
+    return result</code></pre></div>
+<div class="ex">[]
+|-- 1
+|   |-- 1,2
+|   |   |-- 1,2,2        allowed: the second 2 is one level deeper
+|   |-- (second 2)       skipped: same value, same level
+|-- 2
+|   |-- 2,2
+|-- (second 2)           skipped</div>
+<p><span class="insight">Equal values may follow each other down the tree, but not beside each other in the same loop.</span> The test <code>i &gt; start</code> makes that difference. When <code>i == start</code>, this is the first choice at this level, so it is allowed even if it equals the value above it.</p>
+<details class="check"><summary><b>Check yourself.</b> What goes wrong if you write i &gt; 0 instead of i &gt; start?</summary><div class="d-body"><p>The second 2 would be skipped even when it is the first choice of its own level. <code>[2, 2]</code> and <code>[1, 2, 2]</code> would be missing.</p></div></details>
+<h2 id="cost">How to work out the cost</h2>
+<p><span class="insight">The cost is the number of nodes in the decision tree times the work at each node.</span></p>
+<p>Count the nodes from two numbers: how many choices each node has (b) and how deep the tree goes (d). There are at most b^d leaves. When every node has two or more choices, the leaves are at least half of all the nodes, so counting leaves is enough. Then add the work for each one, usually a copy of the path: O(d).</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Tree</th><th>Leaves or nodes</th><th>Copy</th><th>Total time</th></tr>
+</thead>
+<tbody>
+<tr><td>Coin flips</td><td>2^n leaves</td><td>n</td><td>O(n × 2^n)</td></tr>
+<tr><td>Subsets</td><td>2^n nodes, all recorded</td><td>up to n</td><td>O(n × 2^n)</td></tr>
+<tr><td>Permutations</td><td>n! leaves</td><td>n</td><td>O(n × n!)</td></tr>
+</tbody>
+</table></div>
+<p>The extra space is the recursion depth plus the path: O(d), not counting the output.</p>
+<p>These costs are huge, and often nothing better is possible: if the problem asks for all 2^n subsets, writing them down already takes that long. The constraints tell you what to expect. If n is at most about 20, 2^n is possible. If n is at most about 10, n! is possible.</p>
+<p><strong>When to use it.</strong> Look for &quot;all possible&quot;, &quot;every combination&quot;, &quot;generate&quot;, or a puzzle with rules such as a board. <strong>When not to.</strong> If the problem asks only for the <strong>number</strong> of ways, or for the <strong>best</strong> value, building every answer is wasteful. That is dynamic programming, tomorrow&#39;s topic.</p>
+<h2 id="examples">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-subsets">Subsets</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d17-w1" data-key="d17-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/subsets/" target="_blank" rel="noopener">LeetCode 78</a></p><p><strong>The problem.</strong> <code>nums</code> contains different numbers. Return every subset of it, including the empty one and the whole list. The subsets may be in any order, but none may appear twice.</p>
+<div class="ex">[1, 2, 3]   -&gt; [[], [1], [1,2], [1,2,3], [1,3], [2], [2,3], [3]]
+[6]         -&gt; [[], [6]]</div>
+<p>At most 10 numbers.</p>
+<h3>Step 1: clarify</h3>
+<p>All the numbers are different, so the duplicate rule is not needed. <code>[1,2]</code> and <code>[2,1]</code> are the same subset. With n = 10 there are only 1,024 subsets.</p>
+<h3>Step 2: examples</h3>
+<p>Each number is either in or out: two options for each of three numbers gives 2 × 2 × 2 = 8 subsets.</p>
+<h3>Step 3: brute force</h3>
+<p>Turn &quot;in or out&quot; directly into a tree. At depth i, decide about <code>nums[i]</code>.</p>
+<div class="codewrap"><pre><code class="py">def subsets(nums):
+    result, path = [], []
+
+    def explore(i):
+        if i == len(nums):
+            result.append(path[:])
+            return
+        path.append(nums[i])                # nums[i] is in
+        explore(i + 1)
+        path.pop()
+        explore(i + 1)                      # nums[i] is out
+    explore(0)
+    return result</code></pre></div>
+<p>This is correct and already O(n × 2^n). The output has 2^n subsets, so no method can avoid that growth.</p>
+<h3>Step 4: optimise</h3>
+<p>We can still improve the shape. In the tree above, only leaves are answers. Instead, let each choice be &quot;which number do I add next?&quot;, using a <code>start</code> index. Now <strong>every node</strong> is an answer:</p>
+<div class="ex">[]
+|-- 1
+|   |-- 1,2
+|   |   |-- 1,2,3
+|   |-- 1,3
+|-- 2
+|   |-- 2,3
+|-- 3</div>
+<p>Eight nodes, eight subsets. This version is worth learning because combination problems are small changes to it.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def subsets(nums):
+    result, path = [], []
+
+    def explore(start):
+        result.append(path[:])              # every node is an answer
+        for i in range(start, len(nums)):
+            path.append(nums[i])
+            explore(i + 1)                  # only items after i
+            path.pop()
+    explore(0)
+    return result</code></pre></div>
+<p>There is no explicit base case. When <code>start</code> equals <code>len(nums)</code>, the loop has nothing to do and the call returns.</p>
+<h3>Step 6: test</h3>
+<p>The first calls for <code>[1, 2, 3]</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>call</th><th>path recorded</th><th>choices left in the loop</th></tr>
+</thead>
+<tbody>
+<tr><td>explore(0)</td><td>[]</td><td>1, 2, 3</td></tr>
+<tr><td>explore(1)</td><td>[1]</td><td>2, 3</td></tr>
+<tr><td>explore(2)</td><td>[1, 2]</td><td>3</td></tr>
+<tr><td>explore(3)</td><td>[1, 2, 3]</td><td>none, go back</td></tr>
+<tr><td>explore(3)</td><td>[1, 3]</td><td>none, go back twice</td></tr>
+<tr><td>explore(2)</td><td>[2]</td><td>3</td></tr>
+</tbody>
+</table></div>
+<p>Then <code>[2, 3]</code> and <code>[3]</code>. Edge case: an empty list gives <code>[[]]</code>, which is right, because the empty set has one subset.</p>
+<h3>Step 7: analyse</h3>
+<p>2^n nodes, each copying a path of up to n numbers: <strong>O(n × 2^n) time</strong>. <strong>O(n) extra space</strong> for the path and the recursion, not counting the output.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;Each node of my decision tree is a subset. From a node I can add any number to the right of the last one, so each subset is built exactly once. I append, recurse and pop. There are 2 to the n subsets and copying each costs up to n, so it&#39;s n times 2 to the n, which the output size makes unavoidable.&quot;</p></div><div class="notes"><label for="note-d17-w1">My notes: what did I miss?</label><textarea id="note-d17-w1" data-note="d17-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-permutations">Permutations</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d17-w2" data-key="d17-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/permutations/" target="_blank" rel="noopener">LeetCode 46</a></p><p><strong>The problem.</strong> <code>nums</code> contains different numbers. Return every possible ordering of all of them, in any order.</p>
+<div class="ex">[1, 2, 3]   -&gt; [[1,2,3], [1,3,2], [2,1,3], [2,3,1], [3,1,2], [3,2,1]]
+[4]         -&gt; [[4]]</div>
+<p>At most 6 numbers.</p>
+<h3>Step 1: clarify</h3>
+<p>Now order matters: <code>[1,2,3]</code> and <code>[2,1,3]</code> are different answers. Every ordering uses every number exactly once.</p>
+<h3>Step 2: examples</h3>
+<p>Three choices for the first place, two for the second, one for the third: 3 × 2 × 1 = 6. That is 3!, &quot;three factorial&quot;.</p>
+<h3>Step 3: brute force</h3>
+<p>Build every sequence of length n from the numbers, then throw away those with a repeat. For n = 3 that is 27 sequences to keep 6. For n = 6 it is 46,656 to keep 720.</p>
+<h3>Step 4: optimise</h3>
+<p><strong>Find the waste.</strong> A path that starts <code>[1, 1]</code> can never become valid, but we still complete it. So prune: never choose a number that is already in the path.</p>
+<p>A <code>start</code> index does not work here. After choosing 2 we must still be able to choose 1. Keep a list <code>used</code> that says which positions are in the path.</p>
+<div class="ex">[]
+|-- 1
+|   |-- 1,2 -- 1,2,3
+|   |-- 1,3 -- 1,3,2
+|-- 2
+|   |-- 2,1 -- 2,1,3
+|   |-- 2,3 -- 2,3,1
+|-- 3
+    |-- 3,1 -- 3,1,2
+    |-- 3,2 -- 3,2,1</div>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def permute(nums):
+    result, path = [], []
+    used = [False] * len(nums)
+
+    def explore():
+        if len(path) == len(nums):
+            result.append(path[:])
+            return
+        for i in range(len(nums)):
+            if used[i]:
+                continue
+            used[i] = True                  # choose: two changes
+            path.append(nums[i])
+            explore()
+            path.pop()                      # undo: both changes
+            used[i] = False
+    explore()
+    return result</code></pre></div>
+<p><strong>Undo everything you did.</strong> Choosing changes two things, so undoing must reverse two things.</p>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>path</th><th>used</th><th>action</th></tr>
+</thead>
+<tbody>
+<tr><td>[1]</td><td>T, F, F</td><td>loop skips 1, chooses 2</td></tr>
+<tr><td>[1, 2]</td><td>T, T, F</td><td>chooses 3</td></tr>
+<tr><td>[1, 2, 3]</td><td>T, T, T</td><td>record, go back two levels</td></tr>
+<tr><td>[1]</td><td>T, F, F</td><td>loop continues, chooses 3</td></tr>
+<tr><td>[1, 3]</td><td>T, F, T</td><td>chooses 2</td></tr>
+<tr><td>[1, 3, 2]</td><td>T, T, T</td><td>record, go back to the root</td></tr>
+</tbody>
+</table></div>
+<p>Edge case: one number gives one ordering.</p>
+<h3>Step 7: analyse</h3>
+<p>n! leaves, and each copies n numbers. The other nodes do not change the total: <strong>O(n × n!) time, O(n) extra space</strong> apart from the output.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I fill the positions from left to right. At each one I try every number that isn&#39;t used yet, mark it, recurse, and unmark it. There are n factorial orderings and copying each takes n steps.&quot;</p></div>
+<p><strong>If <code>nums</code> could contain duplicates</strong> (Permutations II, LeetCode 47): sort, and skip <code>nums[i]</code> when it equals <code>nums[i - 1]</code> and <code>used[i - 1]</code> is false. That forces equal numbers to be used from left to right.</p><div class="notes"><label for="note-d17-w2">My notes: what did I miss?</label><textarea id="note-d17-w2" data-note="d17-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>For each problem, answer the four questions and draw the top two levels of the tree before you write code.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-combination-sum">Combination Sum</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d17-p1" data-key="d17-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: start index, reuse allowed, prune by sum · <a href="https://leetcode.com/problems/combination-sum/" target="_blank" rel="noopener">LeetCode 39</a></p><p><strong>The problem.</strong> <code>candidates</code> contains different positive numbers. Return every combination that adds up to <code>target</code>. You may use the same number as often as you like. Two combinations are the same if they contain the same numbers, whatever the order.</p>
+<div class="ex">candidates = [2, 3, 5], target = 7   -&gt; [[2, 2, 3], [2, 5]]
+candidates = [4, 6], target = 5      -&gt; []</div>
+<p>Every candidate is at least 2, and target is at most 40.</p>
+<p><strong>Before you code</strong>: Subsets calls <code>explore(i + 1)</code>. What should change if the same number may be used again?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Order does not matter, so use a <code>start</code> index. To allow the same number again, pass <code>i</code> instead of <code>i + 1</code>.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Pass down how much is still needed. At 0 you have an answer.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Sort the candidates. If one is bigger than what is still needed, all the later ones are too: <code>break</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> One choice is the next number. Allowed: the same number or any later one. Complete when the remaining amount is 0. Stop early when the next number is too big.</p>
+<p><strong>Brute force.</strong> Try all sequences of candidates and remove repeats at the end. <code>[2, 2, 3]</code>, <code>[2, 3, 2]</code> and <code>[3, 2, 2]</code> would all be built to give one answer.</p>
+<p><strong>Key idea.</strong> The <code>start</code> index means each combination is built in one order only.</p>
+<div class="codewrap"><pre><code class="py">def combinationSum(candidates, target):
+    candidates = sorted(candidates)
+    result, path = [], []
+
+    def explore(start, remaining):
+        if remaining == 0:
+            result.append(path[:])
+            return
+        for i in range(start, len(candidates)):
+            if candidates[i] &gt; remaining:
+                break                       # sorted: all later ones are too big as well
+            path.append(candidates[i])
+            explore(i, remaining - candidates[i])   # i, not i + 1: reuse is allowed
+            path.pop()
+    explore(0, target)
+    return result</code></pre></div>
+<p><strong>Why it works.</strong> Every combination has exactly one sorted order, and the tree contains exactly the sorted orders. Every step reduces <code>remaining</code> by at least 2, so the recursion ends.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>path</th><th>remaining</th><th>what happens</th></tr>
+</thead>
+<tbody>
+<tr><td>[2]</td><td>5</td><td>go on with 2</td></tr>
+<tr><td>[2, 2]</td><td>3</td><td>go on with 2</td></tr>
+<tr><td>[2, 2, 2]</td><td>1</td><td>2 is too big: break</td></tr>
+<tr><td>[2, 2, 3]</td><td>0</td><td>record</td></tr>
+<tr><td>[2, 3]</td><td>2</td><td>3 is too big: break</td></tr>
+<tr><td>[2, 5]</td><td>0</td><td>record</td></tr>
+<tr><td>[3]</td><td>4</td><td>go on with 3</td></tr>
+<tr><td>[3, 3]</td><td>1</td><td>3 is too big: break</td></tr>
+<tr><td>[5]</td><td>2</td><td>5 is too big: break</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Let n be the number of candidates and m the smallest. The path has at most target / m numbers, so the tree has depth D = target / m and at most about n^D leaves. That is a loose upper limit: O(D × n^D) time, O(D) extra space.</p>
+<p><strong>Common mistakes.</strong> Starting the loop at 0, which gives the same combination in several orders. Passing <code>i + 1</code>, which forbids reuse.</p>
+<p><strong>Follow-up.</strong> &quot;Each number may be used once, and the input has duplicates&quot; (Combination Sum II, LeetCode 40). Pass <code>i + 1</code> and add the duplicate rule from the lesson.</p></div></details><div class="notes"><label for="note-d17-p1">My notes: what did I miss?</label><textarea id="note-d17-p1" data-note="d17-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-letter-combinations-of-a-phone-number">Letter Combinations of a Phone Number</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d17-p2" data-key="d17-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: one level per position, free choice · <a href="https://leetcode.com/problems/letter-combinations-of-a-phone-number/" target="_blank" rel="noopener">LeetCode 17</a></p><p><strong>The problem.</strong> On an old phone keypad, 2 is &quot;abc&quot;, 3 is &quot;def&quot;, 4 is &quot;ghi&quot;, 5 is &quot;jkl&quot;, 6 is &quot;mno&quot;, 7 is &quot;pqrs&quot;, 8 is &quot;tuv&quot; and 9 is &quot;wxyz&quot;. Given a string of digits from 2 to 9, return every string of letters it could stand for. For an empty input, return an empty list.</p>
+<div class="ex">"29"   -&gt; ["aw", "ax", "ay", "az", "bw", "bx", "by", "bz", "cw", "cx", "cy", "cz"]
+"7"    -&gt; ["p", "q", "r", "s"]
+""     -&gt; []</div>
+<p>At most 4 digits.</p>
+<p><strong>Before you code</strong>: what does one level of the tree stand for, and how many branches does it have?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>One level is one digit. The branches are its 3 or 4 letters.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Pass the position <code>i</code> of the current digit. When <code>i</code> reaches the end, join the path into a string and record it.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Choose one letter for each digit, in order. This is the coin-flip tree with different choices at each level.</p>
+<p><strong>Brute force.</strong> With exactly two digits, two nested loops would do. The number of digits varies, so use recursion. Every leaf is a required answer, so there is nothing to prune.</p>
+<div class="codewrap"><pre><code class="py">def letterCombinations(digits):
+    if not digits:
+        return []
+    letters = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+               "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+    result, path = [], []
+
+    def explore(i):
+        if i == len(digits):
+            result.append("".join(path))    # join makes a new string: no copy problem
+            return
+        for ch in letters[digits[i]]:
+            path.append(ch)
+            explore(i + 1)
+            path.pop()
+    explore(0)
+    return result</code></pre></div>
+<p><strong>Why it works.</strong> Level i tries every letter of digit i, so each possible string is exactly one path from the root to a leaf.</p>
+<p><strong>Trace</strong> the start of <code>&quot;29&quot;</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>path</th><th>action</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>a</td><td>try w, x, y, z</td></tr>
+<tr><td>2</td><td>a, w</td><td>record &quot;aw&quot;, undo w</td></tr>
+<tr><td>2</td><td>a, x</td><td>record &quot;ax&quot;, undo x</td></tr>
+<tr><td>2</td><td>a, y</td><td>record &quot;ay&quot;, undo y</td></tr>
+<tr><td>2</td><td>a, z</td><td>record &quot;az&quot;, undo z, then undo a</td></tr>
+<tr><td>1</td><td>b</td><td>try w, x, y, z</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> For n digits, at most 4^n strings of length n: O(n × 4^n) time, O(n) extra space.</p>
+<p><strong>Common mistakes.</strong> Returning <code>[&quot;&quot;]</code> for an empty input. Forgetting that 7 and 9 have four letters.</p>
+<p><strong>Follow-up.</strong> &quot;Return only real words.&quot; Walk down the trie from Day 13 at the same time, and prune when no word starts with the current path.</p></div></details><div class="notes"><label for="note-d17-p2">My notes: what did I miss?</label><textarea id="note-d17-p2" data-note="d17-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-generate-parentheses">Generate Parentheses</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d17-p3" data-key="d17-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: build only valid prefixes · <a href="https://leetcode.com/problems/generate-parentheses/" target="_blank" rel="noopener">LeetCode 22</a></p><p><strong>The problem.</strong> Return every valid string made of <code>n</code> pairs of round brackets. Valid means that every bracket is closed, and nothing is closed before it is opened.</p>
+<div class="ex">n = 2   -&gt; ["(())", "()()"]
+n = 3   -&gt; ["((()))", "(()())", "(())()", "()(())", "()()()"]</div>
+<p>n is at most 8.</p>
+<p><strong>Before you code</strong>: you have written part of the string. When may you add <code>(</code>? When may you add <code>)</code>?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Count how many you have opened and how many you have closed so far. You do not need the stack from Day 10.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>You may open while <code>opened &lt; n</code>. You may close only while <code>closed &lt; opened</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The string has 2n characters, and at every point there may not be more <code>)</code> than <code>(</code>.</p>
+<p><strong>Brute force.</strong> Build all 2^(2n) strings and check each one. For n = 8 that is 65,536 strings, of which 1,430 are valid.</p>
+<p><strong>Find the waste.</strong> Any string that starts with <code>)</code> is wrong from the first character, but the brute force still completes all of them. <span class="insight">Build only prefixes that can still become valid, and you never need a check at the end.</span></p>
+<div class="codewrap"><pre><code class="py">def generateParenthesis(n):
+    result, path = [], []
+
+    def explore(opened, closed):
+        if len(path) == 2 * n:
+            result.append("".join(path))
+            return
+        if opened &lt; n:
+            path.append("(")
+            explore(opened + 1, closed)
+            path.pop()
+        if closed &lt; opened:
+            path.append(")")
+            explore(opened, closed + 1)
+            path.pop()
+    explore(0, 0)
+    return result</code></pre></div>
+<p><strong>Why it works.</strong> Every valid string follows both rules at every character, so none is missed. A complete string has n of each bracket and never closed too early, so all of them are valid. There are also no dead ends: from any allowed prefix, you can add the missing <code>(</code> and then all the missing <code>)</code>.</p>
+<p><strong>Trace</strong> n = 2.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>path</th><th>opened</th><th>closed</th><th>allowed next</th></tr>
+</thead>
+<tbody>
+<tr><td>(empty)</td><td>0</td><td>0</td><td>(</td></tr>
+<tr><td><code>(</code></td><td>1</td><td>0</td><td>( or )</td></tr>
+<tr><td><code>((</code></td><td>2</td><td>0</td><td>)</td></tr>
+<tr><td><code>(()</code></td><td>2</td><td>1</td><td>)</td></tr>
+<tr><td><code>(())</code></td><td>2</td><td>2</td><td>record</td></tr>
+<tr><td><code>()</code></td><td>1</td><td>1</td><td>(</td></tr>
+<tr><td><code>()(</code></td><td>2</td><td>1</td><td>)</td></tr>
+<tr><td><code>()()</code></td><td>2</td><td>2</td><td>record</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> The number of answers is the nth Catalan number, which grows like 4^n / n^1.5. With 2n characters each, a simple safe limit is O(n × 4^n) time. O(n) extra space.</p>
+<p><strong>Common mistakes.</strong> Writing <code>closed &lt; n</code> for the second rule, which allows <code>())(</code>. Using <code>elif</code> for the second <code>if</code>: both choices must be explored.</p>
+<p><strong>Follow-up.</strong> &quot;What if there are three types of bracket?&quot; The counters are not enough, because a closing bracket must match the last open one. Keep a stack of open brackets as part of the state, and undo it too.</p></div></details><div class="notes"><label for="note-d17-p3">My notes: what did I miss?</label><textarea id="note-d17-p3" data-note="d17-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-word-search">Word Search</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d17-p4" data-key="d17-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: DFS on a grid with undo · <a href="https://leetcode.com/problems/word-search/" target="_blank" rel="noopener">LeetCode 79</a></p><p><strong>The problem.</strong> <code>board</code> is a grid of letters. Return whether <code>word</code> can be spelled by starting at any cell and moving up, down, left or right one cell at a time. No cell may be used twice for the same word.</p>
+<div class="ex">S A T
+A R E       "SATE"  -&gt; True
+T O P       "TOT"   -&gt; False    (it would need the same T twice)</div>
+<p>The board is at most 6 × 6 and the word has at most 15 letters.</p>
+<p><strong>Before you code</strong>: on Day 15 you marked a cell as visited and left it marked. Why is that wrong here?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Start a DFS from every cell. Pass down the index of the letter you need next.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>A cell that failed on one path may be needed on another. So a mark must last only as long as the cell is on the current path.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Replace the letter with <code>&quot;#&quot;</code>, explore the four neighbours, then put the letter back.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Find one path whose letters spell the word. We need only True or False, so stop at the first success.</p>
+<p><strong>Brute force.</strong> Build every path of the word&#39;s length and compare the letters at the end. That follows paths whose first letter is already wrong.</p>
+<p><strong>Key idea.</strong> Compare each letter as you arrive, and turn back at the first mismatch.</p>
+<div class="codewrap"><pre><code class="py">def exist(board, word):
+    rows, cols = len(board), len(board[0])
+
+    def explore(r, c, k):                   # can word[k:] be spelled starting at (r, c)?
+        if not (0 &lt;= r &lt; rows and 0 &lt;= c &lt; cols) or board[r][c] != word[k]:
+            return False
+        if k == len(word) - 1:
+            return True
+        letter = board[r][c]
+        board[r][c] = "#"                   # choose: this cell is on the path
+        found = (explore(r + 1, c, k + 1) or explore(r - 1, c, k + 1) or
+                 explore(r, c + 1, k + 1) or explore(r, c - 1, k + 1))
+        board[r][c] = letter                # undo
+        return found
+
+    return any(explore(r, c, 0) for r in range(rows) for c in range(cols))</code></pre></div>
+<p><strong>Why it works.</strong> <code>&quot;#&quot;</code> never equals a letter of the word, so a cell on the current path cannot be used again. Python&#39;s <code>or</code> stops at the first True, so no more branches are explored after a success.</p>
+<p><strong>Trace</strong> &quot;SATE&quot;. The order is down, up, right, left.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>cell</th><th>letter needed</th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>(0,0)</td><td>S</td><td>match</td></tr>
+<tr><td>(1,0)</td><td>A</td><td>match</td></tr>
+<tr><td>(2,0)</td><td>T</td><td>match, but no neighbour is E: undo (2,0), then (1,0)</td></tr>
+<tr><td>(0,1)</td><td>A</td><td>match</td></tr>
+<tr><td>(0,2)</td><td>T</td><td>match</td></tr>
+<tr><td>(1,2)</td><td>E</td><td>match, last letter: True</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Let L be the length of the word. There are R × C starting cells. The first step has 4 directions and each later one at most 3, because you cannot go straight back: O(R × C × 3^L) time. O(L) space for the recursion.</p>
+<p><strong>Common mistakes.</strong> Using one <code>visited</code> set for the whole search and never removing cells. Returning True before the letter is put back, if the caller needs the board unchanged.</p>
+<p><strong>Follow-up.</strong> &quot;Find many words on the same board&quot; (Word Search II, LeetCode 212). Put the words in a trie, and follow the board and the trie together.</p></div></details><div class="notes"><label for="note-d17-p4">My notes: what did I miss?</label><textarea id="note-d17-p4" data-note="d17-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-palindrome-partitioning">Palindrome Partitioning</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d17-p5" data-key="d17-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: choose where to cut · <a href="https://leetcode.com/problems/palindrome-partitioning/" target="_blank" rel="noopener">LeetCode 131</a></p><p><strong>The problem.</strong> Cut the string <code>s</code> into pieces so that every piece is a palindrome, meaning it reads the same in both directions. Return every way to do it.</p>
+<div class="ex">"noon"   -&gt; [["n","o","o","n"], ["n","oo","n"], ["noon"]]
+"ab"     -&gt; [["a","b"]]</div>
+<p>At most 16 letters.</p>
+<p><strong>Before you code</strong>: what is one choice here? It is not a letter.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>One choice is the next piece: where does it end? It begins where the last piece stopped.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Pass <code>start</code>. Try every <code>end</code> from <code>start + 1</code> to <code>len(s)</code>. Go down only if <code>s[start:end]</code> is a palindrome.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Complete when <code>start</code> reaches the end of the string. Stop early when a piece is not a palindrome.</p>
+<p><strong>Brute force.</strong> There are n − 1 gaps between letters and each is cut or not: 2^(n−1) ways. Build each one, then check all its pieces.</p>
+<p><strong>Find the waste.</strong> For &quot;noon&quot;, a first piece of &quot;no&quot; is already wrong, so nothing after it matters. Check each piece before going down.</p>
+<div class="codewrap"><pre><code class="py">def partition(s):
+    result, path = [], []
+
+    def explore(start):
+        if start == len(s):
+            result.append(path[:])
+            return
+        for end in range(start + 1, len(s) + 1):
+            piece = s[start:end]
+            if piece == piece[::-1]:
+                path.append(piece)
+                explore(end)
+                path.pop()
+    explore(0)
+    return result</code></pre></div>
+<p><strong>Why it works.</strong> Each way to cut the string has exactly one first piece, one second piece and so on, so it is exactly one path in the tree. Only paths with a bad piece are cut.</p>
+<p><strong>Trace</strong> &quot;noon&quot;.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>path</th><th>next piece tried</th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>[]</td><td>n</td><td>go down</td></tr>
+<tr><td>[n]</td><td>o</td><td>go down</td></tr>
+<tr><td>[n, o]</td><td>o</td><td>go down</td></tr>
+<tr><td>[n, o, o]</td><td>n</td><td>go down, record [n, o, o, n]</td></tr>
+<tr><td>[n, o]</td><td>on</td><td>not a palindrome</td></tr>
+<tr><td>[n]</td><td>oo</td><td>go down</td></tr>
+<tr><td>[n, oo]</td><td>n</td><td>go down, record [n, oo, n]</td></tr>
+<tr><td>[n]</td><td>oon</td><td>not a palindrome</td></tr>
+<tr><td>[]</td><td>no, noo</td><td>not palindromes</td></tr>
+<tr><td>[]</td><td>noon</td><td>go down, record [noon]</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> The worst case is a string like &quot;aaaa&quot;, where every cut is allowed: 2^(n−1) answers. Checking the pieces and copying cost O(n × 2^n) in total. O(n) extra space.</p>
+<p><strong>Common mistakes.</strong> Stopping the loop at <code>len(s) - 1</code>, which loses the last letter. Using <code>break</code> when a piece is not a palindrome: &quot;no&quot; fails, but the longer &quot;noon&quot; works, so you must continue.</p>
+<p><strong>Follow-up.</strong> &quot;Return only the smallest number of cuts&quot; (LeetCode 132). Now it asks for a best value, so use dynamic programming.</p></div></details><div class="notes"><label for="note-d17-p5">My notes: what did I miss?</label><textarea id="note-d17-p5" data-note="d17-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-n-queens">N-Queens</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d17-p6" data-key="d17-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: one choice per row, sets for conflicts · <a href="https://leetcode.com/problems/n-queens/" target="_blank" rel="noopener">LeetCode 51</a></p><p><strong>The problem.</strong> Place <code>n</code> queens on an n × n chessboard so that no two attack each other. A queen attacks along its row, its column and both diagonals. Return every solution as a list of strings, with <code>Q</code> for a queen and <code>.</code> for an empty square.</p>
+<div class="ex">n = 4   -&gt; [[".Q..",        ["..Q.",
+             "...Q",         "Q...",
+             "Q...",         "...Q",
+             "..Q."],        ".Q.."]]
+n = 1   -&gt; [["Q"]]</div>
+<p>n is at most 9. This is a famous hard problem, but you already have all the parts.</p>
+<p><strong>Before you code</strong>: each row must contain exactly one queen. How does that turn the problem into one choice per level?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Level r of the tree is row r. The choice is the column. Two queens can then never share a row.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Look at the squares on one diagonal that goes down to the right: (0,1), (1,2), (2,3). What is <code>row - col</code> for each of them?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p><code>row - col</code> is the same along one kind of diagonal, and <code>row + col</code> along the other. Keep three sets: used columns, used differences and used sums.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Choose one column for each row, so that no column and no diagonal is used twice.</p>
+<p><strong>Brute force.</strong> Choosing any 8 of the 64 squares gives about 4.4 billion boards. One queen in each row reduces that to 8^8, about 16.8 million. Then check each board.</p>
+<p><strong>Key idea.</strong> Check each queen when you place it. With three sets, the check is O(1) instead of a scan over all the earlier queens.</p>
+<div class="codewrap"><pre><code class="py">def solveNQueens(n):
+    result = []
+    queens = []                             # queens[r] = column of the queen in row r
+    cols, diffs, sums = set(), set(), set()
+
+    def explore(row):
+        if row == n:
+            result.append(["." * c + "Q" + "." * (n - c - 1) for c in queens])
+            return
+        for col in range(n):
+            if col in cols or row - col in diffs or row + col in sums:
+                continue                    # attacked by an earlier queen
+            queens.append(col)
+            cols.add(col)
+            diffs.add(row - col)
+            sums.add(row + col)
+            explore(row + 1)
+            queens.pop()
+            cols.remove(col)
+            diffs.remove(row - col)
+            sums.remove(row + col)
+    explore(0)
+    return result</code></pre></div>
+<p><strong>Why it works.</strong> Moving one step down and right adds 1 to both row and col, so the difference stays the same. Moving down and left adds 1 to row and subtracts 1 from col, so the sum stays the same. Two queens share a diagonal exactly when one of these numbers is equal.</p>
+<p><strong>Trace</strong> n = 4, up to the first solution.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>queens (column for each row)</th><th>what happens next</th></tr>
+</thead>
+<tbody>
+<tr><td>[0]</td><td>row 1: columns 0 and 1 are attacked, try 2</td></tr>
+<tr><td>[0, 2]</td><td>row 2: no safe column, undo</td></tr>
+<tr><td>[0, 3]</td><td>row 2: column 1 is safe</td></tr>
+<tr><td>[0, 3, 1]</td><td>row 3: no safe column, undo back to row 0</td></tr>
+<tr><td>[1]</td><td>row 1: only column 3 is safe</td></tr>
+<tr><td>[1, 3]</td><td>row 2: column 0 is safe</td></tr>
+<tr><td>[1, 3, 0]</td><td>row 3: column 2 is safe</td></tr>
+<tr><td>[1, 3, 0, 2]</td><td>complete: record</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Row 0 has n choices and each later row has at least one fewer, because columns cannot repeat. So there are at most n! full placements, and O(n × n!) is a safe limit on the search. Pruning makes the real number far smaller: for n = 8 the function makes 2,057 calls. O(n) extra space, not counting the output.</p>
+<p><strong>Common mistakes.</strong> Undoing only some of the four changes. Checking only one kind of diagonal.</p>
+<p><strong>Follow-up.</strong> &quot;Return only the number of solutions&quot; (N-Queens II, LeetCode 52). Use the same search with a counter, and do not build boards.</p></div></details><div class="notes"><label for="note-d17-p6">My notes: what did I miss?</label><textarea id="note-d17-p6" data-note="d17-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Backtracking is DFS over a tree of choices. A node is a partly built answer.</li>
+<li>The template is <strong>choose, explore, undo</strong>. Undo every change you made.</li>
+<li>Record a <strong>copy</strong> of the path.</li>
+<li>Order does not matter: use a <code>start</code> index. Order matters: use <code>used</code>.</li>
+<li>Prune <strong>before</strong> you go down, and only with a rule that cannot lose an answer.</li>
+<li>For duplicates in the input: sort, then skip equal values in the same loop with <code>i &gt; start</code>.</li>
+<li>Cost = nodes in the tree × work at each node.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>One choice</th><th>Allowed when</th><th>Time</th></tr>
+</thead>
+<tbody>
+<tr><td>Subsets</td><td>Next number</td><td>After the last one</td><td>O(n × 2^n)</td></tr>
+<tr><td>Permutations</td><td>Next number</td><td>Not used</td><td>O(n × n!)</td></tr>
+<tr><td>Combination Sum</td><td>Next number</td><td>Same or later, not too big</td><td>exponential in target / smallest</td></tr>
+<tr><td>Letter Combinations</td><td>Letter for this digit</td><td>Always</td><td>O(n × 4^n)</td></tr>
+<tr><td>Generate Parentheses</td><td>( or )</td><td><code>opened &lt; n</code>, <code>closed &lt; opened</code></td><td>O(n × 4^n)</td></tr>
+<tr><td>Word Search</td><td>Direction</td><td>Letter matches, cell not on the path</td><td>O(R × C × 3^L)</td></tr>
+<tr><td>Palindrome Partitioning</td><td>End of the next piece</td><td>Piece is a palindrome</td><td>O(n × 2^n)</td></tr>
+<tr><td>N-Queens</td><td>Column for this row</td><td>Column and diagonals free</td><td>O(n × n!)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>What are the three steps inside the loop of the template?</summary><div class="d-body"><p>Choose (change the path), explore (recurse), undo (reverse the change).</p></div></details>
+<details class="q"><summary>Why do you append path[:] and not path?</summary><div class="d-body"><p>There is only one path list and it keeps changing. <code>path</code> stores a reference to it, so all the results would end up empty. <code>path[:]</code> stores a snapshot.</p></div></details>
+<details class="q"><summary>When do you use a start index, and when a used list?</summary><div class="d-body"><p>A <code>start</code> index when order does not matter, as in subsets and combinations. A <code>used</code> list when order matters, as in permutations.</p></div></details>
+<details class="q"><summary>In Combination Sum, what does passing i instead of i + 1 do?</summary><div class="d-body"><p>It allows the same number to be chosen again.</p></div></details>
+<details class="q"><summary>When is a pruning rule safe?</summary><div class="d-body"><p>When every branch it cuts contains no valid answer. &quot;The sum is too big&quot; is safe with positive numbers, but not if negative numbers are possible.</p></div></details>
+<details class="q"><summary>In the duplicate rule, why is the test i &gt; start and not i &gt; 0?</summary><div class="d-body"><p>Equal values may be used one below the other, but not as two choices at the same level. <code>i &gt; start</code> skips only the repeats within the current loop.</p></div></details>
+<details class="q"><summary>How do you estimate the cost of a backtracking solution?</summary><div class="d-body"><p>Multiply the number of nodes in the decision tree by the work at each node, which is usually a copy of the path when an answer is recorded.</p></div></details>
+<details class="q"><summary>In N-Queens, which two numbers identify the diagonals of a square?</summary><div class="d-body"><p><code>row - col</code> for diagonals that go down to the right, and <code>row + col</code> for those that go down to the left.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write the template from memory, then re-code Subsets and Permutations from a blank file.</li>
+<li>Draw the decision tree for <code>subsets_with_duplicates([2, 2])</code> by hand, and mark the skipped branch.</li>
+<li>For each practice problem, write one line: what is one choice, and what is the pruning rule?</li>
+<li>Add to your mistake log. A missing undo and a missing copy are the two most common entries.</li>
+<li>Tomorrow: dynamic programming, for problems where the same branch of the tree appears again and again and you need only a count or a best value.</li>
+</ol>

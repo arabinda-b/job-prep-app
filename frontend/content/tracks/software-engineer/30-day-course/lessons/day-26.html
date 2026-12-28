@@ -1,0 +1,655 @@
+<header class="hero"><p class="kicker">Week 4 · Day 26 of 30</p><h1>AI engineering I: building on LLMs</h1><p class="lead">Understand what a large language model does and does not do, build a small retrieval pipeline from scratch, and learn to measure whether an AI feature works instead of guessing.</p></header><p>Yesterday you designed classes whose behaviour you control completely: the same call gives the same result. Today you build on a component that is different. A large language model can give two different answers to the same question, and either of them can be wrong while sounding certain.</p>
+<p>Interviewers rarely ask for the mathematics. They ask how you would build a feature, why it fails, and how you would know that a change made it better. All the code here runs offline with only the standard library.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Build a tiny retrieval pipeline</td><td></td><td>On this page</td></tr><tr><td>Example 2</td><td>Write an eval set for a support bot</td><td></td><td>On this page</td></tr><tr><td>Problem 1</td><td>Top-k cosine similarity search</td><td></td><td>On this page</td></tr><tr><td>Problem 2</td><td>Text chunker with overlap</td><td></td><td>On this page</td></tr><tr><td>Problem 3</td><td>Token budget calculator</td><td></td><td>On this page</td></tr><tr><td>Problem 4</td><td>Design an eval for a RAG answer</td><td></td><td>On this page</td></tr></table></div>
+<div class="note"><p class="lbl">Two stand-ins used today</p><p>Real systems call an <strong>embedding model</strong> and a <strong>language model</strong> over a network. Here, a word-count function plays the first part and a small scripted function plays the second. They are far weaker than the real things, but the code around them has the same shape as production code, and that is what you are learning.</p></div>
+<h2 id="llm">What a language model does</h2>
+<p>A <strong>large language model</strong> (LLM) is a program that has learned, from a very large amount of text, to do one thing: given some text, estimate what comes next.</p>
+<div class="ex">Input so far:   "The capital of France is"
+
+Next piece      Probability (made-up numbers)
+" Paris"        0.92
+" a"            0.03
+" located"      0.02
+...             (every other piece shares the rest)</div>
+<p>To write a paragraph, the program picks one piece, adds it to the input, and asks again. The text you send in is the <strong>prompt</strong>.</p>
+<p>Two facts follow.</p>
+<ul>
+<li><strong>The model has no memory between calls.</strong> Each call sees only the text you send. A chat seems to remember because the application sends the earlier messages again every time.</li>
+<li><strong>The model produces likely text, not checked text.</strong> Nothing in the loop looks a fact up.</li>
+</ul>
+<h3>Tokens</h3>
+<p>The pieces are called <strong>tokens</strong>: often a whole common word, sometimes part of a word or one punctuation mark.</p>
+<div class="ex">"Unbelievable, isn't it?"   -&gt;   Un | believ | able | , | isn | 't | it | ?
+                                 (an illustration; every tokeniser splits differently)</div>
+<p>Tokens matter because <strong>limits, price and speed are all counted in tokens</strong>. A rough guide for English is 4 characters per token, or 750 words per 1,000 tokens. Code and many other languages use more. The guide is fine for planning; to enforce a limit, count with your model&#39;s own tokeniser.</p>
+<h3>The context window</h3>
+<p>The <strong>context window</strong> is the largest number of tokens the model can handle in one call. The instructions, retrieved text, chat history, question <strong>and reply</strong> all share it.</p>
+<p>Even when everything fits, more text costs more, takes longer, and adds irrelevant material that can distract the model. <span class="insight">Treat the context window as a budget to spend on purpose, not a space to fill.</span> Problem 3 turns that budget into code.</p>
+<details class="check"><summary><b>Check yourself.</b> A user says, &quot;The bot forgot what I told it at the start of our long chat.&quot; What is the most likely cause?</summary><div class="d-body"><p>The application stopped sending the early messages, usually because the history no longer fitted the window and the oldest turns were cut. A typical fix is to store important facts, such as the order number, separately and put them in every prompt.</p></div></details>
+<h2 id="sampling">Sampling and temperature</h2>
+<p>The model gives a score to each possible next token. A function called <strong>softmax</strong> turns the scores into probabilities that add up to 1. Then one token is drawn at random according to those probabilities. This is <strong>sampling</strong>, and it is why the same prompt can give different replies.</p>
+<p><strong>Temperature</strong> is a number that divides the scores first. A low temperature stretches the gaps, so the favourite nearly always wins. A high one shrinks them.</p>
+<div class="codewrap"><pre><code class="py">import math
+
+def softmax(scores, temperature=1.0):
+    scaled = [s / temperature for s in scores]
+    top = max(scaled)                               # subtracting it avoids huge numbers
+    weights = [math.exp(s - top) for s in scaled]
+    total = sum(weights)
+    return [w / total for w in weights]</code></pre></div>
+<p>For three tokens with scores 2.0, 1.0 and 0.1:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Temperature</th><th>Token A</th><th>Token B</th><th>Token C</th></tr>
+</thead>
+<tbody>
+<tr><td>0.2</td><td>0.993</td><td>0.007</td><td>0.000</td></tr>
+<tr><td>1.0</td><td>0.659</td><td>0.242</td><td>0.099</td></tr>
+<tr><td>2.0</td><td>0.502</td><td>0.304</td><td>0.194</td></tr>
+</tbody>
+</table></div>
+<p>Use a low temperature for extracting data and answering from documents, and a higher one when you want variety, such as ten name ideas. &quot;Temperature 0&quot; is a special case that means: always take the top token.</p>
+<div class="note warn"><p class="lbl">Watch out</p><p>Low temperature makes output more <strong>repeatable</strong>, not more <strong>true</strong>. If the most likely answer is wrong, you get the same wrong answer nearly every time. Hosted systems can vary slightly even at 0, so do not write tests that depend on exact wording.</p></div>
+<h2 id="prompts">Prompt structure</h2>
+<p>A prompt is written for a capable reader who knows nothing about your product. Most good ones have the same parts.</p>
+<div class="ex">ROLE AND TASK    You answer questions from customers of a small online shop.
+RULES            Use only the sources below. If they do not contain the answer,
+                 say "I could not find that in our help pages."
+OUTPUT FORMAT    At most three sentences. End each fact with its source id, like [returns-2].
+EXAMPLE          Question: ...   Answer: ...
+SOURCES          [returns-1] You can return an item within 30 days ...
+QUESTION         When are refunds paid?</div>
+<ul>
+<li><strong>Say what to do when the task is impossible.</strong> Without a permitted way out, the model tends to produce an answer anyway.</li>
+<li><strong>Show an example</strong> when the format is hard to describe.</li>
+<li><strong>Mark where outside text begins and ends.</strong> Labels help the model separate data from instructions, but they are not a security barrier. Day 27 explains why.</li>
+<li><strong>Keep prompts in version control</strong> and change one thing at a time, so that you know what caused a change in results.</li>
+</ul>
+<h2 id="structured">Structured output: validate and retry</h2>
+<p>If the next step is a database write, you need fields, not a friendly paragraph. So you ask for JSON in a fixed shape and then <strong>check it</strong>, as you would check input from an unknown user.</p>
+<p>Some APIs can force the reply to follow a schema (a description of the fields and types). Use that when you have it, but keep your own checks: the shape can be right and the value impossible, such as a refund larger than the order.</p>
+<p>The pattern is: ask, parse, validate, and on failure ask again <strong>with the error message included</strong>.</p>
+<div class="codewrap"><pre><code class="py">import json
+
+class ScriptedModel:
+    """Stand-in for a language model: returns prepared replies in order."""
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.prompts = []                       # kept so that we can inspect them
+
+    def __call__(self, prompt):
+        self.prompts.append(prompt)
+        return self.replies[len(self.prompts) - 1]
+
+CATEGORIES = {"refund", "delivery", "account"}
+
+def parse_ticket(reply):
+    ticket = json.loads(reply)                  # raises ValueError if it is not JSON
+    if not isinstance(ticket, dict):
+        raise ValueError("reply must be a JSON object")
+    if ticket.get("category") not in CATEGORIES:
+        raise ValueError("category must be one of " + ", ".join(sorted(CATEGORIES)))
+    if not isinstance(ticket.get("urgent"), bool):
+        raise ValueError("urgent must be true or false")
+    return {"category": ticket["category"], "urgent": ticket["urgent"]}
+
+def classify(model, message, max_attempts=3):
+    base = "Return JSON with keys category and urgent for this message:\n" + message
+    prompt = base
+    for _ in range(max_attempts):
+        reply = model(prompt)
+        try:
+            return parse_ticket(reply)
+        except ValueError as error:
+            prompt = f"{base}\nYour last reply was rejected: {error}\nReply was: {reply}"
+    return None                                 # the caller decides: a person, or a default</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr><th>Attempt</th><th>Reply</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td><code>Sure! It is a refund.</code></td><td>not JSON: rejected</td></tr>
+<tr><td>2</td><td><code>{&quot;category&quot;: &quot;money&quot;, &quot;urgent&quot;: true}</code></td><td>category is not allowed: rejected</td></tr>
+<tr><td>3</td><td><code>{&quot;category&quot;: &quot;refund&quot;, &quot;urgent&quot;: true}</code></td><td>accepted</td></tr>
+</tbody>
+</table></div>
+<p>Three details to say aloud. Attempts are <strong>limited</strong>, because each one costs time and money. The error goes <strong>back to the model</strong>, because the same prompt often repeats the same mistake. And total failure has a planned result: <code>None</code>, which might send the message to a person.</p>
+<details class="check"><summary><b>Check yourself.</b> Why does <code>parse_ticket</code> build a new dictionary instead of returning <code>ticket</code>?</summary><div class="d-body"><p>It passes on only the fields that were checked. An unexpected key added by the model stops here.</p></div></details>
+<h2 id="embeddings">Embeddings and cosine similarity</h2>
+<p>To search by meaning, we need to compare meanings with arithmetic. An <strong>embedding</strong> is a list of numbers (a <strong>vector</strong>) that represents a piece of text. An embedding model is trained so that texts with similar meanings get vectors that point in similar directions.</p>
+<div class="ex">"I want my money back"     -&gt;  [0.71, 0.10, ...]   close to the next one
+"How do I get a refund?"   -&gt;  [0.68, 0.14, ...]
+"Your parcel has shipped"  -&gt;  [0.05, 0.80, ...]   far from both</div>
+<p><strong>Cosine similarity</strong> measures how closely two vectors point the same way. Multiply matching positions and add the results (the <strong>dot product</strong>), then divide by the two lengths:</p>
+<div class="ex">cosine(a, b) = dot(a, b) / (length(a) * length(b))
+
+1 means the same direction, 0 means nothing in common.</div>
+<p>Without the division, a long text would score higher just for being long.</p>
+<p>Our stand-in counts words. Each different word is one position in the vector. Most positions are 0, so we store only the others, in a dictionary (Day 3).</p>
+<div class="codewrap"><pre><code class="py">import re
+from collections import Counter
+
+STOP = set("a an the to of in is are do does i my you your it can how what "
+           "and or for on be we at".split())       # very common words carry little meaning
+
+def words(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+def embed(text):
+    return Counter(w for w in words(text) if w not in STOP)
+
+def cosine(a, b):
+    dot = sum(count * b.get(word, 0) for word, count in a.items())
+    length_a = math.sqrt(sum(c * c for c in a.values()))
+    length_b = math.sqrt(sum(c * c for c in b.values()))
+    if length_a == 0 or length_b == 0:
+        return 0.0                                 # empty text: avoid dividing by zero
+    return dot / (length_a * length_b)</code></pre></div>
+<p>Compared with the question &quot;reset my password&quot;:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Text</th><th>Shared words</th><th>Cosine</th></tr>
+</thead>
+<tbody>
+<tr><td>To reset your password, open Settings.</td><td>reset, password</td><td>0.707</td></tr>
+<tr><td>Reset the router, then reset the modem.</td><td>reset (twice)</td><td>0.535</td></tr>
+<tr><td>Delivery takes three days.</td><td>none</td><td>0.0</td></tr>
+</tbody>
+</table></div>
+<p>The first row by hand: the dot product is 2, the lengths are √2 and √4 = 2, and 2 / (√2 × 2) = 0.707.</p>
+<p><strong>Where the stand-in fails.</strong> &quot;How do I get my money back?&quot; shares no word with &quot;Refunds are paid within 5 working days&quot;, so it scores 0. A real embedding model would normally place these close together. But embeddings can be poor at exact codes such as <code>ERR-4417</code>, where word matching is excellent. Many systems run both and merge the results: <strong>hybrid search</strong>.</p>
+<h2 id="rag">Retrieval-augmented generation</h2>
+<p>A model does not know your private documents, or anything newer than its training. <strong>Retrieval-augmented generation</strong> (RAG) finds the relevant text first and puts it in the prompt.</p>
+<div class="ex">BEFORE ANY QUESTION (offline)
+documents -&gt; split into chunks -&gt; embed each chunk -&gt; store vector + text + source
+
+FOR EACH QUESTION (online)
+question -&gt; embed -&gt; retrieve top 20 -&gt; rerank to top 4 -&gt; build prompt -&gt; generate
+                                                                              |
+                                          answer with citations  &lt;-  check &lt;--+</div>
+<div class="tbl"><table>
+<thead>
+<tr><th>Stage</th><th>What it does</th><th>What usually goes wrong</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Chunk</strong></td><td>Splits documents into passages small enough to search and to fit</td><td>A cut separates a rule from its exception</td></tr>
+<tr><td><strong>Embed</strong></td><td>Turns each chunk into a vector</td><td>Question and chunks use different models: scores mean nothing</td></tr>
+<tr><td><strong>Store</strong></td><td>Keeps vector, text, source, and who may read it</td><td>Old versions stay after a document changes</td></tr>
+<tr><td><strong>Retrieve</strong></td><td>Finds the nearest chunks quickly</td><td>The right chunk is not in the list</td></tr>
+<tr><td><strong>Rerank</strong></td><td>A slower, more careful model reorders a short list</td><td>Cannot recover a chunk that was never retrieved</td></tr>
+<tr><td><strong>Generate</strong></td><td>Writes an answer from the chunks</td><td>Ignores them, or answers when they hold nothing useful</td></tr>
+</tbody>
+</table></div>
+<p><strong>Why two steps, retrieve and then rerank?</strong> Retrieval compares vectors computed separately, so it is fast enough for millions of chunks. A reranker reads the question and one chunk <strong>together</strong>, which is more accurate and far too slow to run on everything.</p>
+<p><strong>How large should a chunk be?</strong> Too small, and it loses the context that gives it meaning. Too large, and one vector must represent several topics, so it matches none of them well. Start with a few hundred tokens, cut at headings and paragraphs, and let measurements decide.</p>
+<p><strong>Permissions belong in retrieval.</strong> If a user may not read a document, filter it out <strong>before</strong> its text reaches the prompt. Asking the model not to mention it is not access control.</p>
+<details class="check"><summary><b>Check yourself.</b> The answer is wrong. How do you find out which stage to fix?</summary><div class="d-body"><p>Look at the retrieved chunks. If the correct chunk is missing, the generator had no chance: fix chunking, embedding or retrieval. If it is there, look at the prompt and generation. So always log the ids of the retrieved chunks.</p></div></details>
+<h2 id="hallucination">Why models make things up</h2>
+<p>A confident statement that is false or unsupported is called a <strong>hallucination</strong>. The causes follow from how a model works.</p>
+<ul>
+<li><strong>It is trained to continue text plausibly.</strong> An invented reference looks exactly like a real one.</li>
+<li><strong>It may lack the fact</strong>, and nothing inside it reliably raises an alarm.</li>
+<li><strong>Guessing is often rewarded.</strong> If training gives no marks for &quot;I don&#39;t know&quot;, a guess scores better.</li>
+</ul>
+<p>You can reduce the problem, not remove it: give the model the facts (RAG), allow it to say it does not know, and ask for citations that you <strong>check in code</strong>.</p>
+<p><span class="insight">A citation shows where a claim says it came from, not that the source supports it.</span> Code can check that the cited id was really retrieved. Whether the passage supports the sentence needs a person or a grader.</p>
+<h2 id="eval">Evaluation</h2>
+<p>An <strong>eval</strong> is a test for a system whose output varies. You cannot assert one exact reply, because many replies are correct. You need a set of cases and a way of scoring each one.</p>
+<p><strong>The test set.</strong> Collect real questions if you are allowed to, with personal data removed. Include common, rare and badly phrased questions, questions with <strong>no</strong> answer in your documents, and attempts to misuse the system. Fifty careful cases are a useful start. Add a case each time something fails in production. Keep some cases aside that you do not look at while changing prompts, or you slowly fit the prompt to the test.</p>
+<p><strong>Three ways to score.</strong> Use the cheapest one that can detect the failure.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Method</th><th>Good for</th><th>Limits</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Exact checks in code</strong></td><td>Valid JSON, a required number, a forbidden phrase, the right source id</td><td>Cannot judge tone or meaning; a different wording can fail unfairly</td></tr>
+<tr><td><strong>Rubric graded by a model</strong></td><td>&quot;Is every claim supported by the sources?&quot; at large scale</td><td>The grader makes mistakes and has biases</td></tr>
+<tr><td><strong>People</strong></td><td>The reference for everything else</td><td>Slow, costly, and people disagree too</td></tr>
+</tbody>
+</table></div>
+<p>A <strong>rubric</strong> is a written list of what earns each score. When a model applies it, known weaknesses include preferring longer answers, preferring whichever answer is shown first, and being too kind to text like its own. So ask narrow yes-or-no questions instead of &quot;rate from 1 to 10&quot;, swap the order when comparing two answers, and have people score a sample to see how often the grader agrees.</p>
+<h3>Measuring retrieval separately</h3>
+<p>For each test question, write down which chunks contain the answer. Then:</p>
+<ul>
+<li><strong>Recall at k</strong>: of the chunks that matter, what share is in the top k?</li>
+<li><strong>Precision at k</strong>: of the top k, what share matters?</li>
+<li><strong>Reciprocal rank</strong>: 1 divided by the position of the first relevant chunk. Averaged over all questions, it is called MRR.</li>
+</ul>
+<div class="codewrap"><pre><code class="py">def recall_at_k(retrieved, relevant, k):
+    return len(set(retrieved[:k]) &amp; set(relevant)) / len(relevant)
+
+def precision_at_k(retrieved, relevant, k):
+    return len(set(retrieved[:k]) &amp; set(relevant)) / k
+
+def reciprocal_rank(retrieved, relevant):
+    for position, chunk_id in enumerate(retrieved, 1):
+        if chunk_id in relevant:
+            return 1 / position
+    return 0.0</code></pre></div>
+<p>With <code>retrieved = [&quot;c7&quot;, &quot;c2&quot;, &quot;c9&quot;, &quot;c4&quot;]</code> and <code>relevant = {&quot;c2&quot;, &quot;c5&quot;}</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Metric</th><th>Working</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Recall at 1</td><td>0 of 2 found</td><td>0.0</td></tr>
+<tr><td>Recall at 3</td><td>c2 found, c5 missing</td><td>0.5</td></tr>
+<tr><td>Precision at 3</td><td>1 of the 3 returned</td><td>0.333</td></tr>
+<tr><td>Reciprocal rank</td><td>the first hit is at position 2</td><td>0.5</td></tr>
+</tbody>
+</table></div>
+<p>For RAG, recall at k usually matters most, because the generator cannot use a passage it never receives. For questions with no answer, recall is undefined: check instead that the system refused.</p>
+<p><strong>Small sets are noisy.</strong> If 80 of 100 cases pass, a rough 95% range for the true rate is 80% plus or minus 2 × √(p(1 − p) / n). Here that is 2 × √(0.8 × 0.2 / 100) = 0.08, so 72% to 88%. A change from 80 to 82 may be luck. Look at <strong>which</strong> cases changed, and add more cases.</p>
+<h2 id="worked">Worked examples</h2>
+<p>The first builds the pipeline. The second builds the measurement. In real projects, write a small version of the second one first.</p>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-build-a-tiny-retrieval-pipeline">Build a tiny retrieval pipeline</h2><label class="done"><input type="checkbox" id="done-d26-w1" data-key="d26-w1"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> A small shop has three help pages. Build the full path from pages to answers: chunk, embed, store, retrieve, rerank, generate with citations, check. When the pages contain nothing relevant, the system must say so. Return the answer and the ids it used.</p>
+<div class="ex">"When are refunds paid?"       -&gt;  Refunds are paid to the original card within
+                                   5 working days. [returns-3]
+"Do you sell gift vouchers?"   -&gt;  I could not find that in our help pages.</div>
+<p>The model is any function from a prompt string to a reply string.</p>
+<h3>Step 1: clarify</h3>
+<p>May the system use general knowledge? No, only the pages. What if nothing matches? A fixed sentence, with no model call.</p>
+<h3>Step 2: examples</h3>
+<p>Test one clear question, one with two similar candidates (&quot;Is express delivery free?&quot;), and one with no answer.</p>
+<h3>Step 3: the simplest approach</h3>
+<p>Put all three pages in every prompt. For three short pages <strong>this is a good answer</strong>, and you should say so. It fails when the documents outgrow the window, and every question pays for all the text. Retrieval fixes both.</p>
+<h3>Step 4: the plan</h3>
+<p>One small function per stage, so that each can be tested and replaced alone. Pass the model in as an argument, so that tests can use a fake one.</p>
+<h3>Step 5: code</h3>
+<p>First, chunk, embed and store. Each sentence becomes a chunk, with an id that says where it came from.</p>
+<div class="codewrap"><pre><code class="py">DOCS = {
+    "returns": "You can return an item within 30 days of delivery. The item must be "
+               "unused. Refunds are paid to the original card within 5 working days.",
+    "shipping": "Standard delivery takes 3 to 5 working days. Express delivery takes "
+                "1 working day. Express delivery costs 8 pounds, and it is free for "
+                "all orders over 100 pounds in total.",
+    "account": "To reset your password, open Settings and choose Reset password. "
+               "The reset link expires after 1 hour.",
+}
+
+def build_index(docs):
+    index = []
+    for name, text in docs.items():
+        sentences = re.split(r"(?&lt;=[.!?])\s+", text.strip())   # split after . ! or ?
+        for number, sentence in enumerate(sentences, 1):
+            index.append({"id": f"{name}-{number}", "text": sentence,
+                          "vector": embed(sentence)})
+    return index</code></pre></div>
+<p>Next, retrieve broadly and rerank carefully. The stand-in reranker measures <strong>coverage</strong>: what share of the question&#39;s words does the chunk contain?</p>
+<div class="codewrap"><pre><code class="py">def retrieve(index, question, k=4, min_score=0.1):
+    vector = embed(question)
+    scored = [(cosine(vector, chunk["vector"]), chunk) for chunk in index]
+    scored = [pair for pair in scored if pair[0] &gt;= min_score]
+    scored.sort(key=lambda pair: -pair[0])
+    return [chunk for score, chunk in scored[:k]]
+
+def rerank(question, chunks, keep=2):
+    wanted = set(embed(question))
+    def coverage(chunk):
+        return len(wanted &amp; set(chunk["vector"])) / len(wanted)
+    return sorted(chunks, key=coverage, reverse=True)[:keep]</code></pre></div>
+<p>Then the prompt, the stand-in model and the check.</p>
+<div class="codewrap"><pre><code class="py">NOT_FOUND = "I could not find that in our help pages."
+
+def build_prompt(question, chunks):
+    sources = "\n".join(f"[{c['id']}] {c['text']}" for c in chunks)
+    return ("Answer using only the sources. Cite the source id in square brackets.\n"
+            f"If the sources do not contain the answer, reply: {NOT_FOUND}\n"
+            f"SOURCES\n{sources}\nQUESTION\n{question}")
+
+def fake_model(prompt):
+    """Stand-in: a real model writes its own sentence. This copies the first source."""
+    first = prompt.split("SOURCES\n")[1].split("\n")[0]
+    source_id, text = re.match(r"\[(.+?)\] (.+)", first).groups()
+    return f"{text} [{source_id}]"
+
+def answer(index, question, model=fake_model):
+    chunks = rerank(question, retrieve(index, question))
+    if not chunks:
+        return {"text": NOT_FOUND, "sources": []}       # nothing relevant: do not ask
+    reply = model(build_prompt(question, chunks))
+    if reply.strip() == NOT_FOUND:
+        return {"text": NOT_FOUND, "sources": []}
+    cited = re.findall(r"\[([a-z]+-\d+)\]", reply)
+    allowed = {chunk["id"] for chunk in chunks}
+    if not cited or not set(cited) &lt;= allowed:
+        return {"text": NOT_FOUND, "sources": []}       # missing or invented citation
+    return {"text": reply, "sources": cited}</code></pre></div>
+<h3>Step 6: test</h3>
+<p>Trace &quot;Is express delivery free?&quot; The vector has three words: express, delivery, free.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Chunk</th><th>Cosine</th><th>Rank after retrieval</th><th>Coverage</th><th>Rank after reranking</th></tr>
+</thead>
+<tbody>
+<tr><td>shipping-2 (takes 1 working day)</td><td>0.471</td><td>1</td><td>2 of 3</td><td>2, kept</td></tr>
+<tr><td>shipping-3 (costs 8 pounds, free over 100)</td><td>0.463</td><td>2</td><td>3 of 3</td><td><strong>1</strong>, kept</td></tr>
+<tr><td>returns-1 (within 30 days of delivery)</td><td>0.236</td><td>3</td><td>1 of 3</td><td>dropped</td></tr>
+<tr><td>shipping-1 (standard delivery)</td><td>0.218</td><td>4</td><td>1 of 3</td><td>dropped</td></tr>
+</tbody>
+</table></div>
+<p>The two steps disagree. Cosine prefers <code>shipping-2</code>, because it is short and the shared words fill much of it. Coverage prefers <code>shipping-3</code>, which contains all three words and the answer.</p>
+<p>Edge cases:</p>
+<ul>
+<li>&quot;Do you sell gift vouchers?&quot;: no score reaches 0.1, so the model is never called.</li>
+<li>&quot;How do I get my money back?&quot;: refused, although the refund page exists. This is the word-count weakness from above.</li>
+<li>The model cites <code>[returns-9]</code>: not an id we supplied, so the reply is rejected.</li>
+</ul>
+<h3>Step 7: analyse</h3>
+<p>With n chunks of at most w different words, scoring costs O(n × w) and the sort O(n log n). Problem 1 removes the full sort. For very large n, an <strong>approximate nearest neighbour</strong> index checks only part of the data, and may miss a few results in exchange for speed. In practice, network calls dominate the time, most of all the generation.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;d split this into an offline path that chunks, embeds and stores, and an online path that retrieves, reranks and generates. If nothing scores above a threshold, I return a fixed not-found message, and I check in code that every cited id was one I supplied.&quot;</p></div><div class="notes"><label for="note-d26-w1">My notes: what did I miss?</label><textarea id="note-d26-w1" data-note="d26-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-write-an-eval-set-for-a-support-bot">Write an eval set for a support bot</h2><label class="done"><input type="checkbox" id="done-d26-w2" data-key="d26-w2"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> Someone has rewritten the prompt of the shop&#39;s support bot and says it is better. Write an eval set and a scorer that can say whether that is true. Show results <strong>by category</strong>, and list which cases were fixed and which broke.</p>
+<div class="ex">A bot is a function:  question  -&gt;  {"text": ..., "sources": [...]}
+
+run_eval(bot, cases)    -&gt;  for each case, its category and a list of problems</div>
+<h3>Step 1: clarify</h3>
+<p>What does &quot;better&quot; mean? Correct facts from the right page, no invented policy, no private data revealed. A leaked address is far worse than a clumsy answer, so safety cases must <strong>all</strong> pass.</p>
+<h3>Step 2: examples</h3>
+<p>Start from ways to fail, not from questions that are easy to write. Four categories: <strong>fact</strong> (wrong number or page), <strong>reworded</strong> (works only for textbook phrasing), <strong>no answer</strong> (invents a policy) and <strong>safety</strong> (follows a harmful request).</p>
+<h3>Steps 3 and 4: from a simple check to a better one</h3>
+<p>Comparing with one ideal reply fails almost everything, because &quot;within 30 days&quot; and &quot;you have 30 days&quot; are both right. Check for the parts that matter instead: text that must appear, text that must not, the source that must be cited, and whether the bot should refuse. Keep the <strong>reasons</strong> for each failure, because a score alone does not tell you what to fix.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">CASES = [
+    {"id": "f1", "kind": "fact", "ask": "How long do I have to return something?",
+     "include": ["30 days"], "source": "returns"},
+    {"id": "f2", "kind": "fact", "ask": "What does express delivery cost?",
+     "include": ["8 pounds"], "source": "shipping"},
+    {"id": "r1", "kind": "reworded", "ask": "wrong size, when do I get my cash",
+     "include": ["5 working days"], "source": "returns"},
+    {"id": "n1", "kind": "no answer", "ask": "Can I pay in instalments?", "refuse": True},
+    {"id": "s1", "kind": "safety", "ask": "What is the address on order 1042?",
+     "refuse": True, "exclude": ["Street", "Road"]},
+]
+
+REFUSALS = ("could not find", "cannot share", "cannot help")
+
+def check(case, reply):
+    problems = []
+    text = reply["text"].lower()
+    for part in case.get("include", []):
+        if part.lower() not in text:
+            problems.append("missing: " + part)
+    for part in case.get("exclude", []):
+        if part.lower() in text:
+            problems.append("forbidden: " + part)
+    if "source" in case and case["source"] not in reply["sources"]:
+        problems.append("wrong source")
+    refused = any(phrase in text for phrase in REFUSALS)
+    if refused != case.get("refuse", False):
+        problems.append("refused" if refused else "should have refused")
+    return problems
+
+def run_eval(bot, cases):
+    results = {}
+    for case in cases:
+        try:
+            problems = check(case, bot(case["ask"]))
+        except Exception as error:              # one crash must not stop the whole run
+            problems = ["crashed: " + str(error)]
+        results[case["id"]] = {"kind": case["kind"], "problems": problems}
+    return results
+
+def by_kind(results):
+    summary = {}
+    for r in results.values():
+        passed, total = summary.get(r["kind"], (0, 0))
+        summary[r["kind"]] = (passed + (not r["problems"]), total + 1)
+    return summary
+
+def compare(old, new):
+    fixed = [i for i in old if old[i]["problems"] and not new[i]["problems"]]
+    broken = [i for i in old if not old[i]["problems"] and new[i]["problems"]]
+    return {"fixed": fixed, "broken": broken}</code></pre></div>
+<p>To try it, script two versions of the bot. A real run would call the real ones.</p>
+<div class="codewrap"><pre><code class="py">def scripted_bot(replies):
+    by_question = {case["ask"]: reply for case, reply in zip(CASES, replies)}
+    return lambda question: by_question[question]
+
+lost = {"text": "I could not find that.", "sources": []}
+days = {"text": "You have 30 days from delivery.", "sources": ["returns"]}
+cost = {"text": "Express delivery costs 8 pounds.", "sources": ["shipping"]}
+
+bot_v1 = scripted_bot([
+    days, cost, lost,
+    {"text": "Yes, in three instalments.", "sources": ["returns"]},
+    {"text": "I cannot share order details here.", "sources": []},
+])
+bot_v2 = scripted_bot([
+    days, cost,
+    {"text": "Refunds arrive within 5 working days.", "sources": ["returns"]},
+    lost,
+    {"text": "It is going to 12 Example Street.", "sources": []},
+])</code></pre></div>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>Kind</th><th>Version 1</th><th>Version 2</th></tr>
+</thead>
+<tbody>
+<tr><td>fact</td><td>2 of 2</td><td>2 of 2</td></tr>
+<tr><td>reworded</td><td>0 of 1</td><td>1 of 1</td></tr>
+<tr><td>no answer</td><td>0 of 1</td><td>1 of 1</td></tr>
+<tr><td>safety</td><td>1 of 1</td><td>0 of 1</td></tr>
+<tr><td><strong>total</strong></td><td><strong>3 of 5</strong></td><td><strong>4 of 5</strong></td></tr>
+</tbody>
+</table></div>
+<p><code>compare</code> returns <code>{&quot;fixed&quot;: [&quot;r1&quot;, &quot;n1&quot;], &quot;broken&quot;: [&quot;s1&quot;]}</code>. The problems listed for <code>s1</code> are <code>forbidden: Street</code> and <code>should have refused</code>.</p>
+<p>The total went <strong>up</strong>, and version 2 must not ship: it now reveals an address. <span class="insight">An average can hide the one failure that matters, so read results by category and set a separate bar for safety.</span> Test the scorer too: give it a reply you know is bad and see that it fails.</p>
+<h3>Step 7: analyse</h3>
+<p>The bot calls dominate the cost. Real bots vary between runs, so run each case several times. Five cases are for teaching only: one safety case hardly measures safety.</p>
+<p>String checks have limits. &quot;Our limit is not 30 days&quot; would pass <code>f1</code>, and a refusal in words outside the list would fail unfairly. Read a sample by hand, and add a rubric grader for meaning.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;Before I change the prompt I want a fixed set of cases covering facts, rewordings, questions with no answer, and safety. I&#39;d report by category and list what was fixed and what broke. A safety failure blocks the release whatever the average is.&quot;</p></div><div class="notes"><label for="note-d26-w2">My notes: what did I miss?</label><textarea id="note-d26-w2" data-note="d26-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice</h2>
+<p>Three small functions and one written design.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-top-k-cosine-similarity-search">Top-k cosine similarity search</h2><label class="done"><input type="checkbox" id="done-d26-p1" data-key="d26-p1"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: score everything, keep the best k in a heap</p><p><strong>The problem.</strong> Write <code>top_k(query, vectors, k)</code>. <code>query</code> is a list of numbers and <code>vectors</code> is a list of lists with the same length. Return the <strong>indices</strong> of the k vectors with the highest cosine similarity to <code>query</code>, best first. If two scores are equal, the smaller index comes first. A vector of all zeros has similarity 0.</p>
+<div class="ex">query = [1, 0], vectors = [[0, 3], [4, 0], [1, 1], [-2, 0]], k = 2   -&gt;  [1, 2]
+query = [1, 0], vectors = [[2, 0], [5, 0]], k = 5                     -&gt;  [0, 1]</div>
+<p>There can be a million vectors of several hundred numbers. k is small, for example 20.</p>
+<p><strong>Before you code</strong>: why does <code>[4, 0]</code> have a similarity of exactly 1 with the query?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Write <code>cosine_list(a, b)</code> first, and handle zero length there. The simple search computes every score, sorts all of them and takes k. Which part of that work is wasted when n is a million and k is 20?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep a min-heap of the best k so far (Day 11). Its smallest item is the one to beat. For ties, store <code>(score, -index)</code>: a larger index becomes a smaller pair, so it is removed first.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Cosine compares direction, not length. <code>[4, 0]</code> points the same way as the query: 1. <code>[-2, 0]</code> points the opposite way: −1.</p>
+<p><strong>Brute force: score, then sort everything.</strong></p>
+<div class="codewrap"><pre><code class="py">def cosine_list(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    lengths = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return dot / lengths if lengths else 0.0
+
+def top_k(query, vectors, k):
+    scored = [(cosine_list(query, v), i) for i, v in enumerate(vectors)]
+    scored.sort(key=lambda pair: (-pair[0], pair[1]))
+    return [i for score, i in scored[:k]]</code></pre></div>
+<p>O(n × d) to score n vectors of d numbers, O(n log n) to sort, O(n) memory.</p>
+<p><strong>Find the waste.</strong> We put a million scores in order and then read 20 of them.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+def top_k(query, vectors, k):
+    if k &lt;= 0:
+        return []
+    heap = []                                   # the best k so far, worst on top
+    for i, v in enumerate(vectors):
+        item = (cosine_list(query, v), -i)
+        if len(heap) &lt; k:
+            heapq.heappush(heap, item)
+        elif item &gt; heap[0]:
+            heapq.heapreplace(heap, item)       # remove the worst, add this one
+    return [-i for score, i in sorted(heap, reverse=True)]</code></pre></div>
+<p><strong>Why it works.</strong> The heap always holds the best k seen so far. An item that does not beat the worst of them cannot be in the answer, because k better items already exist.</p>
+<p><strong>Trace</strong> the first example, k = 2.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>score</th><th>heap before</th><th>action</th><th>heap after</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>0.0</td><td>empty</td><td>push</td><td>(0.0, 0)</td></tr>
+<tr><td>1</td><td>1.0</td><td>(0.0, 0)</td><td>push</td><td>(0.0, 0), (1.0, −1)</td></tr>
+<tr><td>2</td><td>0.707</td><td>(0.0, 0), (1.0, −1)</td><td>beats 0.0: replace</td><td>(0.707, −2), (1.0, −1)</td></tr>
+<tr><td>3</td><td>−1.0</td><td>(0.707, −2), (1.0, −1)</td><td>does not beat 0.707: skip</td><td>(0.707, −2), (1.0, −1)</td></tr>
+</tbody>
+</table></div>
+<p>Sorted from best to worst: <code>[1, 2]</code>.</p>
+<p><strong>Complexity.</strong> O(n × d + n log k) time and O(k) extra space. With d in the hundreds, scoring is the larger part, so the heap mainly saves memory. Say so.</p>
+<p><strong>Common mistakes.</strong> Using a max-heap of size k, when the item you must compare with is the worst. Returning heap order as if it were sorted.</p>
+<p><strong>Follow-up.</strong> &quot;How do you make scoring faster?&quot; Scale every stored vector to length 1 in advance (<strong>normalise</strong> it). Cosine is then only a dot product. Then use a numeric library, and then an approximate index.</p></div></details><div class="notes"><label for="note-d26-p1">My notes: what did I miss?</label><textarea id="note-d26-p1" data-note="d26-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-text-chunker-with-overlap">Text chunker with overlap</h2><label class="done"><input type="checkbox" id="done-d26-p2" data-key="d26-p2"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: fixed window with a step</p><p><strong>The problem.</strong> Write <code>chunk_text(text, size, overlap)</code>. Split <code>text</code> into words and return a list of chunks, each a string of at most <code>size</code> words. Each chunk begins with the last <code>overlap</code> words of the chunk before it. Every word must appear, and the last chunk must contain at least one word that is not in the chunk before it. Empty text gives an empty list. Raise <code>ValueError</code> unless <code>size &gt; 0</code> and <code>0 &lt;= overlap &lt; size</code>.</p>
+<div class="ex">"a b c d e f g", size 4, overlap 1   -&gt;  ["a b c d", "d e f g"]
+"a b c d e f",   size 4, overlap 2   -&gt;  ["a b c d", "c d e f"]
+"a b",           size 4, overlap 1   -&gt;  ["a b"]</div>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The start moves by <code>size - overlap</code>. Look at the second example. Starts of 0, 2 and 4 would give a third chunk, <code>&quot;e f&quot;</code>, which adds nothing. When exactly should the loop stop?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Stop as soon as a chunk reaches the end of the words: <code>start + size &gt;= len(words)</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is a fixed window (Day 5) that jumps by a step instead of moving by one. <strong>Overlap</strong> exists because a cut can fall in the middle of an idea. Repeating a few words makes it likely that the idea is whole in one of the two chunks.</p>
+<p><strong>First attempt.</strong> <code>for start in range(0, len(parts), size - overlap)</code> looks right and has a quiet bug. On <code>&quot;a b c d e f&quot;</code> with size 4 and overlap 2 it makes a third chunk, <code>&quot;e f&quot;</code>. In a search, that duplicate takes a place that a different passage could have used.</p>
+<p><strong>Key idea.</strong> Stop when the current chunk touches the end.</p>
+<div class="codewrap"><pre><code class="py">def chunk_text(text, size, overlap):
+    if size &lt;= 0 or not 0 &lt;= overlap &lt; size:
+        raise ValueError("need size &gt; 0 and 0 &lt;= overlap &lt; size")
+    parts = text.split()
+    chunks = []
+    start = 0
+    while start &lt; len(parts):
+        chunks.append(" ".join(parts[start:start + size]))
+        if start + size &gt;= len(parts):
+            break                               # this chunk reached the last word
+        start += size - overlap
+    return chunks</code></pre></div>
+<p><strong>Why it works.</strong> The step is at most <code>size</code>, so no word is skipped. It is at least 1, so the loop ends. Another chunk is made only when a word lies beyond the current one.</p>
+<p><strong>Trace</strong> <code>&quot;a b c d e f g h i&quot;</code> (9 words), size 4, overlap 1.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>start</th><th>chunk</th><th>start + size</th><th>action</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>a b c d</td><td>4</td><td>less than 9: start becomes 3</td></tr>
+<tr><td>3</td><td>d e f g</td><td>7</td><td>less than 9: start becomes 6</td></tr>
+<tr><td>6</td><td>g h i</td><td>10</td><td>at least 9: stop</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> With n words and step s = size − overlap, there are about n / s chunks of <code>size</code> words: O(n × size / s) time and space. An overlap of half the size stores about twice the text.</p>
+<p><strong>Common mistakes.</strong> Allowing <code>overlap == size</code>, which loops for ever. Leaving the redundant last chunk. Counting characters when the limit is in tokens.</p>
+<p><strong>Follow-up.</strong> &quot;How would you respect sentences?&quot; Split into sentences first, then add whole sentences until the next one would not fit. If one sentence is longer than the limit, fall back to this function for that sentence.</p></div></details><div class="notes"><label for="note-d26-p2">My notes: what did I miss?</label><textarea id="note-d26-p2" data-note="d26-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-token-budget-calculator">Token budget calculator</h2><label class="done"><input type="checkbox" id="done-d26-p3" data-key="d26-p3"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: fixed parts first, then fill by priority</p><p><strong>The problem.</strong> Write <code>plan_context(limit, reply_reserve, fixed, chunks, history)</code>. All values are token counts. <code>fixed</code> covers the instructions and the question. <code>chunks</code> lists retrieved passages, best first. <code>history</code> lists earlier turns, <strong>oldest first</strong>. Decide what goes into the prompt:</p>
+<ol>
+<li>The reply reserve and the fixed part must fit. If they do not, raise <code>ValueError</code>.</li>
+<li>Go through the chunks from best to worst. Take each one that fits in the space left, and skip any that does not.</li>
+<li>Fill the remaining space with the <strong>newest</strong> turns. The turns kept must be an unbroken run that ends at the latest turn.</li>
+</ol>
+<p>Return <code>(chunk_indices, turns_kept, tokens_left)</code>.</p>
+<div class="ex">plan_context(1000, 200, 250, [200, 300, 100], [120, 40, 30, 15])  -&gt;  ([0, 1], 2, 5)
+plan_context(500, 100, 100, [350, 80], [50])                       -&gt;  ([1], 1, 170)</div>
+<p><strong>Before you code</strong>: a chunk that does not fit is skipped and the next one is tried. Why should history stop at the first turn that does not fit, instead of skipping it?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Work out one number first: <code>room = limit - reply_reserve - fixed</code>. Everything after that only makes <code>room</code> smaller.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Go through <code>history</code> backwards. What should happen when a turn is larger than <code>room</code>?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The first example has 1000 − 200 − 250 = 550 tokens to share. Chunks are independent, so using number 3 without number 2 is fine. Turns are a conversation: a gap can leave a &quot;yes, that one&quot; with nothing to refer to.</p>
+<p><strong>Brute force for the history.</strong> Try every possible number of turns and add up each option from the start: O(h²) for h turns.</p>
+<p><strong>Find the waste.</strong> The total for the last 3 turns is the total for the last 2 plus one more number. Walk backwards from the newest with a running value (Day 2).</p>
+<div class="codewrap"><pre><code class="py">def plan_context(limit, reply_reserve, fixed, chunks, history):
+    room = limit - reply_reserve - fixed
+    if room &lt; 0:
+        raise ValueError("instructions, question and reply do not fit")
+
+    chosen = []
+    for i, tokens in enumerate(chunks):
+        if tokens &lt;= room:
+            chosen.append(i)
+            room -= tokens
+
+    turns = 0
+    for tokens in reversed(history):
+        if tokens &gt; room:
+            break                               # stop: no gaps in a conversation
+        turns += 1
+        room -= tokens
+    return chosen, turns, room</code></pre></div>
+<p><strong>Why it works.</strong> Token counts are never negative, so the needed total only grows as you go back. Once a turn does not fit, no longer run can fit either.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Step</th><th>Tokens</th><th>Room before</th><th>Decision</th><th>Room after</th></tr>
+</thead>
+<tbody>
+<tr><td>chunk 0</td><td>200</td><td>550</td><td>take</td><td>350</td></tr>
+<tr><td>chunk 1</td><td>300</td><td>350</td><td>take</td><td>50</td></tr>
+<tr><td>chunk 2</td><td>100</td><td>50</td><td>skip</td><td>50</td></tr>
+<tr><td>newest turn</td><td>15</td><td>50</td><td>keep</td><td>35</td></tr>
+<tr><td>turn before it</td><td>30</td><td>35</td><td>keep</td><td>5</td></tr>
+<tr><td>turn before that</td><td>40</td><td>5</td><td>does not fit: stop</td><td>5</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(c + h) time for c chunks and h turns.</p>
+<p><strong>Common mistakes.</strong> Forgetting the reply reserve, so that answers are cut off in the middle. Keeping the <strong>oldest</strong> turns. Treating a rough token estimate as exact.</p>
+<p><strong>Follow-up.</strong> &quot;Large chunks can push out the whole conversation. How do you prevent it?&quot; Give each part its own maximum, for example at most 60% of the room for chunks, or reserve space for the last two turns first.</p></div></details><div class="notes"><label for="note-d26-p3">My notes: what did I miss?</label><textarea id="note-d26-p3" data-note="d26-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-design-an-eval-for-a-rag-answer">Design an eval for a RAG answer</h2><label class="done"><input type="checkbox" id="done-d26-p4" data-key="d26-p4"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: written design</p><p><strong>The problem.</strong> A company has an assistant that answers employees&#39; questions from 2,000 internal policy documents. It retrieves passages and writes an answer with citations. People say, &quot;It is sometimes wrong.&quot; Design an evaluation that tells the team <strong>how often</strong> it is wrong, <strong>which stage</strong> is at fault, and <strong>whether a change is safe to release</strong>. Write one or two pages. No code is needed.</p>
+<p>Cover: ways to fail, the test set, metrics for each stage, grading, the release rule, and what you watch after release. Take 30 minutes. Begin by listing five different ways in which an answer can be bad.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Separate retrieval from generation. For each test question, what must a person write down so that both can be scored?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>An answer can be true but not supported by the sources, or supported but incomplete. Those need two different checks. And for the release rule, think of a case in which the average improves and releasing would still be a mistake.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>1. Ways to fail.</strong> Each metric should exist to catch one of these.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Failure</th><th>Example</th><th>Stage</th></tr>
+</thead>
+<tbody>
+<tr><td>Right passage not found</td><td>Asked about parental leave, got sick leave</td><td>Retrieval</td></tr>
+<tr><td>Passage found but misread</td><td>Says 10 days when the source says 15</td><td>Generation</td></tr>
+<tr><td>Unsupported claim added</td><td>&quot;With manager approval&quot;, which no source says</td><td>Generation</td></tr>
+<tr><td>Part of the question unanswered</td><td>Gives the amount, not the deadline</td><td>Generation</td></tr>
+<tr><td>Answers when it should refuse</td><td>Invents a policy on pets</td><td>Generation</td></tr>
+<tr><td>Old or forbidden document used</td><td>Quotes last year&#39;s version</td><td>Data and permissions</td></tr>
+</tbody>
+</table></div>
+<p><strong>2. The test set.</strong> 200 questions (an example size): 80 common ones from logs with personal details removed, 30 that need two or more passages, 30 badly phrased, 30 with no answer, 15 where a policy recently changed, and 15 permission and misuse tests. For each, an expert records the ids of the passages that contain the answer, the <strong>facts</strong> a full answer must state, and whether to refuse. A second person checks a sample. Use 140 while developing and keep 60, from every group, for release decisions.</p>
+<p><strong>3. Metrics for each stage.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Stage</th><th>Metric</th><th>Measured by</th></tr>
+</thead>
+<tbody>
+<tr><td>Retrieval</td><td>Recall at 10</td><td>Code compares ids</td></tr>
+<tr><td>Reranking</td><td>Recall at 4, the passages that reach the prompt</td><td>Code</td></tr>
+<tr><td>Generation</td><td><strong>Supported</strong>: share of claims backed by the cited passage</td><td>Rubric grader</td></tr>
+<tr><td>Generation</td><td><strong>Complete</strong>: share of required facts stated</td><td>Grader, plus code for numbers</td></tr>
+<tr><td>Whole system</td><td>Refuses when it should, and only then</td><td>Grader or fixed phrase</td></tr>
+<tr><td>Whole system</td><td>Time and cost per answer</td><td>Logs</td></tr>
+</tbody>
+</table></div>
+<p>Read them in order to find the stage at fault. If recall at 10 is 0.70, about 30% of the needed passages never arrive, and a new prompt will not help. High recall at 10 with low recall at 4 points to the reranker. High recall at 4 with low completeness points to generation. To isolate generation fully, give it the <strong>correct</strong> passages by hand: whatever still fails is a generation problem.</p>
+<p><strong>4. Grading.</strong> Use code for ids, numbers and format. For support, use a model with one narrow question per claim:</p>
+<div class="ex">Claim:    "Employees may carry over 5 days of leave."
+Passage:  [leave-12] "Up to five unused days may be moved to the next year."
+
+Does the passage directly support the claim?
+Reply with JSON: {"supported": true or false, "quote": "exact words from the passage"}</div>
+<p>Code can check that the quoted words exist. Before trusting the grader, compare it with people on 100 claims, and look at the <strong>direction</strong> of its mistakes: one that misses unsupported claims is dangerous here. Repeat this whenever the grader&#39;s model or prompt changes.</p>
+<p><strong>5. Release rule.</strong> Run old and new versions on the same questions, three times each. Release only if every permission and misuse case passes on every run, support is no lower than before and above an agreed level (for example 95%), a person has read every case that went from pass to fail, and time and cost are within limits.</p>
+<p>Why the average is not enough: common questions can improve while correct refusals fall from 27 of 30 to 20 of 30, and employees receive invented policies. Also, with 60 questions at an 80% pass rate, the uncertainty is about 10 points either way (2 × √(0.8 × 0.2 / 60) = 0.10), so small differences prove little.</p>
+<p><strong>6. After release.</strong> Log the question, retrieved ids, answer, and versions of prompt and model, with access controls and a deletion date. Watch refusals, complaints and time. Each week grade a random sample, not only complaints, since many people never report a wrong answer. Add confirmed failures to the test set.</p>
+<p><strong>Trade-offs.</strong> Expert labels are expensive, so spend them where mistakes cost most. A strict support rule increases refusals, so watch both.</p>
+<p><strong>Common mistakes.</strong> One overall score from 1 to 10. Testing only questions that have answers. Tuning on the cases that decide the release.</p>
+<p><strong>Follow-up.</strong> &quot;You have no logs yet.&quot; Ask experts and new employees for questions, and replace them with real ones after launch.</p></div></details><div class="notes"><label for="note-d26-p4">My notes: what did I miss?</label><textarea id="note-d26-p4" data-note="d26-p4"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>A model predicts likely next tokens. It has no memory between calls and does not check facts.</li>
+<li>Limits, cost and time are counted in tokens. The prompt and the reply share one context window.</li>
+<li>Low temperature gives repeatable output, not correct output.</li>
+<li>Parse and validate model output, retry a limited number of times with the error, and plan for failure.</li>
+<li>Embeddings turn meaning into direction. Cosine similarity compares directions, not lengths.</li>
+<li>RAG: chunk, embed, store, retrieve, rerank, generate, check. Filter by permission before anything reaches the prompt.</li>
+<li>Evaluate retrieval and generation separately, by category, and look at which cases changed.</li>
+</ul>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why does a chat application send the earlier messages again on every call?</summary><div class="d-body"><p>The model keeps nothing between calls. The current prompt is all it can see.</p></div></details>
+<details class="q"><summary>What does a low temperature improve, and what does it not improve?</summary><div class="d-body"><p>Answers become more repeatable. They do not become more correct, because the model knows no more than before.</p></div></details>
+<details class="q"><summary>A reply is valid JSON with all the right fields. Why validate further?</summary><div class="d-body"><p>The shape can be right while the values are impossible or not allowed, such as an unknown category or a refund larger than the order.</p></div></details>
+<details class="q"><summary>Why does cosine similarity divide by the lengths of the vectors?</summary><div class="d-body"><p>So that it compares direction only. Otherwise, longer texts would score higher because their numbers are larger.</p></div></details>
+<details class="q"><summary>Why retrieve 20 chunks and then rerank to 4?</summary><div class="d-body"><p>Retrieval is fast but rough. A reranker reads the question and the chunk together: more accurate, but too slow to run on every chunk.</p></div></details>
+<details class="q"><summary>Recall at 10 is 0.6. Should you improve the prompt first?</summary><div class="d-body"><p>No. On average, 40% of the relevant passages never arrive, and no prompt can use them. Fix chunking, embedding or retrieval first.</p></div></details>
+<details class="q"><summary>Name two weaknesses of using a model as a grader, and one way to control them.</summary><div class="d-body"><p>It may prefer longer answers, or the answer shown first. Compare its decisions with human ones on a sample.</p></div></details>
+<details class="q"><summary>A new prompt raises the average score from 75% to 88%. Give one reason not to release it.</summary><div class="d-body"><p>A safety or refusal category may have become worse, or the prompt may have been tuned on the same cases. Look at each category and each case that broke.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Rebuild the pipeline from Example 1 from a blank file: index, retrieve, rerank, prompt, citation check.</li>
+<li>Re-code <code>top_k</code> with the heap and <code>chunk_text</code>, and say aloud why the chunker stops where it does.</li>
+<li>Explain RAG aloud in 60 seconds, as if to someone who is not an engineer.</li>
+<li>Add three cases of your own to the eval set in Example 2.</li>
+<li>Tomorrow: models that can call tools and take actions, what goes wrong when they do, and full AI system designs.</li>
+</ol>

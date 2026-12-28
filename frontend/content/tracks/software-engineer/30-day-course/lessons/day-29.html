@@ -1,0 +1,503 @@
+<header class="hero"><p class="kicker">Week 4 · Day 29 of 30</p><h1>Full mock loop</h1><p class="lead">Sit a complete interview day in one go: two coding rounds, a system design round and a behavioral round, all timed, with a rubric for each and a clear way to decide what to fix.</p></header><p>Until now you have practised one skill at a time. A real interview day asks for all of them, one after another, while you slowly get tired. The third or fourth hour feels different from the first, and it is much better to find that out today than at the company.</p>
+<p>There is nothing new to learn today. The aim is to behave as you would on the real day, and then to look honestly at what happened.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Coding 1A</td><td>String Compression</td><td>Medium</td><td>LeetCode 443</td></tr><tr><td>Coding 1B</td><td>01 Matrix</td><td>Medium</td><td>LeetCode 542</td></tr><tr><td>Coding 2A</td><td>Find the Duplicate Number</td><td>Medium</td><td>LeetCode 287</td></tr><tr><td>Coding 2B</td><td>Maximal Square</td><td>Medium</td><td>LeetCode 221</td></tr><tr><td>System design</td><td>Design a ticket-booking system</td><td></td><td>On this page</td></tr><tr><td>Behavioral</td><td>Behavioral round</td><td></td><td>On this page</td></tr></table></div>
+<h2 id="setup">How to set it up</h2>
+<p><strong>Prepare the evening before</strong>, so that the day itself starts cleanly.</p>
+<ul>
+<li><strong>Block four and a half hours.</strong> Tell the people around you. Turn off notifications.</li>
+<li><strong>Use a plain editor</strong> with no autocomplete, and do not run any code. For the design round, use paper, a whiteboard or a simple drawing tool.</li>
+<li><strong>Record your voice</strong> in every round. It is the only way to check your communication afterwards.</li>
+<li><strong>Find a partner if you can.</strong> A friend who reads the questions aloud and asks &quot;why?&quot; is worth a lot, even without technical knowledge. Give them this page and let them open the hints only when you ask.</li>
+<li><strong>Do not read ahead.</strong> The problems below are visible, so scroll only as far as the current round.</li>
+</ul>
+<h3>The schedule</h3>
+<p>The times are examples. Keep the lengths and the order.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Time</th><th>What</th><th>Length</th></tr>
+</thead>
+<tbody>
+<tr><td>09:00</td><td>Warm-up: re-code one easy problem you know well, out loud</td><td>15 min</td></tr>
+<tr><td>09:15</td><td><strong>Coding round 1</strong> (two problems)</td><td>45 min</td></tr>
+<tr><td>10:00</td><td>Break</td><td>15 min</td></tr>
+<tr><td>10:15</td><td><strong>Coding round 2</strong> (two problems)</td><td>45 min</td></tr>
+<tr><td>11:00</td><td>Break</td><td>15 min</td></tr>
+<tr><td>11:15</td><td><strong>System design round</strong></td><td>45 min</td></tr>
+<tr><td>12:00</td><td>Lunch, away from the screen</td><td>45 min</td></tr>
+<tr><td>12:45</td><td><strong>Behavioral round</strong> (six questions)</td><td>45 min</td></tr>
+<tr><td>13:30</td><td>End of the loop. Walk outside, then score yourself</td><td></td></tr>
+</tbody>
+</table></div>
+<h3>Rules between rounds</h3>
+<p><span class="insight">Do not open any solution, and do not score anything, until all four rounds are over.</span> On the real day you will not know how a round went, and you must start the next one without thinking about it. That is a skill, and today is the day to practise it.</p>
+<p>In each break, stand up, drink some water, and write <strong>one line</strong> about the round: &quot;ran out of time on the second problem&quot;. Then leave it. If a round goes badly, say to yourself: &quot;Each interviewer scores their own round. The next one starts from zero.&quot;</p>
+<details class="check"><summary><b>Check yourself.</b> You realise during the break that your first solution had a bug. What do you do?</summary><div class="d-body"><p>Write one line and move on. You cannot change that round any more, but you can still lose the next one by thinking about it. On a real day you may mention it briefly if you meet the same interviewer again.</p></div></details>
+<h2 id="round1">Coding round 1</h2>
+<p><strong>45 minutes, two problems.</strong> Start the timer. Aim to finish the first by minute 20. If you are still on it at minute 25, say what is left to do and move on.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Coding 1A</span><h2 id="s-string-compression">String Compression</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d29-p1" data-key="d29-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/string-compression/" target="_blank" rel="noopener">LeetCode 443</a></p><p><strong>The problem.</strong> <code>chars</code> is a list of single characters. Shorten it <strong>in place</strong>: replace each group of equal neighbours by the character, followed by the size of the group if that is more than 1. Write each digit of the size into its own position. Return the new length. Whatever is left in the list after that length does not matter. Use only O(1) extra space.</p>
+<div class="ex">["a", "a", "b", "c", "c", "c"]   -&gt;  returns 5, the list begins  a 2 b c 3
+["z"]                            -&gt;  returns 1, the list begins  z
+twelve times "b"                 -&gt;  returns 3, the list begins  b 1 2</div>
+<p>There are up to 2,000 characters.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the round: &quot;in place&quot; and &quot;return the new length&quot; together are a signal from Day 2.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>After the round: use one index to read whole groups and another to write. Count the group first, then write the character and the digits of the count.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Pattern:</strong> read and write pointers.</p>
+<p><strong>Understand.</strong> Two details are easy to miss. A group of size 1 has no number, and a size of 12 takes two positions, <code>&quot;1&quot;</code> and <code>&quot;2&quot;</code>.</p>
+<p><strong>Brute force.</strong> Build a new list and copy it back. O(n) time, but O(n) extra space.</p>
+<p><strong>Key idea.</strong> Read one complete group at a time, then write its short form at the front of the same list.</p>
+<div class="codewrap"><pre><code class="py">def compress(chars):
+    write = 0
+    read = 0
+    while read &lt; len(chars):
+        ch = chars[read]
+        group_start = read
+        while read &lt; len(chars) and chars[read] == ch:
+            read += 1                       # go to the end of this group
+        size = read - group_start
+        chars[write] = ch
+        write += 1
+        if size &gt; 1:
+            for digit in str(size):         # 12 becomes "1", "2"
+                chars[write] = digit
+                write += 1
+    return write</code></pre></div>
+<p><strong>Why it works.</strong> The short form is never longer than the group itself: 1 character for a group of 1, 2 for a group of 2 to 9, 3 for 10 to 99. So <code>write</code> never passes <code>read</code>, and we never overwrite something that we have not read yet.</p>
+<p><strong>Trace</strong> <code>a a b c c c</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Group</th><th>size</th><th>written</th><th>write after</th><th>list</th></tr>
+</thead>
+<tbody>
+<tr><td>a</td><td>2</td><td>a 2</td><td>2</td><td>a 2 b c c c</td></tr>
+<tr><td>b</td><td>1</td><td>b</td><td>3</td><td>a 2 b c c c</td></tr>
+<tr><td>c</td><td>3</td><td>c 3</td><td>5</td><td>a 2 b c 3 c</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time: each index moves only forwards. O(1) extra space, since the text of a size has at most four digits.</p>
+<p><strong>Common mistakes.</strong> Writing <code>chars[write] = str(size)</code>, which puts <code>&quot;12&quot;</code> into one position. Writing the number 1 for single characters. Forgetting the last group, which happens if you write only when the character changes.</p>
+<p><strong>Follow-up.</strong> &quot;Now restore the original from the short form.&quot; You need to know the final length first and fill from the back, or use a new list, because the text grows.</p></div></details><div class="notes"><label for="note-d29-p1">My notes: what did I miss?</label><textarea id="note-d29-p1" data-note="d29-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Coding 1B</span><h2 id="s-01-matrix">01 Matrix</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d29-p2" data-key="d29-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/01-matrix/" target="_blank" rel="noopener">LeetCode 542</a></p><p><strong>The problem.</strong> Given a grid of 0s and 1s with at least one 0, return a grid of the same size in which every cell holds its distance to the <strong>nearest</strong> 0. The distance is the number of steps up, down, left or right.</p>
+<div class="ex">0 1 1          0 1 2
+1 1 1    -&gt;    1 2 1
+1 1 0          2 1 0</div>
+<p>The grid has up to 10,000 cells.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the round: starting a search from every 1 repeats a lot of work. What if you search from the other side?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>After the round: put <strong>all</strong> the 0s into the queue first, with distance 0. Then the search spreads outwards from all of them together.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Pattern:</strong> BFS from many starts, as in Rotting Oranges on Day 15.</p>
+<p><strong>Understand.</strong> All moves cost the same, so BFS measures the distance.</p>
+<p><strong>Brute force.</strong> One BFS from every 1 until it finds a 0. With k cells that is O(k²): 100 million steps for 10,000 cells.</p>
+<p><strong>Find the waste.</strong> The searches from neighbouring cells walk over the same ground. Turn it around: one search that begins at all the 0s at once reaches every cell from its nearest 0.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def updateMatrix(mat):
+    rows, cols = len(mat), len(mat[0])
+    dist = [[-1] * cols for _ in range(rows)]       # -1 means not reached yet
+    queue = deque()
+    for r in range(rows):
+        for c in range(cols):
+            if mat[r][c] == 0:
+                dist[r][c] = 0
+                queue.append((r, c))
+    while queue:
+        r, c = queue.popleft()
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols and dist[nr][nc] == -1:
+                dist[nr][nc] = dist[r][c] + 1
+                queue.append((nr, nc))
+    return dist</code></pre></div>
+<p><strong>Why it works.</strong> Imagine one extra node connected to every 0. BFS from that node visits cells in order of distance, so the first visit to a cell comes along a shortest path from some 0. That must be the nearest one.</p>
+<p><strong>Trace</strong> the example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Distance</th><th>Cells that get it</th><th>Reached from</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>(0, 0), (2, 2)</td><td>the start</td></tr>
+<tr><td>1</td><td>(1, 0), (0, 1), (1, 2), (2, 1)</td><td>the two 0s</td></tr>
+<tr><td>2</td><td>(2, 0), (1, 1), (0, 2)</td><td>the cells at distance 1</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(rows × cols) time and space. Each cell enters the queue once.</p>
+<p><strong>Common mistakes.</strong> Starting from the 1s. Marking a cell when it leaves the queue instead of when it enters, which adds it several times.</p>
+<p><strong>Follow-up.</strong> &quot;Can you do it without a queue?&quot; Yes, with DP in two passes. The first goes from the top-left and looks up and left. The second goes from the bottom-right and looks down and right. It uses O(1) space besides the output.</p></div></details><div class="notes"><label for="note-d29-p2">My notes: what did I miss?</label><textarea id="note-d29-p2" data-note="d29-p2"></textarea><div class="saved"></div></div></section>
+<p><strong>Time. Stop writing.</strong> Take your break: water, one line of notes, no solutions.</p>
+<h2 id="round2">Coding round 2</h2>
+<p><strong>45 minutes, two problems.</strong> Same rules. Pay attention to whether your explanations are becoming shorter than in round 1. That is the first sign of tiredness.</p>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Coding 2A</span><h2 id="s-find-the-duplicate-number">Find the Duplicate Number</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d29-p3" data-key="d29-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/find-the-duplicate-number/" target="_blank" rel="noopener">LeetCode 287</a></p><p><strong>The problem.</strong> A list <code>nums</code> holds n + 1 whole numbers, each between 1 and n. Exactly one value appears more than once, perhaps many times. Return that value. You may <strong>not</strong> change the list, and you may use only O(1) extra space.</p>
+<div class="ex">[4, 1, 3, 2, 3]   -&gt;  3
+[2, 2, 2]         -&gt;  2
+[1, 1]            -&gt;  1</div>
+<p>n is at most 100,000.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the round: first write down the easy solutions and say which rule each one breaks. Then look at the range: every value is also a valid position in the list.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>After the round: read the list as links. From position <code>i</code>, go to position <code>nums[i]</code>. What does it mean for two positions to link to the same place?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>After the round: it is a linked list with a cycle, and the cycle begins at the value you are looking for. Use slow and fast pointers from Day 9.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Pattern:</strong> slow and fast pointers, on links hidden inside a list.</p>
+<p><strong>Understand.</strong> With n + 1 numbers and only n possible values, at least one must repeat. The two rules remove the usual tools.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Idea</th><th>Time</th><th>Why it is not allowed or not enough</th></tr>
+</thead>
+<tbody>
+<tr><td>Compare every pair</td><td>O(n²)</td><td>too slow</td></tr>
+<tr><td>Set of values seen</td><td>O(n)</td><td>O(n) extra space</td></tr>
+<tr><td>Sort in place</td><td>O(n log n)</td><td>changes the list</td></tr>
+<tr><td>Binary search on the value</td><td>O(n log n)</td><td>allowed, a good second answer</td></tr>
+</tbody>
+</table></div>
+<p>For the last one: count how many numbers are at most <code>mid</code>. If the count is larger than <code>mid</code>, the duplicate is at most <code>mid</code>. Otherwise it is larger. Each count is one pass.</p>
+<p><strong>Key idea.</strong> Follow the links <code>i -&gt; nums[i]</code>, starting from position 0. For <code>[4, 1, 3, 2, 3]</code>:</p>
+<div class="ex">0 -&gt; 4 -&gt; 3 -&gt; 2
+          ^    |
+          +----+</div>
+<p>Positions 2 and 4 both hold a 3, so both link to position 3. Two arrows into one place make the start of a cycle, so the start of the cycle <strong>is</strong> the duplicate.</p>
+<div class="codewrap"><pre><code class="py">def findDuplicate(nums):
+    slow = nums[0]
+    fast = nums[nums[0]]
+    while slow != fast:                 # part 1: meet somewhere on the cycle
+        slow = nums[slow]
+        fast = nums[nums[fast]]
+    slow = 0
+    while slow != fast:                 # part 2: walk to the start of the cycle
+        slow = nums[slow]
+        fast = nums[fast]
+    return slow</code></pre></div>
+<p><strong>Why it works.</strong> No value is 0, so nothing links to position 0. We therefore start outside the cycle and walk into it, and the place where we enter has two arrows into it: one from outside and one from inside.</p>
+<p>Now part 2. When the pointers meet, slow has made <code>k</code> steps and fast <code>2k</code>. The difference, <code>k</code>, is a whole number of trips round the cycle. Let <code>a</code> be the number of steps from position 0 to the start of the cycle. A new pointer from 0 is there after <code>a</code> steps. The other pointer, after <code>a</code> more steps, has made whole trips plus <code>a</code> steps in total, so it is at the same place. They meet exactly at the start of the cycle.</p>
+<p><strong>Trace</strong> <code>[4, 1, 3, 2, 3]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Part</th><th>slow</th><th>fast</th></tr>
+</thead>
+<tbody>
+<tr><td>1, start</td><td>4</td><td>3</td></tr>
+<tr><td>1</td><td>3</td><td>3 (they meet)</td></tr>
+<tr><td>2, start</td><td>0</td><td>3</td></tr>
+<tr><td>2</td><td>4</td><td>2</td></tr>
+<tr><td>2</td><td>3</td><td>3 (return 3)</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) space, and the list is not changed.</p>
+<p><strong>Common mistakes.</strong> Returning the place where they meet in part 1; it is on the cycle, but not always at its start. Using the sum of the numbers, which works only if the duplicate appears exactly twice.</p>
+<p><strong>Follow-up.</strong> &quot;What if you may change the list?&quot; Go through the values, and mark position <code>value</code> by making the number there negative. If it is already negative, you have found the duplicate.</p>
+<p><strong>Scoring note.</strong> Few people invent this method in an interview. Clear alternatives plus the binary search is a good performance, roughly a 3.</p></div></details><div class="notes"><label for="note-d29-p3">My notes: what did I miss?</label><textarea id="note-d29-p3" data-note="d29-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Coding 2B</span><h2 id="s-maximal-square">Maximal Square</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d29-p4" data-key="d29-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/maximal-square/" target="_blank" rel="noopener">LeetCode 221</a></p><p><strong>The problem.</strong> <code>matrix</code> is a grid of the characters <code>&quot;0&quot;</code> and <code>&quot;1&quot;</code>. Find the largest square that contains only 1s, and return its <strong>area</strong>.</p>
+<div class="ex">1 0 1 1
+1 1 1 1
+0 1 1 1     -&gt;  9     (rows 1 to 3, columns 1 to 3)
+0 1 1 1
+
+0 0
+0 0         -&gt;  0</div>
+<p>The grid is at most 300 by 300.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the round: ask a question about one cell only. What is the largest square whose <strong>bottom-right corner</strong> is this cell?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>After the round: for a square of side 3 to end here, squares of side 2 must end above, on the left, and on the diagonal. Which of the three limits you?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Pattern:</strong> two-dimensional DP on a grid (Day 19).</p>
+<p><strong>Understand.</strong> The values are characters, not numbers. The answer is the area, not the side.</p>
+<p><strong>Brute force.</strong> Treat every cell as a top-left corner and try every size, checking all the cells. That is about O(m × n × min(m, n)²) work, far too slow for 300 by 300.</p>
+<p><strong>Key idea.</strong> The five steps:</p>
+<ol>
+<li><strong>State.</strong> <code>dp[r][c]</code> = the side of the largest square of 1s with its bottom-right corner at (r, c).</li>
+<li><strong>Recurrence.</strong> If the cell is <code>&quot;1&quot;</code>: 1 + the smallest of the cells above, left and diagonal. If it is <code>&quot;0&quot;</code>: 0.</li>
+<li><strong>Base cases.</strong> An extra row and column of zeros around the top and left.</li>
+<li><strong>Order.</strong> Row by row, left to right.</li>
+<li><strong>Answer.</strong> The largest value anywhere in the table, squared.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def maximalSquare(matrix):
+    rows, cols = len(matrix), len(matrix[0])
+    dp = [[0] * (cols + 1) for _ in range(rows + 1)]
+    side = 0
+    for r in range(1, rows + 1):
+        for c in range(1, cols + 1):
+            if matrix[r - 1][c - 1] == "1":
+                dp[r][c] = 1 + min(dp[r - 1][c], dp[r][c - 1], dp[r - 1][c - 1])
+                side = max(side, dp[r][c])
+    return side * side</code></pre></div>
+<p><strong>Why it works.</strong> A square of side k ending here contains three squares of side k − 1, which end above, on the left and on the diagonal. So the side can be at most 1 + the smallest of them. And if all three have side k − 1, together with this cell they cover the whole k by k square, so that size is really reached.</p>
+<p><strong>Trace</strong> of the table for the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Row</th><th>c = 0</th><th>c = 1</th><th>c = 2</th><th>c = 3</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>2</td><td>0</td><td>1</td><td>2</td><td>2</td></tr>
+<tr><td>3</td><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+</tbody>
+</table></div>
+<p>The largest side is 3, so the area is 9.</p>
+<p><strong>Complexity.</strong> O(m × n) time and space. One row is enough if you also keep the old diagonal value.</p>
+<p><strong>Common mistakes.</strong> Comparing with the number 1 instead of the character <code>&quot;1&quot;</code>. Returning the side. Reading the answer from the last cell instead of the largest one. Using the maximum of the neighbours.</p>
+<p><strong>Follow-up.</strong> &quot;Largest rectangle instead of square?&quot; The minimum trick no longer works. Treat each row as the ground of a histogram and use Largest Rectangle in Histogram from Day 10.</p></div></details><div class="notes"><label for="note-d29-p4">My notes: what did I miss?</label><textarea id="note-d29-p4" data-note="d29-p4"></textarea><div class="saved"></div></div></section>
+<p><strong>Time. Stop writing.</strong> Fifteen minutes of break. Eat something small.</p>
+<h2 id="design">System design round</h2>
+<p><strong>45 minutes, one question.</strong> Speak the whole time and draw as you go. Use the seven steps from Day 22.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Minutes</th><th>Step</th></tr>
+</thead>
+<tbody>
+<tr><td>0 to 5</td><td>Requirements, and what you leave out</td></tr>
+<tr><td>5 to 9</td><td>Numbers</td></tr>
+<tr><td>9 to 13</td><td>API</td></tr>
+<tr><td>13 to 18</td><td>Data model</td></tr>
+<tr><td>18 to 28</td><td>Diagram and main flow</td></tr>
+<tr><td>28 to 40</td><td>Deep dive into the hardest parts</td></tr>
+<tr><td>40 to 45</td><td>Failures, trade-offs, summary</td></tr>
+</tbody>
+</table></div>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">System design</span><h2 id="s-design-a-ticket-booking-system">Design a ticket-booking system</h2><label class="done"><input type="checkbox" id="done-d29-p5" data-key="d29-p5"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution</p><p><strong>The problem.</strong> Design a service that sells tickets for concerts and sports events. People choose seats on a map, the seats are held for a few minutes while they pay, and then they receive tickets. Two people must never get the same seat. For a famous artist, very many people arrive in the same minute that sales open.</p>
+<p>Set the timer for 45 minutes. Write your own requirements and numbers first.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the round: did you find the two hard parts? One is correctness: two people choosing one seat, and a hold that ends in the middle of a payment. The other is load: many people and few seats.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>After the round: for the first, which single database statement can take a seat only if it is still free? For the second, do all those people have to reach your database at all?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Requirements.</strong> What it must do:</p>
+<ul>
+<li>Show events, and a seat map with the status of each seat.</li>
+<li>Hold up to 6 chosen seats for 8 minutes.</li>
+<li>Take payment, then turn the hold into an order with tickets.</li>
+<li>Give seats back when the hold ends or the payment fails.</li>
+</ul>
+<p>What matters most: <strong>no seat is ever sold twice</strong>; the site survives a sudden rush; people are treated fairly. Left out, and say so: resale, dynamic prices, recommendations.</p>
+<p><strong>An important choice.</strong> For holding and buying, correctness wins over availability: it is better to answer &quot;please try again&quot; than to sell a seat twice. For showing the seat map, the opposite is true: a map that is two seconds old is fine.</p>
+<p><strong>Numbers</strong> (invented, for a very large event):</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Quantity</th><th>Estimate</th></tr>
+</thead>
+<tbody>
+<tr><td>Seats</td><td>50,000</td></tr>
+<tr><td>People arriving in the first minute</td><td>1,000,000, about 17,000 per second</td></tr>
+<tr><td>Requests if each page load makes 5</td><td>about 83,000 per second</td></tr>
+<tr><td>Orders, at 2.5 seats each</td><td>50,000 / 2.5 = 20,000</td></tr>
+<tr><td>Orders per second, if sold in 20 minutes</td><td>20,000 / 1,200, about 17</td></tr>
+</tbody>
+</table></div>
+<p><span class="insight">The rush is in people looking, not in tickets sold.</span> The final writes are few enough for one ordinary database. The task is to keep a million people from reaching it at once.</p>
+<p>Storage is small: 10,000 events a year with 10,000 seats on average is 100 million seat rows. At 200 bytes each that is about 20 GB a year.</p>
+<p><strong>API.</strong></p>
+<div class="ex">GET    /events/{event_id}/seats        -&gt; seat map with status (may be 2 s old)
+POST   /holds                          {event_id, seat_ids}
+         -&gt; 201 {hold_id, expires_at}   or   409 {seats that are taken}
+DELETE /holds/{hold_id}                -&gt; give the seats back
+POST   /orders                         {hold_id, payment_token}
+         -&gt; 202 {order_id, status: "PENDING"}
+GET    /orders/{order_id}              -&gt; PENDING, CONFIRMED or FAILED</div>
+<p>The two POST requests carry an <strong>idempotency key</strong>: a random ID made by the client. If the same request arrives twice, because someone clicked twice or the network retried, the server returns the first result and does nothing new.</p>
+<p><strong>Data model</strong>, in a relational database, because we need transactions.</p>
+<div class="ex">seats   (event_id, seat_id)  primary key
+        section, row, number, price
+        status            FREE | HELD | SOLD
+        hold_id           empty when FREE
+        hold_expires_at
+
+holds   hold_id primary key, user_id, event_id, expires_at, status
+orders  order_id primary key, hold_id UNIQUE, user_id, amount, status, payment_ref</div>
+<p>One row per seat and event makes &quot;is this seat free?&quot; a question about a single row. <code>UNIQUE</code> on <code>hold_id</code> means that one hold can never become two orders.</p>
+<p><strong>Diagram.</strong></p>
+<div class="ex"> users --&gt; CDN (static pages, images)
+   |
+   v
+ waiting room --(signed pass)--&gt; API gateway --&gt; event service --&gt; cache (seat maps)
+                                     |
+                                     +--&gt; booking service --&gt; database, split by event
+                                     |         |                   (seats, holds, orders)
+                                     |         +--&gt; payment provider
+                                     |         +--&gt; queue --&gt; tickets, e-mail
+                                     |
+                                     +--&gt; expiry worker (gives back old holds)</div>
+<p><strong>Main flow.</strong> A seat moves through three states.</p>
+<div class="ex">          hold                payment succeeds
+ FREE -----------&gt;  HELD  -----------------------&gt; SOLD
+   ^                  |
+   +------------------+
+    8 minutes pass, user cancels, or payment fails</div>
+<ol>
+<li>The user passes the waiting room and loads the seat map from the cache.</li>
+<li>They choose seats. The booking service tries to hold them in the database.</li>
+<li>They pay within 8 minutes.</li>
+<li>The seats become SOLD, and a message goes into a queue. A worker creates the tickets and sends the e-mail.</li>
+</ol>
+<h3>Deep dive 1: no double booking</h3>
+<p>The dangerous version is: read the seat, see that it is FREE, then write HELD. Two requests can both read FREE before either one writes. Instead, put the check <strong>inside</strong> the write:</p>
+<div class="ex">BEGIN;
+UPDATE seats
+SET    status = 'HELD', hold_id = :hold, hold_expires_at = now() + 8 minutes
+WHERE  event_id = :event
+AND    seat_id IN (:seat_ids)
+AND    (status = 'FREE' OR (status = 'HELD' AND hold_expires_at &lt; now()));
+
+-- rows changed = seats requested?   yes: insert the hold, COMMIT
+--                                   no:  ROLLBACK, answer 409</div>
+<p>The database locks each row while it is being changed. The second request waits, checks the condition again, finds that the seat is no longer free, and changes nothing. The count of changed rows gives <strong>all or nothing</strong>: nobody receives two of the three seats they wanted.</p>
+<p>One danger remains. If one request locks seat 1 and then wants 2, while another locks 2 and then wants 1, each waits for the other: a <strong>deadlock</strong>. Lock the rows in a fixed order, by seat number, before the update (<code>SELECT ... ORDER BY seat_id FOR UPDATE</code>).</p>
+<p>Notice the last line of the condition. A hold that has run out counts as free, even if nobody has cleaned it up yet. So correctness does not depend on the expiry worker. The worker only keeps the seat map tidy.</p>
+<h3>Deep dive 2: a hold that ends during payment</h3>
+<p>A user presses &quot;pay&quot; at 7:58. The payment takes 10 seconds. Meanwhile the hold ends and somebody else takes the seat. To prevent this:</p>
+<ol>
+<li>When the order arrives, check in one transaction that the hold is still valid, create the order as PENDING, and <strong>extend the hold</strong> by 10 minutes.</li>
+<li>Ask the payment provider to <strong>authorise</strong> the amount: the money is reserved on the card, but not taken.</li>
+<li>In one transaction, set the seats to SOLD where <code>hold_id</code> is still this hold. Check the number of rows.</li>
+<li>If all the rows changed, <strong>capture</strong> the money and confirm the order. If not, cancel the authorisation. Nobody paid for a seat they did not get.</li>
+</ol>
+<p>What if the provider does not answer? The order stays PENDING. A background job asks the provider about old pending orders, using our order ID, and completes or cancels them. Never guess: &quot;no answer&quot; does not mean &quot;not paid&quot;.</p>
+<h3>Deep dive 3: the sudden rush</h3>
+<p><strong>A waiting room.</strong> Before sales open, everybody sees a simple page served by the CDN, a network of servers close to users. It costs our own system almost nothing. When sales open, everyone who is waiting gets a random place in the queue, so arriving with a faster computer does not help. People who come later join at the end.</p>
+<p>The waiting room then lets people in at a rate the system can serve. If 5,000 people can shop at once and each stays about 5 minutes, let in 5,000 / 5 = 1,000 per minute. Each one receives a signed pass that ends after some minutes, and the gateway refuses requests without it.</p>
+<p><strong>A cached seat map.</strong> Refresh it every second or two. Sometimes a user will click a seat that has just been taken and receive a 409. That is acceptable, because the hold is what decides.</p>
+<p><strong>Fewer collisions.</strong> If everybody tries for the same front seats, most holds fail. Offer &quot;best available&quot;: the server chooses the seats, and can spread buyers over different rows.</p>
+<p><strong>Splitting the data.</strong> Split by <code>event_id</code>, so all the seats of an event are in one database and a hold is a normal local transaction. A famous event is a hot spot, but with the waiting room it needs only some hundreds of writes per second.</p>
+<p><strong>Bots.</strong> Limit seats per account and per card, require a login before the queue, and limit requests per account.</p>
+<h3>Failure cases</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>What fails</th><th>What happens</th></tr>
+</thead>
+<tbody>
+<tr><td>Booking service stops after taking a hold</td><td>The hold ends by its time, and the seats are free again</td></tr>
+<tr><td>Database primary stops</td><td>Holds and orders stop until a replica takes over. The replica must have every confirmed write, so copy synchronously</td></tr>
+<tr><td>Cache is lost</td><td>Seat maps come from a read replica, slower. Let in fewer people for a while</td></tr>
+<tr><td>Payment provider is slow</td><td>Orders stay PENDING, holds are extended, the background job completes them</td></tr>
+<tr><td>E-mail worker stops</td><td>Messages wait in the queue. Tickets are also visible in the account</td></tr>
+<tr><td>Waiting room fails</td><td>Let nobody new in. Users with a pass can continue</td></tr>
+</tbody>
+</table></div>
+<h3>Trade-offs</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>Choice</th><th>Gain</th><th>Price</th></tr>
+</thead>
+<tbody>
+<tr><td>Holds in the database</td><td>One source of truth, simple to reason about</td><td>More database writes than with a fast in-memory store</td></tr>
+<tr><td>Holds in an in-memory store with a time limit</td><td>Very fast, ends by itself</td><td>Two systems can disagree, so the database must still check at the sale</td></tr>
+<tr><td>Holds of 8 minutes</td><td>Enough time to pay</td><td>Unsold seats are blocked for a while. Shorter holds put pressure on users</td></tr>
+<tr><td>Random order in the queue</td><td>Fair, no reason to refresh</td><td>Someone who came an hour early gets no benefit</td></tr>
+</tbody>
+</table></div>
+<p><strong>Common mistakes.</strong> Checking and then writing in two separate steps. Using one big lock for the whole event, which makes all buyers wait for each other. Letting correctness depend on a clean-up job. Taking money before the seat is certain. Starting with many servers and message queues without having done the numbers.</p>
+<p><strong>Follow-ups an interviewer may ask.</strong></p>
+<ul>
+<li><em>&quot;What about standing areas without seat numbers?&quot;</em> Keep a counter per area and reduce it with the same kind of condition: <code>SET free = free - 2 WHERE free &gt;= 2</code>. For a very large area, split the counter into several smaller ones.</li>
+<li><em>&quot;How does the seat map update live?&quot;</em> Send changes over an open connection such as server-sent events, or let the client ask every two seconds. Asking is simpler, and good enough.</li>
+<li><em>&quot;How do you test that no seat is sold twice?&quot;</em> Send thousands of parallel requests for a few seats and check that each seat has at most one order. In production, run a regular check that compares SOLD seats with confirmed orders.</li>
+</ul></div></details><div class="notes"><label for="note-d29-p5">My notes: what did I miss?</label><textarea id="note-d29-p5" data-note="d29-p5"></textarea><div class="saved"></div></div></section>
+<p><strong>Time. Stop drawing.</strong> Take a proper lunch. Do not read the design solution yet.</p>
+<h2 id="behavioral">Behavioral round</h2>
+<p><strong>45 minutes, six questions.</strong> Answer each one out loud, as if to a person, in about two minutes. Then ask yourself one follow-up, such as &quot;what would you do differently?&quot;, and answer that too. Use the stories you wrote on Day 28.</p>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Behavioral</span><h2 id="s-behavioral-round">Behavioral round</h2><label class="done"><input type="checkbox" id="done-d29-p6" data-key="d29-p6"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution</p><p><strong>The questions.</strong> Read one, wait ten seconds, and speak.</p>
+<ol>
+<li>Tell me about the project you are most proud of. What was your part in it?</li>
+<li>Tell me about a time you disagreed with a colleague or a manager about a technical decision.</li>
+<li>Tell me about something that failed, or a mistake you made.</li>
+<li>Tell me about a time you had to deliver something with unclear requirements or too little time.</li>
+<li>Tell me about a time you helped a group move forward without being its leader.</li>
+<li>Tell me about critical feedback you received, and what you did with it.</li>
+</ol>
+<p>Use the last ten minutes to ask your two best questions to an imagined interviewer.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the round: listen to the recording. For each answer, can you hear the four STAR parts from Day 28: situation, task, action, result? Which part took the longest?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>After the round: count how often you said &quot;we&quot; and how often &quot;I&quot;. Then look for one number in each result.</p></div></details>
+<details class="sol"><summary>Show what strong answers contain and the scoring table</summary><div class="d-body"><p>There is no single right answer, but strong ones share a shape: about 30 seconds of situation and task, most of the time on <strong>your</strong> actions and your reasons, then a result and what you learned.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Question</th><th>A strong answer contains</th><th>A weak answer sounds like</th></tr>
+</thead>
+<tbody>
+<tr><td>1. Proud project</td><td>The problem and who had it; one hard decision and the alternatives; your own part, clearly separated; a result with a number</td><td>A tour of the technology, with &quot;we&quot; all the time</td></tr>
+<tr><td>2. Disagreement</td><td>The other view, described fairly; how you looked for evidence; how it was decided; what you did if you lost</td><td>&quot;I was right, and in the end they saw it&quot;</td></tr>
+<tr><td>3. Failure</td><td>A real mistake that was yours; how you noticed and reported it; the repair; a change that prevents it next time</td><td>A hidden strength (&quot;I work too hard&quot;), or somebody else&#39;s fault</td></tr>
+<tr><td>4. Unclear or short of time</td><td>The questions you asked; what you cut and why; who agreed; what was delivered and when</td><td>&quot;I worked every weekend&quot; with no choices made</td></tr>
+<tr><td>5. Leading without a title</td><td>What blocked the group; how you brought people together; how you shared the credit; what changed</td><td>&quot;I told everyone what to do&quot;, or you did it all alone</td></tr>
+<tr><td>6. Feedback</td><td>The feedback in plain words; your first reaction, honestly; what you changed; a sign that it worked</td><td>Feedback that is really praise, or explaining why it was wrong</td></tr>
+</tbody>
+</table></div>
+<p><strong>One answer, shown in short form</strong>, for question 3:</p>
+<ul>
+<li><strong>Situation:</strong> &quot;I was responsible for a nightly import of customer orders.&quot;</li>
+<li><strong>Task:</strong> &quot;I had to add a new field before the end of the week.&quot;</li>
+<li><strong>Action:</strong> &quot;I tested with a small file and released it. The real file had empty values in that field, and the import stopped at two in the morning. I saw the alert, went back to the old version within 20 minutes, and wrote to the affected team myself. The next day I added a test with a copy of real data, and a step that skips bad rows and reports them.&quot;</li>
+<li><strong>Result:</strong> &quot;The orders arrived three hours late, once. In the following six months the new step caught four bad files, and none of them stopped the import. I learned to ask what real data looks like before I test.&quot;</li>
+</ul>
+<p>It works because the mistake is real and was the speaker&#39;s own, the reaction was quick and open, and the last part shows a change that lasted. Do not copy it. Interviewers ask for details, and only your own stories have them.</p>
+<p><strong>Scoring table.</strong> Give each of the six answers 1 to 4 in every row, then take the average of each row.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Area</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+</thead>
+<tbody>
+<tr><td>Structure</td><td>No clear story</td><td>A story, but hard to follow or longer than 3 minutes</td><td>Clear start, action and end in about 2 minutes</td><td>Clear, short, and it answers exactly the question asked</td></tr>
+<tr><td>Your own part</td><td>Only &quot;we&quot;</td><td>Your part is mentioned</td><td>Your actions are clear</td><td>Your actions, your reasons and the alternatives are clear</td></tr>
+<tr><td>Result</td><td>None</td><td>&quot;It went well&quot;</td><td>A concrete result</td><td>A result with a number and its effect on people or the business</td></tr>
+<tr><td>Reflection</td><td>None, or blames others</td><td>A general lesson</td><td>A specific lesson</td><td>A specific lesson, and an example of using it later</td></tr>
+</tbody>
+</table></div>
+<p><strong>Common mistakes.</strong> Using the same story three times; try to have at least four different ones. Spending two minutes on background. Speaking badly of a former colleague. Making up details, which falls apart at the first follow-up question.</p></div></details><div class="notes"><label for="note-d29-p6">My notes: what did I miss?</label><textarea id="note-d29-p6" data-note="d29-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="score">Score the four rounds</h2>
+<p>Take a real break first. Then open the solutions, listen to the recordings at a faster speed, and score. Be strict and be fair: you are judging the performance, not yourself.</p>
+<p><strong>Coding rounds.</strong> One score per area for each round. The table is the same as on Day 7.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Area</th><th>2</th><th>3</th><th>4</th></tr>
+</thead>
+<tbody>
+<tr><td>Problem solving</td><td>Brute force only</td><td>Good idea with small stumbles</td><td>Good idea, justified, alternatives named</td></tr>
+<tr><td>Coding</td><td>Works after several fixes</td><td>Clean, small slips you caught</td><td>Correct at the first attempt</td></tr>
+<tr><td>Communication</td><td>Explained at the end</td><td>Thought out loud mostly</td><td>Plan first, then steady explanation</td></tr>
+<tr><td>Testing</td><td>Only the given example</td><td>One example and one edge case</td><td>Found your own bug by tracing</td></tr>
+</tbody>
+</table></div>
+<p><strong>System design round.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Area</th><th>2</th><th>3</th><th>4</th></tr>
+</thead>
+<tbody>
+<tr><td>Requirements</td><td>Some, no limits set</td><td>Clear list, and what is left out</td><td>Also says which quality matters most, and why</td></tr>
+<tr><td>Numbers</td><td>None, or not used</td><td>Reasonable estimates</td><td>A number changed the design</td></tr>
+<tr><td>Design</td><td>Boxes without a clear flow</td><td>Works from request to response</td><td>Simple, and every part has a reason</td></tr>
+<tr><td>Depth</td><td>Names of tools only</td><td>One hard part solved correctly</td><td>Two hard parts, with failure cases</td></tr>
+</tbody>
+</table></div>
+<p><strong>Behavioral round.</strong> Use the scoring table in the solution of that round.</p>
+<p>A score of 1 in any area means that part was missing. <strong>About 3 in every area is a passing level.</strong> Do not average the rounds together: one very good round does not usually hide a very weak one.</p>
+<details class="check"><summary><b>Check yourself.</b> You scored 3 or more in every area of round 1, but communication fell from 3 to 1 in round 2. What does that tell you?</summary><div class="d-body"><p>It is tiredness, not a missing skill. Learning more algorithms will not help. Practise two rounds in a row, use the breaks properly, eat something, and prepare one sentence for when you go quiet: &quot;Let me say what I&#39;m thinking.&quot;</p></div></details>
+<h2 id="fix">Decide what to fix</h2>
+<p>You will have a long list of small problems. <span class="insight">Fix one or two things, not ten.</span> With little time left, choose with these three questions, in order.</p>
+<ol>
+<li><strong>What cost me the most points?</strong> A missing requirement phase loses more than a small slip in the code.</li>
+<li><strong>Did it happen in more than one round?</strong> Something you see twice is a habit. Once may be chance.</li>
+<li><strong>Can I improve it in a few days?</strong> Structure, talking and testing improve quickly. A completely new topic does not.</li>
+</ol>
+<div class="tbl"><table>
+<thead>
+<tr><th>What you saw</th><th>What to do now</th></tr>
+</thead>
+<tbody>
+<tr><td>Did not recognise a pattern</td><td>Do the drills from Days 7, 14 and 21 again. Read only the first line of old problems and name the technique</td></tr>
+<tr><td>Knew the idea, code did not come</td><td>Write three templates a day from memory</td></tr>
+<tr><td>Ran out of time</td><td>Set an alarm at minute 8: by then you must have said your plan</td></tr>
+<tr><td>Many small bugs</td><td>Trace one small example before you say &quot;done&quot;, every time</td></tr>
+<tr><td>Long silences</td><td>Explain solved problems out loud, five minutes a day</td></tr>
+<tr><td>Design without direction</td><td>Write the seven steps and their minutes at the top of the page before you begin</td></tr>
+<tr><td>Behavioral answers too long</td><td>Tell each story in 90 seconds, then add only what is missing</td></tr>
+<tr><td>Later rounds much weaker</td><td>Do two rounds in a row once more, and plan food, water and breaks</td></tr>
+</tbody>
+</table></div>
+<p>Write your choice as one sentence with an action in it: &quot;Before every solution I will trace one edge case out loud.&quot; A goal such as &quot;be better at testing&quot; does not tell you what to do.</p>
+<p>If the loop went badly, that is useful: the weak place showed itself while it was still free of charge. If your real interview is close, do not try to repair everything. Protect your strong areas, fix one habit, and sleep well.</p>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why should you not look at the solutions between rounds?</summary><div class="d-body"><p>On the real day you will not know how a round went. You practise starting the next round fresh, and a bad result would affect the rounds that follow.</p></div></details>
+<details class="q"><summary>You are at minute 25 of a 45-minute round and still on the first of two problems. What do you do?</summary><div class="d-body"><p>Say what is left to do, then move on. One finished problem and good progress on the second usually beats two halves of the first.</p></div></details>
+<details class="q"><summary>Why does &quot;read the seat, then mark it as held&quot; allow double booking?</summary><div class="d-body"><p>Two requests can both read &quot;free&quot; before either of them writes. Put the check inside the write, and look at the number of rows changed.</p></div></details>
+<details class="q"><summary>In the ticket system, why do a million visitors not need a million database writes?</summary><div class="d-body"><p>There are only 50,000 seats, so about 20,000 orders. A waiting room and a cached seat map take the rest of the load.</p></div></details>
+<details class="q"><summary>A payment provider does not answer in time. Is the order failed?</summary><div class="d-body"><p>Not known. Keep it pending, and ask the provider later with your order ID. Then confirm or cancel.</p></div></details>
+<details class="q"><summary>What is an idempotency key for?</summary><div class="d-body"><p>It lets the server recognise a repeated request and return the first result, so a double click or a retry does not create a second hold or order.</p></div></details>
+<details class="q"><summary>Which part of a behavioral answer should take the most time?</summary><div class="d-body"><p>Your own actions and the reasons for them. Keep the situation and task to about 30 seconds.</p></div></details>
+<details class="q"><summary>You have ten weak points and three days. How do you choose?</summary><div class="d-body"><p>Take the one that cost the most, that appeared in more than one round, and that can improve in a few days. Fix one or two only.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Finish scoring, and write one line per round in your mistake log.</li>
+<li>Write your one or two fixes as sentences with an action, and put them where you will see them.</li>
+<li>Redo from a blank file the one coding problem that went worst.</li>
+<li>Stop there. You have done five hours of hard work, and rest is part of the plan.</li>
+<li>Tomorrow: the final review, and a plan for the week of your interview.</li>
+</ol>

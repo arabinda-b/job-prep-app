@@ -58,37 +58,37 @@ export const roadmap: Week[] = [
       {
         "day": 8,
         "title": "Binary search",
-        "written": false
+        "written": true
       },
       {
         "day": 9,
         "title": "Linked lists",
-        "written": false
+        "written": true
       },
       {
         "day": 10,
         "title": "Stacks and queues",
-        "written": false
+        "written": true
       },
       {
         "day": 11,
         "title": "Heaps, sorting and top-k",
-        "written": false
+        "written": true
       },
       {
         "day": 12,
         "title": "Trees I: traversal and recursion",
-        "written": false
+        "written": true
       },
       {
         "day": 13,
         "title": "Trees II: binary search trees and tries",
-        "written": false
+        "written": true
       },
       {
         "day": 14,
         "title": "Week 2 review and second mock interview",
-        "written": false
+        "written": true
       }
     ]
   },
@@ -100,37 +100,37 @@ export const roadmap: Week[] = [
       {
         "day": 15,
         "title": "Graphs I: BFS, DFS and grids",
-        "written": false
+        "written": true
       },
       {
         "day": 16,
         "title": "Graphs II: ordering, connectivity and shortest paths",
-        "written": false
+        "written": true
       },
       {
         "day": 17,
         "title": "Recursion and backtracking",
-        "written": false
+        "written": true
       },
       {
         "day": 18,
         "title": "Dynamic programming I: one dimension",
-        "written": false
+        "written": true
       },
       {
         "day": 19,
         "title": "Dynamic programming II: grids, two strings and knapsack",
-        "written": false
+        "written": true
       },
       {
         "day": 20,
         "title": "Greedy algorithms and intervals",
-        "written": false
+        "written": true
       },
       {
         "day": 21,
         "title": "Week 3 review, bit tricks and third mock interview",
-        "written": false
+        "written": true
       }
     ]
   },
@@ -142,51 +142,50 @@ export const roadmap: Week[] = [
       {
         "day": 22,
         "title": "System design I: the method and the building blocks",
-        "written": false
+        "written": true
       },
       {
         "day": 23,
         "title": "System design II: data, caching and messaging",
-        "written": false
+        "written": true
       },
       {
         "day": 24,
         "title": "System design III: full designs",
-        "written": false
+        "written": true
       },
       {
         "day": 25,
         "title": "Object-oriented design and concurrency",
-        "written": false
+        "written": true
       },
       {
         "day": 26,
         "title": "AI engineering I: building on LLMs",
-        "written": false
+        "written": true
       },
       {
         "day": 27,
         "title": "AI engineering II: agents, serving and LLM system design",
-        "written": false
+        "written": true
       },
       {
         "day": 28,
         "title": "Behavioral interviews and your story",
-        "written": false
+        "written": true
       },
       {
         "day": 29,
         "title": "Full mock loop",
-        "written": false
+        "written": true
       },
       {
         "day": 30,
         "title": "Final review and interview-week plan",
-        "written": false
+        "written": true
       }
     ]
   }
 ];
 
 export const allDays = roadmap.flatMap((week) => week.days);
-export const writtenCount = allDays.filter((day) => day.written).length;

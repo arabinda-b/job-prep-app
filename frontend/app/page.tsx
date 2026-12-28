@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
-import { allDays, writtenCount } from "@/lib/roadmap";
+import { problemKeys, readLesson, writtenDays } from "@/lib/course";
+import { allDays } from "@/lib/roadmap";
 import { tracks } from "@/lib/tracks";
 
 const steps: { icon: IconName; title: string; text: string }[] = [
@@ -9,6 +10,8 @@ const steps: { icon: IconName; title: string; text: string }[] = [
   { icon: "target", title: "Practise on your own", text: "Try problems with hints first, and open the solution only when you need it." },
 ];
 
+const problemCount = writtenDays.flatMap((day) => problemKeys(readLesson(day.day))).length;
+
 const questions = [
   {
     q: "Where should I start?",
@@ -16,7 +19,7 @@ const questions = [
   },
   {
     q: "What is available now?",
-    a: `The track pages and the ${allDays.length}-day course outline. ${writtenCount} lessons are written and are being moved into this site.`,
+    a: `All ${allDays.length} lessons of the software engineering course, with worked examples, practice problems and solutions. The AI and backend content is planned.`,
   },
   {
     q: "How much time does the course take?",
@@ -41,14 +44,14 @@ export default function HomePage() {
               <Link href="/tracks/software-engineer" className="button button-primary">
                 Explore the software track <Icon name="arrow" size={18} />
               </Link>
-              <Link href="/tracks/software-engineer#roadmap" className="button">
+              <Link href="/tracks/software-engineer/30-day-course" className="button">
                 View the 30-day roadmap
               </Link>
             </div>
             <dl className="stats">
               <div><dt>Tracks</dt><dd>{tracks.length}</dd></div>
               <div><dt>Days in the course</dt><dd>{allDays.length}</dd></div>
-              <div><dt>Lessons written</dt><dd>{writtenCount}</dd></div>
+              <div><dt>Problems</dt><dd>{problemCount}</dd></div>
             </dl>
           </div>
           <figure className="code-window">

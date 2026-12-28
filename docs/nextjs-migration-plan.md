@@ -1,6 +1,6 @@
 # Plan: turn the 30-day course into a Next.js interview prep app
 
-Written 2026-12-26. Phase 1 is under way.
+Written 2026-12-26. The app and all 30 lessons are built: the seven original ones, and days 8 to 30 written afterwards. Differences from this plan: the course outline is in `frontend/lib/roadmap.ts` rather than validated JSON, the lessons were copied so `legacy/` still works, and Playwright tests are not yet added.
 
 ## Goal
 

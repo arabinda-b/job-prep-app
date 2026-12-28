@@ -6,11 +6,13 @@ A web app for software engineering interview preparation, organised into tracks.
 
 | Track | Covers | Status |
 |---|---|---|
-| Software Engineer | Data structures, algorithms, system design and behavioral rounds | Track page ready; 30-day course being moved into the app |
+| Software Engineer | Data structures, algorithms, system design and behavioral rounds | 30-day course: all 30 lessons available |
 | AI Engineer | Building, evaluating and serving LLM applications | Track page ready; content planned |
 | Backend Engineer | APIs, databases, caching, queues and distributed systems | Track page ready; content planned |
 
-The 30-day course began as a standalone HTML page. The first seven lessons are written, and the remaining days are outlined. Until it moves into the app, open `legacy/index.html` in a browser to read it.
+The 30-day course began as a standalone HTML page. Days 1 to 7 come from that page, and days 8 to 30 were written for this app.
+
+Lessons are HTML files in `frontend/content/`. To add one, add the file and mark its day as written in `frontend/lib/roadmap.ts`.
 
 ## Run it locally
 
@@ -28,6 +30,7 @@ Then open http://localhost:3000.
 |---|---|
 | `npm run lint` | Runs ESLint |
 | `npm run typecheck` | Checks types |
+| `npm test` | Checks the lesson content |
 | `npm run build` | Creates a production build |
 
 ## Repository layout
@@ -43,7 +46,7 @@ To add or edit a track, change `frontend/lib/tracks.ts`.
 
 ## Deployment
 
-GitHub Actions runs lint, type checks and a build on every pull request and every push to `main`. Vercel deploys from the connected repository.
+GitHub Actions runs lint, type checks, tests and a build on every pull request and every push to `main`. Vercel deploys from the connected repository.
 
 ## Docs
 
