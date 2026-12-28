@@ -1,0 +1,424 @@
+<header class="hero"><p class="kicker">Week 4 · Day 30 of 30</p><h1>Final review and interview-week plan</h1><p class="lead">See the whole month on one page, choose the ten problems worth redoing, and leave with a clear plan for the last week, the day itself and whatever comes after.</p></header><p>Yesterday you sat a full mock loop. Today there is no new material and no timer. The work now is to keep what you have learned available, so that you can reach it under pressure, and to arrive rested.</p>
+<p>An unfinished course is not a reason to panic. Nobody walks into an interview having mastered everything. You need the common patterns ready, a method for problems you have not seen, and a voice that keeps explaining.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Problem 1</td><td>Pattern sheet from memory</td><td></td><td>On this page</td></tr><tr><td>Problem 2</td><td>Redo your ten hardest problems</td><td></td><td>On this page</td></tr><tr><td>Problem 3</td><td>Interview-week checklist</td><td></td><td>On this page</td></tr></table></div>
+<p><strong>Do Problem 1 before you read the tables below.</strong> Take an empty sheet and write down every pattern you remember. What you fail to recall is the best possible list of what to review. If you read the tables first, you lose that information.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Block</th><th>What</th><th>Time</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Problem 1: pattern sheet from memory</td><td>40 min</td></tr>
+<tr><td>2</td><td>Compare with the tables and mark the gaps</td><td>30 min</td></tr>
+<tr><td>3</td><td>Problem 2: choose ten problems, redo the first two</td><td>60 min</td></tr>
+<tr><td>4</td><td>Problem 3: write your interview-week checklist</td><td>20 min</td></tr>
+</tbody>
+</table></div>
+<h2 id="coding">Coding on one page</h2>
+<p>Cover everything except the &quot;Signal&quot; column, and say the core move aloud. In the cost column, the first value is time and the second is extra space. n is the input size, k is a small given number, and V and E are the nodes and edges of a graph.</p>
+<h3>Arrays and strings</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>Pattern</th><th>Signal in the problem</th><th>Core move</th><th>Cost</th><th>Day</th></tr>
+</thead>
+<tbody>
+<tr><td>Running state</td><td>&quot;Best so far&quot; in one pass</td><td>Carry a few variables about the past</td><td>O(n), O(1)</td><td>1, 2</td></tr>
+<tr><td>Read and write pointers</td><td>&quot;In place&quot;, &quot;remove&quot;</td><td>Copy the keepers to <code>write</code></td><td>O(n), O(1)</td><td>2</td></tr>
+<tr><td>Hash set or map</td><td>&quot;Seen before&quot;, &quot;pair&quot;, &quot;count&quot;, &quot;group&quot;</td><td>Replace an inner search with a lookup</td><td>O(n), O(n)</td><td>3</td></tr>
+<tr><td>Two pointers</td><td>Sorted input, pairs, palindromes</td><td>Discard the end that cannot help</td><td>O(n), O(1)</td><td>4</td></tr>
+<tr><td>Sliding window</td><td>&quot;Longest&quot; or &quot;shortest&quot; contiguous part</td><td>Grow right, shrink left</td><td>O(n), O(1) or O(k)</td><td>5</td></tr>
+<tr><td>Prefix sums</td><td>Many range sums; subarray sum equals k</td><td>Subtract two totals; look up earlier totals</td><td>O(n), O(n)</td><td>6</td></tr>
+<tr><td>Kadane</td><td>Largest sum of a contiguous part</td><td><code>max(x, current + x)</code></td><td>O(n), O(1)</td><td>6</td></tr>
+<tr><td>Binary search</td><td>Sorted, or &quot;smallest value that works&quot;</td><td>Halve the range, keep the side that can hold the answer</td><td>O(log n), O(1)</td><td>8</td></tr>
+<tr><td>Merge intervals</td><td>Start and end times</td><td>Sort by start, compare with the last one</td><td>O(n log n), O(n)</td><td>20</td></tr>
+<tr><td>Greedy</td><td>One local choice is provably safe</td><td>Take it and never go back</td><td>often O(n) or O(n log n)</td><td>20</td></tr>
+<tr><td>Bit tricks</td><td>&quot;Appears once&quot;, &quot;no extra space&quot;, powers of 2</td><td><code>x ^ x</code> is 0; <code>x &amp; (x - 1)</code> clears the lowest 1</td><td>O(n), O(1)</td><td>21</td></tr>
+</tbody>
+</table></div>
+<h3>Data structures</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>Pattern</th><th>Signal in the problem</th><th>Core move</th><th>Cost</th><th>Day</th></tr>
+</thead>
+<tbody>
+<tr><td>Linked list links</td><td>Reverse, merge, remove a node</td><td>Save <code>next</code> before changing it; use a dummy head</td><td>O(n), O(1)</td><td>9</td></tr>
+<tr><td>Fast and slow</td><td>Cycle, middle, nth from the end</td><td>Two speeds, or a fixed gap</td><td>O(n), O(1)</td><td>9</td></tr>
+<tr><td>Stack</td><td>Matching pairs, nesting, &quot;most recent&quot;</td><td>Push on open, check on close</td><td>O(n), O(n)</td><td>10</td></tr>
+<tr><td>Monotonic stack</td><td>&quot;Next greater&quot;, &quot;next smaller&quot;</td><td>Pop everything the new value answers</td><td>O(n), O(n)</td><td>10</td></tr>
+<tr><td>Heap</td><td>&quot;Top k&quot;, &quot;k-th&quot;, &quot;smallest next&quot;</td><td>Keep k items, the worst on top</td><td>O(n log k), O(k)</td><td>11</td></tr>
+<tr><td>Two heaps</td><td>Median of a stream</td><td>Lower half in one, upper half in the other</td><td>O(log n) per item</td><td>11</td></tr>
+<tr><td>Tree recursion</td><td>Depth, balance, paths</td><td>Ask each child, combine, return</td><td>O(n), O(height)</td><td>12</td></tr>
+<tr><td>Tree level order</td><td>&quot;Level by level&quot;, &quot;right side view&quot;</td><td>Queue, one level per round</td><td>O(n), O(width)</td><td>12</td></tr>
+<tr><td>Binary search tree</td><td>Sorted order in a tree</td><td>Go left or right; inorder gives sorted values</td><td>O(height) per search</td><td>13</td></tr>
+<tr><td>Trie</td><td>Many words, prefixes</td><td>One node per letter</td><td>O(word length)</td><td>13</td></tr>
+</tbody>
+</table></div>
+<h3>Graphs, search and dynamic programming</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>Pattern</th><th>Signal in the problem</th><th>Core move</th><th>Cost</th><th>Day</th></tr>
+</thead>
+<tbody>
+<tr><td>Grid or graph DFS</td><td>Count or measure regions</td><td>Mark visited on arrival, visit neighbours</td><td>O(V + E), O(V)</td><td>15</td></tr>
+<tr><td>BFS</td><td>Fewest steps, all steps equal</td><td>Queue; mark when adding</td><td>O(V + E), O(V)</td><td>15</td></tr>
+<tr><td>Topological sort</td><td>&quot;Before&quot;, prerequisites</td><td>Repeatedly take nodes with no open prerequisite</td><td>O(V + E), O(V)</td><td>16</td></tr>
+<tr><td>Union-find</td><td>Joining groups, redundant link</td><td>Compare roots, then merge</td><td>almost O(1) per operation</td><td>16</td></tr>
+<tr><td>Dijkstra</td><td>Cheapest path, no negative weights</td><td>Heap; always settle the nearest node</td><td>O(E log V), O(V + E)</td><td>16</td></tr>
+<tr><td>Minimum spanning tree</td><td>Connect everything at least cost</td><td>Repeatedly add the cheapest edge that reaches a new node</td><td>O(E log V) with a heap</td><td>16</td></tr>
+<tr><td>Backtracking</td><td>&quot;All&quot; combinations or arrangements</td><td>Choose, explore, undo</td><td>exponential</td><td>17</td></tr>
+<tr><td>One-dimensional DP</td><td>Count ways or best value up to i</td><td>State, transition, base case, order</td><td>states × work per state</td><td>18</td></tr>
+<tr><td>Two-dimensional DP</td><td>Grids, two strings</td><td>Table indexed by both positions</td><td>O(m × n)</td><td>19</td></tr>
+<tr><td>Knapsack</td><td>Choose items to reach a total</td><td>One row per item; loop direction decides reuse</td><td>O(items × total)</td><td>19</td></tr>
+</tbody>
+</table></div>
+<h3>If you do not recognise the problem</h3>
+<ol>
+<li><strong>Read the limit.</strong> n up to 20 suggests exponential, a few thousand suggests O(n²), and 100,000 suggests O(n log n) or better.</li>
+<li><strong>Say the brute force and its cost.</strong> What work does it repeat?</li>
+<li><strong>Is the repeated work a search?</strong> Hash map. <strong>A minimum or maximum?</strong> Heap or monotonic stack. <strong>A sum?</strong> Prefix sums. <strong>The same smaller problem?</strong> DP.</li>
+<li><strong>Is anything sorted, or would sorting help?</strong> Two pointers, binary search, intervals.</li>
+<li><strong>Are there things and connections between them?</strong> Then it is a graph, even if nobody says the word.</li>
+</ol>
+<details class="check"><summary><b>Check yourself.</b> &quot;Find the smallest daily capacity that lets us ship all parcels within 5 days.&quot; Which pattern?</summary><div class="d-body"><p>Binary search on the answer (Day 8). If a capacity works, every larger one works too, so there is one point where &quot;no&quot; becomes &quot;yes&quot;. Checking one capacity takes a single pass.</p></div></details>
+<h2 id="design">System design on one page</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>Step</th><th>Minutes</th><th>Leave it with</th></tr>
+</thead>
+<tbody>
+<tr><td>Requirements</td><td>5</td><td>3 or 4 features, what is out of scope, speed and reliability goals</td></tr>
+<tr><td>Numbers</td><td>5</td><td>Requests per second, storage per year, reads against writes</td></tr>
+<tr><td>API and data model</td><td>5</td><td>The main calls, the main tables, the key you look up by</td></tr>
+<tr><td>Diagram and main flow</td><td>10</td><td>One request followed from start to finish</td></tr>
+<tr><td>Deep dives</td><td>15</td><td>Two hard parts, with alternatives compared</td></tr>
+<tr><td>Failures and trade-offs</td><td>5</td><td>What breaks, what the user sees, what you gave up</td></tr>
+</tbody>
+</table></div>
+<div class="tbl"><table>
+<thead>
+<tr><th>When you see</th><th>Think of</th><th>And mention</th></tr>
+</thead>
+<tbody>
+<tr><td>Many more reads than writes</td><td>Cache, read replicas</td><td>Stale data, what expires and when</td></tr>
+<tr><td>Too much data for one machine</td><td>Sharding (splitting by a key)</td><td>Hot keys, moving data later</td></tr>
+<tr><td>Slow work inside a request</td><td>Queue and workers</td><td>Repeated messages, so make work safe to repeat</td></tr>
+<tr><td>Large files</td><td>Object storage and a CDN</td><td>Store only the address in the database</td></tr>
+<tr><td>One user can overload it</td><td>Rate limiter</td><td>Where the counter lives</td></tr>
+<tr><td>Live updates</td><td>Open connections, such as WebSocket</td><td>Reconnecting, users who are offline</td></tr>
+<tr><td>A post seen by many people</td><td>Prepare feeds on write, or build on read</td><td>Accounts with very many followers</td></tr>
+<tr><td>Money or stock</td><td>A transaction in one database</td><td>Idempotency keys</td></tr>
+</tbody>
+</table></div>
+<p>For <strong>object-oriented design</strong> (Day 25): name the things, give each class one job, show the main call, and say what happens when two threads arrive together. Protect a check and the change that follows it with <strong>one</strong> lock.</p>
+<h2 id="ai">AI engineering on one page</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>Topic</th><th>Remember</th><th>Day</th></tr>
+</thead>
+<tbody>
+<tr><td>Tokens and context</td><td>Prompt and reply share the window. Reserve space for the reply</td><td>26</td></tr>
+<tr><td>Temperature</td><td>Low means repeatable, not true</td><td>26</td></tr>
+<tr><td>Structured output</td><td>Parse, validate, retry with the error, stop after a few attempts</td><td>26</td></tr>
+<tr><td>RAG</td><td>Chunk, embed, store, retrieve, rerank, generate, check citations</td><td>26</td></tr>
+<tr><td>Wrong answer from RAG</td><td>First ask: was the right chunk retrieved?</td><td>26</td></tr>
+<tr><td>Evaluation</td><td>A fixed set, exact checks first, results by category</td><td>26</td></tr>
+<tr><td>Agent or workflow</td><td>If you know the steps, use a workflow</td><td>27</td></tr>
+<tr><td>Prompt injection</td><td>Assume the model can be fooled. Permissions limit the damage</td><td>27</td></tr>
+<tr><td>Risky actions</td><td>The model proposes, code checks, a person approves</td><td>27</td></tr>
+<tr><td>Cost and speed</td><td>Shorter output, caching, routing. Agents pay again for history</td><td>27</td></tr>
+</tbody>
+</table></div>
+<h2 id="behavioral">Behavioral on one page</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>Item</th><th>Remember (Day 28)</th></tr>
+</thead>
+<tbody>
+<tr><td>STAR</td><td>15% situation, 10% task, 60% action, 15% result and learning</td></tr>
+<tr><td>Subject</td><td>&quot;I&quot; for your actions, and names or roles for others</td></tr>
+<tr><td>Six stories</td><td>Proudest work, conflict, failure, leadership, unclear problem, pressure</td></tr>
+<tr><td>Introduction</td><td>Now, Proof, Path, Why here</td></tr>
+<tr><td>Weakness</td><td>Real, what it caused, what you do about it</td></tr>
+<tr><td>Questions to ask</td><td>Two or three, about real events</td></tr>
+<tr><td>Always</td><td>Only true stories</td></tr>
+</tbody>
+</table></div>
+<h2 id="python">Python reminders</h2>
+<p>These are the lines people most often look up. Type them once today from memory.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+from bisect import bisect_left
+from collections import Counter, defaultdict, deque
+
+nums = [5, 1, 4, 1]
+pairs = [("b", 2), ("a", 2), ("c", 9)]
+
+by_score = sorted(pairs, key=lambda p: (-p[1], p[0]))   # score down, then name up
+counts = Counter(nums).most_common(1)                    # [(1, 2)]
+groups = defaultdict(list)                               # a missing key starts as []
+
+queue = deque([1, 2])
+queue.append(3)
+first = queue.popleft()                                  # O(1); list.pop(0) is O(n)
+
+heap = nums[:]
+heapq.heapify(heap)                                      # smallest value at heap[0]
+smallest = heapq.heappop(heap)
+largest = -min(-x for x in nums)                         # store -x to get a max-heap
+
+place = bisect_left([1, 3, 3, 7], 3)                     # 1: first position with value &gt;= 3
+grid = [[0] * 3 for _ in range(2)]                       # NOT [[0] * 3] * 2</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr><th>Trap</th><th>What happens</th><th>Do this</th></tr>
+</thead>
+<tbody>
+<tr><td><code>[[0] * 3] * 2</code></td><td>Both rows are the same list</td><td>Build each row in a loop</td></tr>
+<tr><td><code>def f(items=[])</code></td><td>The list is shared between calls</td><td>Use <code>None</code>, then create it inside</td></tr>
+<tr><td><code>result.append(path)</code> in backtracking</td><td>Later changes alter the saved answer</td><td>Append <code>path[:]</code></td></tr>
+<tr><td><code>s += ch</code> in a long loop</td><td>Can cost O(n²)</td><td>Collect in a list, then <code>&quot;&quot;.join(parts)</code></td></tr>
+<tr><td><code>-7 // 2</code></td><td>Gives −4, not −3</td><td><code>int(-7 / 2)</code> rounds towards zero, for ordinary sizes</td></tr>
+<tr><td>Deep recursion</td><td><code>RecursionError</code> near 1,000 calls</td><td>Use your own stack</td></tr>
+</tbody>
+</table></div>
+<details class="check"><summary><b>Check yourself.</b> You need the largest value repeatedly from a changing collection. What do you write in Python 3.9?</summary><div class="d-body"><p>A heap of negated values: push <code>-x</code>, and negate again after popping. <code>heapq</code> keeps the smallest item on top, so the most negative number is the largest original value.</p></div></details>
+<h2 id="ten">How to choose the ten problems to redo</h2>
+<p>You have met more than 150 problems and drills this month. You cannot redo them all, and you should not try. <span class="insight">Redo the problems that you failed for a reason that will happen again.</span></p>
+<p>Go through your mistake log and give each problem points:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Question</th><th>Points</th></tr>
+</thead>
+<tbody>
+<tr><td>I did not recognise the pattern</td><td>3</td></tr>
+<tr><td>I knew the pattern and could not code it</td><td>2</td></tr>
+<tr><td>I had a bug that I did not find myself</td><td>1</td></tr>
+<tr><td>The pattern is common: hash map, window, binary search, tree, graph search, DP</td><td>2</td></tr>
+<tr><td>I cannot explain the solution right now</td><td>2</td></tr>
+</tbody>
+</table></div>
+<p>Take the highest scores, with these limits: at most two from the same pattern, at least six Medium, and at most one Hard. Leave out any problem that needs a trick you would never see again.</p>
+<p>Redo means: blank file, 25 minutes, talking aloud, a trace before you run it. If you fail, read the solution, close it, and write it again <strong>the same day</strong>. Then return two days later.</p>
+<h2 id="week">The last seven days</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>Day</th><th>Main work (up to 2 hours)</th><th>Light work</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>7 before</strong></td><td>Redo problems 1 and 2. Write the pattern sheet</td><td>List your weak topics</td></tr>
+<tr><td><strong>6 before</strong></td><td>Redo problems 3 and 4</td><td>Tell stories 1 to 3 aloud</td></tr>
+<tr><td><strong>5 before</strong></td><td>One system design aloud, 45 minutes</td><td>Read about the company</td></tr>
+<tr><td><strong>4 before</strong></td><td>Redo problems 5, 6 and 7</td><td>Tell stories 4 to 6 aloud</td></tr>
+<tr><td><strong>3 before</strong></td><td>One full mock, ideally with a person</td><td>Repeat any of 1 to 4 that failed</td></tr>
+<tr><td><strong>2 before</strong></td><td>Redo problems 8, 9 and 10</td><td>Introduction and your questions</td></tr>
+<tr><td><strong>1 before</strong></td><td>30 easy minutes, then stop</td><td>Prepare the room, rest</td></tr>
+</tbody>
+</table></div>
+<p>If you have two weeks, spread the same plan out and add easy days. If you have only three days, redo five problems, do one design aloud, and practise three stories. Do not start new hard topics.</p>
+<p>If your interview has an AI or object-oriented round, use one of those designs on day 5. Ask your recruiter which rounds to expect. It is a normal question.</p>
+<h2 id="day">The day before, and the day</h2>
+<p><strong>The day before.</strong> Solve one easy problem that you know well, to finish with a success. Read your pattern sheet and story titles once. Test the camera, microphone, link and editor. Check the time zone. Then stop studying. One more evening of practice adds little, and poor sleep takes away a lot.</p>
+<p><strong>On the day.</strong> Eat something. Warm up for 15 minutes with an easy problem, talking aloud, so that the interview is not the first time you speak about code that day. Join five minutes early with water, paper and a pen.</p>
+<p><strong>In the room.</strong> Use the seven-step method from Day 1. Clarify and work an example before choosing an approach. Ask &quot;Shall I code this?&quot; before you begin. It gives the interviewer a chance to stop you from building the wrong thing. After each round, let it go.</p>
+<h3>When you are stuck</h3>
+<p>Everyone gets stuck. What is scored is what you do next.</p>
+<ol>
+<li><strong>Say it.</strong> &quot;I&#39;m stuck on how to avoid checking every pair. Let me think for a moment.&quot; A short, announced silence is fine.</li>
+<li><strong>Return to a small example</strong> and solve it by hand. Watch what your eyes do.</li>
+<li><strong>Name the repeated work</strong> in the brute force.</li>
+<li><strong>Go through the list:</strong> hash map, sort, two pointers, heap, binary search, graph, DP.</li>
+<li><strong>Simplify.</strong> What if it were sorted? What if k were 1?</li>
+<li><strong>Offer the slower solution.</strong> &quot;I have an O(n²) version that is correct. Shall I write it first?&quot; <span class="insight">Working and slow is much better than fast and unfinished.</span></li>
+</ol>
+<p>When the interviewer gives a hint, stop and use it. Repeat it in your own words. A hint used well is not a failure. A hint ignored is.</p>
+<details class="check"><summary><b>Check yourself.</b> Ten minutes remain. Your code has a bug, and you have not analysed the cost. What do you do first?</summary><div class="d-body"><p>Trace a small example and find the bug, talking as you go, for about six minutes. Then state the time and space cost, which takes one minute. If you cannot find the bug, say where you think it is and how you would confirm it.</p></div></details>
+<h2 id="after">After the interview</h2>
+<p><strong>The same day</strong>, write down the questions and where you struggled, for your own log. If you agreed to keep the questions private, do not publish them. A short thank-you message is polite and optional.</p>
+<p><strong>While you wait</strong>, continue with your other applications. If the promised date passes, wait two working days and send one friendly message to ask.</p>
+<p><strong>If you get an offer</strong>, thank them, ask for it in writing, and ask how long you have to decide. It is normal to ask questions about pay, level and team before you answer.</p>
+<h3>If the answer is no</h3>
+<p>A rejection says that on one day, with one group of people and one set of questions, there was not enough evidence. It is not a measurement of your ability. Good engineers are rejected often, sometimes because another person fitted better or the position was closed.</p>
+<ol>
+<li><strong>Take a day off</strong> from preparing.</li>
+<li><strong>Ask for feedback</strong> in one polite sentence. Many companies cannot give any, so do not depend on it.</li>
+<li><strong>Write what you know.</strong> Did you find an approach? Did you finish? Did you explain? Use the four scores: problem solving, coding, communication, testing.</li>
+<li><strong>Choose one thing to change</strong>, not ten, and practise it for a week.</li>
+<li><strong>Ask when you may apply again.</strong> Many companies allow it after some months.</li>
+</ol>
+<h2 id="practice">The last three activities</h2>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-pattern-sheet-from-memory">Pattern sheet from memory</h2><label class="done"><input type="checkbox" id="done-d30-p1" data-key="d30-p1"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution</p><p><strong>The task.</strong> On empty paper, with no help, write one line for every pattern you remember: <strong>signal, core move, cost, and one problem that uses it</strong>. Take 30 minutes. Then use another colour to add what you missed.</p>
+<p>Use the topics as headings if you are completely stuck: arrays, hash maps, two pointers, sliding window, prefix sums, binary search, linked lists, stacks and queues, heaps, trees, tries, graphs, backtracking, dynamic programming, greedy and intervals, bits, system design, classes and concurrency, AI, behavioral.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>For each heading ask: what is slow without it, and what does it make cheap? A heap, for example, makes &quot;give me the smallest&quot; cheap while the data keeps changing.</p></div></details>
+<details class="sol"><summary>Show the full pattern sheet</summary><div class="d-body"><p>The tables above give the signals and the costs. This sheet adds what you need while <strong>writing</strong>: the line that people forget, the usual slip, and problems to test yourself with.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Day</th><th>Topic</th><th>The line to remember</th><th>The usual slip</th><th>Test yourself with</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Method and Big-O</td><td>Nested loops multiply, loops in sequence add</td><td>Calling <code>x in list</code> O(1)</td><td>Best Time to Buy and Sell Stock</td></tr>
+<tr><td>2</td><td>Arrays</td><td>Everything before <code>write</code> is finished</td><td>Changing the list while looping over it</td><td>Remove Duplicates from Sorted Array, Rotate Image</td></tr>
+<tr><td>3</td><td>Hash maps</td><td>Look up first, then store</td><td>Using one element twice</td><td>Two Sum, Group Anagrams</td></tr>
+<tr><td>4</td><td>Two pointers</td><td>Say why the discarded end cannot help</td><td>Forgetting to sort</td><td>3Sum, Container With Most Water</td></tr>
+<tr><td>5</td><td>Sliding window</td><td>Update, shrink while invalid, then record</td><td>Recording at the wrong moment for &quot;shortest&quot;</td><td>Longest Substring Without Repeating Characters, Minimum Window Substring</td></tr>
+<tr><td>6</td><td>Prefix sums</td><td>Start the map with total 0 seen once</td><td>Leaving out that 0</td><td>Subarray Sum Equals K</td></tr>
+<tr><td>6</td><td>Kadane</td><td>Extend the old part or start again at x</td><td>Starting <code>best</code> at 0 when all numbers are negative</td><td>Maximum Subarray</td></tr>
+<tr><td>8</td><td>Binary search</td><td>The answer is always inside <code>lo..hi</code></td><td>An endless loop when <code>lo = mid</code></td><td>Search in Rotated Sorted Array, Koko Eating Bananas</td></tr>
+<tr><td>9</td><td>Linked lists</td><td>Save <code>next</code>, change the link, move on</td><td>Losing the rest of the list</td><td>Reverse Linked List, Reorder List</td></tr>
+<tr><td>10</td><td>Stacks</td><td>A waiting item is answered when it is popped</td><td>Forgetting what is left at the end</td><td>Valid Parentheses, Daily Temperatures</td></tr>
+<tr><td>10</td><td>Queue with a deque</td><td>Remove from the back what can never win</td><td>Storing values when you need indices</td><td>Sliding Window Maximum</td></tr>
+<tr><td>11</td><td>Heaps and sorting</td><td>For the k largest, use a <strong>min</strong>-heap of size k</td><td>Using a max-heap</td><td>Kth Largest Element in an Array, Merge k Sorted Lists</td></tr>
+<tr><td>12</td><td>Trees</td><td>What does each child return to its parent?</td><td>Mixing the value returned with the best answer</td><td>Diameter of Binary Tree, Lowest Common Ancestor of a Binary Tree</td></tr>
+<tr><td>13</td><td>Search trees</td><td>Pass down the allowed range</td><td>Checking only parent and child</td><td>Validate Binary Search Tree</td></tr>
+<tr><td>13</td><td>Tries</td><td>Mark where a word ends</td><td>Treating a prefix as a word</td><td>Implement Trie (Prefix Tree)</td></tr>
+<tr><td>15</td><td>Graph search</td><td>Mark visited when <strong>adding</strong> to the queue</td><td>Marking when removing, so nodes repeat</td><td>Number of Islands, Rotting Oranges</td></tr>
+<tr><td>16</td><td>Ordering</td><td>If some nodes are never taken, there is a cycle</td><td>Reversing the direction of the edges</td><td>Course Schedule II</td></tr>
+<tr><td>16</td><td>Connectivity</td><td>Same root means already connected</td><td>Joining the nodes, not their roots</td><td>Redundant Connection, Accounts Merge</td></tr>
+<tr><td>16</td><td>Shortest paths</td><td>Skip a heap entry that is out of date</td><td>Using Dijkstra with negative weights</td><td>Network Delay Time</td></tr>
+<tr><td>17</td><td>Backtracking</td><td>Choose, explore, undo; save a copy</td><td>Forgetting to undo</td><td>Subsets, Combination Sum, Word Search</td></tr>
+<tr><td>18</td><td>One-dimensional DP</td><td>Say in words what <code>dp[i]</code> means</td><td>Coding before defining the state</td><td>House Robber, Coin Change</td></tr>
+<tr><td>19</td><td>Two-dimensional DP</td><td>Row 0 and column 0 are the empty cases</td><td>Off by one between table and string</td><td>Longest Common Subsequence, Edit Distance</td></tr>
+<tr><td>19</td><td>Knapsack</td><td>Go downwards if each item is used once</td><td>Going upwards and using an item twice</td><td>Partition Equal Subset Sum</td></tr>
+<tr><td>20</td><td>Greedy</td><td>Give a reason why the choice is safe</td><td>Trusting a greedy idea without testing it</td><td>Jump Game, Gas Station</td></tr>
+<tr><td>20</td><td>Intervals</td><td>To merge, sort by start; to keep the most, sort by end</td><td>Forgetting <code>max</code> of the two ends</td><td>Merge Intervals, Non-overlapping Intervals</td></tr>
+<tr><td>21</td><td>Bits</td><td>Equal pairs cancel with <code>^</code></td><td>Forgetting brackets around <code>x &amp; 1</code> in a comparison</td><td>Single Number, Counting Bits</td></tr>
+</tbody>
+</table></div>
+<p><strong>System design, classes, AI and behavioral</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Day</th><th>Topic</th><th>The line to remember</th><th>The usual slip</th><th>Test yourself with</th></tr>
+</thead>
+<tbody>
+<tr><td>22</td><td>Method and estimates</td><td>A day is about 100,000 seconds</td><td>Drawing boxes before asking questions</td><td>Design a URL shortener</td></tr>
+<tr><td>23</td><td>Data, caching, messaging</td><td>Every copy of data can be out of date</td><td>Naming a tool with no reason for it</td><td>Design a rate limiter</td></tr>
+<tr><td>24</td><td>Full designs</td><td>Follow one request from start to finish</td><td>Covering everything thinly</td><td>Design a news feed, Design a chat system</td></tr>
+<tr><td>25</td><td>Classes</td><td>One class, one job</td><td>Too many classes too early</td><td>LRU Cache, Design a parking lot</td></tr>
+<tr><td>25</td><td>Concurrency</td><td>Check and change under the same lock</td><td>Using <code>if</code> in place of <code>while</code> around a wait</td><td>Thread-safe bounded queue</td></tr>
+<tr><td>26</td><td>AI features</td><td>Measure retrieval and generation separately</td><td>Judging by three nice examples</td><td>Build a tiny retrieval pipeline</td></tr>
+<tr><td>27</td><td>Agents and AI design</td><td>If the model is fooled, what can it do?</td><td>Trusting the wording of the prompt</td><td>Design a customer-support assistant</td></tr>
+<tr><td>28</td><td>Behavioral</td><td>What did <strong>I</strong> do, and why?</td><td>Two minutes of background</td><td>Write six STAR stories</td></tr>
+</tbody>
+</table></div>
+<p><strong>How to use your result.</strong></p>
+<ul>
+<li><strong>Pattern missing from your sheet:</strong> you will not think of it in an interview. Redo its test problem this week.</li>
+<li><strong>Signal missing:</strong> practise recognition. Read ten problem statements and only name the pattern.</li>
+<li><strong>Core move missing:</strong> write the template from memory once a day until it is easy.</li>
+<li><strong>Cost missing:</strong> say why, not only what. If you cannot explain why the window is O(n), reread that part.</li>
+</ul>
+<p>Write the sheet again in three days.</p></div></details><div class="notes"><label for="note-d30-p1">My notes: what did I miss?</label><textarea id="note-d30-p1" data-note="d30-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-redo-your-ten-hardest-problems">Redo your ten hardest problems</h2><label class="done"><input type="checkbox" id="done-d30-p2" data-key="d30-p2"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution</p><p><strong>The task.</strong> Choose your ten problems with the points table, place them in the seven-day plan, and redo the first two now.</p>
+<p><strong>Before you choose</strong>: count how many problems in your log failed because of recognition, coding, or bugs. The largest group tells you what kind of practice to do, not only which problems.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>If you kept no log, open the problem lists of Days 1 to 21 and give yourself ten seconds for each title. Any title for which you cannot say the approach is a candidate.</p></div></details>
+<details class="sol"><summary>Show an example list and how to use it</summary><div class="d-body"><p>An example of someone who recognises array patterns well but struggles with graphs and DP:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>#</th><th>Problem</th><th>Why it is on the list</th><th>Points</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Course Schedule</td><td>Did not see a graph, cannot explain it</td><td>3 + 2 + 2 = 7</td></tr>
+<tr><td>2</td><td>Coin Change</td><td>Did not see DP, cannot explain it</td><td>3 + 2 + 2 = 7</td></tr>
+<tr><td>3</td><td>Rotting Oranges</td><td>Did not see BFS, cannot explain it</td><td>3 + 2 + 2 = 7</td></tr>
+<tr><td>4</td><td>Longest Common Subsequence</td><td>Could not fill the table, cannot explain it</td><td>2 + 2 + 2 = 6</td></tr>
+<tr><td>5</td><td>Lowest Common Ancestor of a Binary Tree</td><td>Could not code it, cannot explain it</td><td>2 + 2 + 2 = 6</td></tr>
+<tr><td>6</td><td>Koko Eating Bananas</td><td>Did not see binary search</td><td>3 + 2 = 5</td></tr>
+<tr><td>7</td><td>Daily Temperatures</td><td>Did not see the stack, cannot explain it</td><td>3 + 2 = 5</td></tr>
+<tr><td>8</td><td>Combination Sum</td><td>Could not allow repeats, cannot explain it</td><td>2 + 2 = 4</td></tr>
+<tr><td>9</td><td>Merge k Sorted Lists (the one Hard)</td><td>Could not code the heap, cannot explain it</td><td>2 + 2 = 4</td></tr>
+<tr><td>10</td><td>Subarray Sum Equals K</td><td>Forgot the starting 0</td><td>1 + 2 = 3</td></tr>
+</tbody>
+</table></div>
+<p>The highest scores go first, while there is still time to repeat them. No pattern appears more than twice, and nine of the ten are Medium.</p>
+<p><strong>A record for each redo:</strong></p>
+<div class="ex">problem | minutes | hints used | what stopped me | redo on
+Coin Change | 31 | 1 | wrong base case for amount 0 | Thursday</div>
+<p><strong>When is a problem finished?</strong> When you solve it in 25 minutes without hints <strong>and</strong> can explain in two sentences why it works. Remove it from the list. If you fail twice, the topic is the gap, not the problem: reread the teaching part of that day and do its first worked example again.</p>
+<p><strong>Common mistakes.</strong> Choosing problems you already like. Reading solutions and calling it revision. Remembering the code but not the reason: change one condition of the problem and see whether you can still solve it.</p></div></details><div class="notes"><label for="note-d30-p2">My notes: what did I miss?</label><textarea id="note-d30-p2" data-note="d30-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-interview-week-checklist">Interview-week checklist</h2><label class="done"><input type="checkbox" id="done-d30-p3" data-key="d30-p3"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution</p><p><strong>The task.</strong> Write your own checklist for the week, the day before, the day, and after. Keep it to one page and make every line something you can tick.</p>
+<p><strong>Before you write</strong>: what went wrong or felt stressful in your last interview or mock? Give it its own line.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>&quot;Be confident&quot; cannot be ticked. &quot;Say my introduction aloud once&quot; can.</p></div></details>
+<details class="sol"><summary>Show the full checklist</summary><div class="d-body"><p>Copy these onto paper, so that you can tick them.</p>
+<p><strong>This week</strong></p>
+<ul>
+<li>I know the number of rounds, their type, length and order.</li>
+<li>I know the language and the editor, and whether code can be run.</li>
+<li>Ten problems are chosen and placed on days.</li>
+<li>I have done one system design aloud in 45 minutes.</li>
+<li>I have done one full mock, with a person if possible.</li>
+<li>I have told each of my six stories aloud at least once.</li>
+<li>I can give my introduction in under two minutes.</li>
+<li>I have read the job advert again and noted three things it asks for.</li>
+<li>I have asked the recruiter about anything unclear, including adjustments I need.</li>
+</ul>
+<p><strong>The day before</strong></p>
+<ul>
+<li>Camera, microphone, internet and link are tested.</li>
+<li>The time is checked in my own time zone.</li>
+<li>I have a second way to join, and the recruiter&#39;s phone number or email.</li>
+<li>For a visit: the route is planned with 30 minutes to spare, and my identity document is ready.</li>
+<li>Clothes, water, paper, pen and charger are ready.</li>
+<li>I have read the pattern sheet and story titles once.</li>
+<li>One easy problem is done, and then I stopped.</li>
+<li>I went to bed at my normal time.</li>
+</ul>
+<p><strong>On the day</strong></p>
+<ul>
+<li>I have eaten, and I have water beside me.</li>
+<li>I warmed up for 15 minutes, aloud.</li>
+<li>Phone silent, notifications off, other windows closed.</li>
+<li>Only allowed notes are visible. If I was not told, I asked.</li>
+<li>I am ready five minutes early.</li>
+</ul>
+<p><strong>In each coding round</strong></p>
+<ul>
+<li>I asked about limits and edge cases, and worked one example by hand.</li>
+<li>I stated the brute force and agreed the approach before coding.</li>
+<li>I traced the code before saying &quot;done&quot;, then stated time and space.</li>
+</ul>
+<p><strong>In each design round</strong></p>
+<ul>
+<li>I agreed the scope and said what was left out.</li>
+<li>I used the numbers to make at least one decision.</li>
+<li>I followed one request through the whole diagram.</li>
+<li>I went deep on two parts and named what I gave up.</li>
+<li>I said what happens when a part fails.</li>
+</ul>
+<p><strong>In each behavioral round</strong></p>
+<ul>
+<li>I said &quot;I&quot; for my own actions.</li>
+<li>I stopped after about two minutes.</li>
+<li>I asked two or three questions.</li>
+</ul>
+<p><strong>Afterwards</strong></p>
+<ul>
+<li>I wrote down the questions and my weak points the same day, for myself.</li>
+<li>I noted when I should hear back.</li>
+<li>I chose one thing to improve next time.</li>
+</ul>
+<p><strong>If something goes wrong.</strong> The call drops: rejoin, then write to the recruiter at once. You are late: say so before the start time, not after. You are ill: ask to move it, since most companies will. You already know the problem: tell the interviewer. They may choose another one, and your honesty counts in your favour.</p></div></details><div class="notes"><label for="note-d30-p3">My notes: what did I miss?</label><textarea id="note-d30-p3" data-note="d30-p3"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li><span class="insight">Recall before you read: the gaps on your own sheet are your study plan.</span></li>
+<li>Redo ten problems that failed for a reason likely to return, on a schedule, from a blank file.</li>
+<li>In the last week, repeat and rest. No new hard topics.</li>
+<li>On the day: clarify, example, brute force, agree, code, trace, analyse, and keep talking.</li>
+<li>When stuck: say so, go back to a small example, name the repeated work, and offer the slower solution.</li>
+<li>One result does not measure you. Take one lesson from it and continue.</li>
+</ul>
+<h2 id="quiz">Self-quiz</h2>
+<p>Eight mixed questions from the whole month.</p>
+<details class="q"><summary>n is 200,000 and your idea compares every pair. What does that tell you?</summary><div class="d-body"><p>About 20 billion pairs, which is far too slow. Look for O(n log n) or O(n): a hash map, sorting, two pointers or a window.</p></div></details>
+<details class="q"><summary>When do you use BFS and not DFS on a graph?</summary><div class="d-body"><p>When you need the fewest steps and every step costs the same. BFS reaches nodes in order of distance. With different costs, use Dijkstra.</p></div></details>
+<details class="q"><summary>What four things do you state before writing a DP solution?</summary><div class="d-body"><p>What the state means, how it is computed from smaller states, the base cases, and the order in which to fill them in.</p></div></details>
+<details class="q"><summary>Which heap do you use for the k largest of n numbers, and what does it cost?</summary><div class="d-body"><p>A min-heap of size k, so that the smallest of the kept values is on top and easy to replace. O(n log k) time and O(k) space.</p></div></details>
+<details class="q"><summary>Why must a worker that reads from a queue be safe to run twice on one message?</summary><div class="d-body"><p>Many queues can deliver a message more than once, for example when a worker finishes and fails before it confirms. A unique key makes the second run harmless.</p></div></details>
+<details class="q"><summary>A RAG system gives a wrong answer. What is your first question?</summary><div class="d-body"><p>Was the right passage among the retrieved chunks? If not, fix chunking, embedding or retrieval. If it was, look at the prompt and the generation.</p></div></details>
+<details class="q"><summary>What is the fastest way to improve a weak behavioral story?</summary><div class="d-body"><p>Replace &quot;we&quot; with &quot;I&quot; where it is true, and add the reason for each action.</p></div></details>
+<details class="q"><summary>You are stuck after 10 minutes with only an O(n²) idea. What do you say?</summary><div class="d-body"><p>&quot;I have a correct O(n²) solution. The repeated work is the inner search. May I write this version first and then improve it?&quot; Then write it cleanly.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Put the seven-day plan in your calendar, with the names of your ten problems.</li>
+<li>Keep three pages together: pattern sheet, story titles, checklist.</li>
+<li>Book one mock interview with another person this week.</li>
+<li>Write down the three things that were hard for you on Day 1 and are easy now. Read them before the interview.</li>
+<li>There is no lesson tomorrow. Close the laptop, rest, and begin the plan the day after. Good luck.</li>
+</ol>

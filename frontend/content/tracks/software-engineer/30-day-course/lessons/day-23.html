@@ -1,0 +1,451 @@
+<header class="hero"><p class="kicker">Week 4 · Day 23 of 30</p><h1>System design II: data, caching and messaging</h1><p class="lead">Look inside the database, cache and queue boxes. Learn what happens when data is copied, split, cached or sent twice, and how to choose between two reasonable options without slogans.</p></header><p>Yesterday the database, the cache and the queue were simple boxes. Today we open them. Most deep dives in a design interview land here, because these boxes hold data, and data is what makes systems hard to grow.</p>
+<p>The day follows one story. One database is enough, until it is not. So you copy it, then split it, then put a cache in front and a queue behind it. Each step solves one problem and creates a smaller one. Interviews are mostly about that smaller one.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Design a key-value store</td><td></td><td>On this page</td></tr><tr><td>Example 2</td><td>Design a rate limiter</td><td></td><td>On this page</td></tr><tr><td>Problem 1</td><td>Design a distributed cache</td><td></td><td>On this page</td></tr><tr><td>Problem 2</td><td>Design a unique ID generator</td><td></td><td>On this page</td></tr><tr><td>Problem 3</td><td>Trade-off drills</td><td></td><td>On this page</td></tr></table></div>
+<h2 id="sql">SQL and NoSQL without slogans</h2>
+<p>&quot;SQL does not scale&quot; and &quot;NoSQL is faster&quot; are slogans, and neither helps you choose. Look at what each kind gives you.</p>
+<p>A <strong>relational database</strong> (SQL) stores rows in tables with fixed columns. It can join tables, answer questions you did not plan for, and change several rows as one unit. &quot;NoSQL&quot; is only a name for everything else. Four kinds matter:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Kind</th><th>You look things up by</th><th>Good for</th></tr>
+</thead>
+<tbody>
+<tr><td>Key-value</td><td>One key</td><td>Sessions, carts, short links</td></tr>
+<tr><td>Document</td><td>A key, or fields inside a nested record</td><td>Product pages, settings</td></tr>
+<tr><td>Wide-column</td><td>A group key plus a sorted second key</td><td>Messages in a chat, events of a device</td></tr>
+<tr><td>Graph</td><td>Following links between records</td><td>Friends of friends, fraud rings</td></tr>
+</tbody>
+</table></div>
+<p>Many NoSQL systems split data across machines for you. In exchange, you must design the storage around your main queries, and questions that do not fit those keys are slow or impossible.</p>
+<p>So ask three questions. Do I need to change several records together? Do I need queries I cannot predict? Will the data or the writes outgrow one machine? If the first two are yes and the third is no, choose relational. If the queries are few and simple and the third is yes, a key-value or wide-column store fits.</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">Choose the store from the queries, the transactions and the size, and name the query you are giving up.</span> If nothing decides it, a relational database is a safe default.</p></div>
+<h2 id="indexes">Indexes</h2>
+<p>Without an index, finding the orders of user 42 means reading the whole table. With 100 million rows that takes many seconds.</p>
+<p>An <strong>index</strong> is a separate sorted structure that maps a column&#39;s values to rows. The usual kind is a B-tree: like the search trees of Day 13, but each node holds hundreds of keys, so the tree is very flat. With 300 keys per node, 4 levels cover 300⁴ = 8.1 billion rows. A lookup reads about 4 small blocks instead of the whole table.</p>
+<p>An index can cover several columns, and the order matters:</p>
+<div class="ex">index on (user_id, created_at)
+
+(41, Mar 02)
+(42, Jan 15)   &lt;- all rows of user 42 sit together, sorted by date
+(42, Feb 03)
+(42, Mar 20)
+(43, Jan 01)</div>
+<p>This is fast for &quot;orders of user 42&quot; and for &quot;latest 20 orders of user 42&quot;. It does not help &quot;all orders on Feb 3&quot;, because those rows are spread through the whole index.</p>
+<p>Indexes are not free. Every insert must also update every index, and indexes take disk and memory. Add one for each important query, not for each column.</p>
+<h2 id="transactions">Transactions</h2>
+<p>A <strong>transaction</strong> groups several changes so that they all happen or none do. The classic case is moving money: take 50 from one account and add 50 to another. A crash between the two must not lose the 50.</p>
+<p>Transactions also protect against other requests running at the same time. Here two buyers want the last ticket:</p>
+<div class="ex">time   buyer A                      buyer B
+1      read stock -&gt; 1
+2                                   read stock -&gt; 1
+3      write stock = 0, sell
+4                                   write stock = 0, sell      sold twice</div>
+<p>Putting each buyer in a transaction may not be enough, because many databases allow this pattern by default. Three fixes work:</p>
+<div class="ex">one atomic statement   UPDATE items SET stock = stock - 1 WHERE id = 7 AND stock &gt; 0
+lock the row first     SELECT stock FROM items WHERE id = 7 FOR UPDATE
+check a version        UPDATE items SET stock = 0, version = 6 WHERE id = 7 AND version = 5</div>
+<p>In the first and third, look at how many rows changed. Zero means someone else was first. The first is the simplest. Use a lock when conflicts are common, and a version check when they are rare.</p>
+<h2 id="replication">Replication and lag</h2>
+<p><strong>Replication</strong> means keeping full copies of the data on several machines. The usual form has one <strong>primary</strong> that takes all writes and several <strong>replicas</strong> that follow it and answer reads. You gain read capacity and a spare if the primary dies. You do not gain write capacity, because every replica must apply every write.</p>
+<p>When does the primary tell the client &quot;done&quot;?</p>
+<ul>
+<li><strong>Synchronous:</strong> after a replica has the write too. Nothing is lost if the primary dies, but each write waits for the network.</li>
+<li><strong>Asynchronous:</strong> at once, and replicas catch up later. Writes are fast, but a crash can lose the last few.</li>
+</ul>
+<p>A common middle way is to wait for one replica and let the others follow.</p>
+<p>The delay of a replica is called <strong>replication lag</strong>. It is usually well under a second, but it can grow to minutes under load. The bug it causes is easy to describe: a user saves a new profile name, the page reloads from a replica, and the old name is back. The cure is called <strong>read your own writes</strong>. After a user writes, send that user&#39;s reads to the primary for a short time, or only use a replica that has already reached that write.</p>
+<p>If the primary dies, a replica takes over. This is called <strong>failover</strong>. The danger is that the old primary was only slow, not dead, and now two machines accept writes. Good systems let a majority of machines vote for the primary, so that only one can win.</p>
+<details class="check"><summary><b>Check yourself.</b> Writes have reached the limit of your primary. Will three more replicas help?</summary><div class="d-body"><p>No. Every replica has to apply every write, so they add only read capacity. You need fewer or smaller writes, a bigger machine, or to split the data so that each machine takes only part of the writes.</p></div></details>
+<h2 id="sharding">Sharding and hot keys</h2>
+<p><strong>Sharding</strong> means splitting the data so that each machine (a shard) holds a different part. It increases both write capacity and storage. The column that decides where a row goes is the <strong>shard key</strong>, and choosing it is the most important decision.</p>
+<p>A good shard key spreads the load evenly and keeps rows that are read together on one shard. For orders, look at three candidates:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Shard key</th><th>Even load?</th><th>&quot;Orders of user 42&quot;</th></tr>
+</thead>
+<tbody>
+<tr><td>Date</td><td>No. All new orders go to today&#39;s shard</td><td>Asks every shard</td></tr>
+<tr><td>Order ID</td><td>Yes</td><td>Asks every shard</td></tr>
+<tr><td>User ID</td><td>Mostly</td><td>One shard</td></tr>
+</tbody>
+</table></div>
+<p>User ID is the best of these. The price is that questions across users, such as &quot;best-selling product today&quot;, must ask all shards or use a separate copy built for reports. Transactions across shards are slow too.</p>
+<p>A <strong>hot key</strong> is a single key that gets far more traffic than the others, such as a celebrity&#39;s account. No shard key fixes that, because one key lives on one shard. You need another method: cache the value in many places if it is read often, or split the key if it is written often. For a counter, write to one of <code>likes:post9:0</code> to <code>likes:post9:9</code> at random, and add up the ten parts when reading.</p>
+<p><span class="insight">Sharding is a last step.</span> Try indexes, a cache, replicas and a bigger machine first, because each of them is easier to undo.</p>
+<h2 id="ring">Consistent hashing</h2>
+<p>With 4 machines, the obvious rule is <code>hash(key) % 4</code>. Now add a fifth. The rule becomes <code>% 5</code>, and almost every key changes its machine. For 10,000 test keys, 7,975 had to move. In a cache, that means almost everything misses at once.</p>
+<p><strong>Consistent hashing</strong> moves only the keys it has to. Imagine the hash values on a circle. Machines are placed on the circle by hashing their names. A key belongs to the first machine you meet going clockwise.</p>
+<div class="ex">position:   0 ------ A ---------- B ----- C -------------- D ---- (back to 0)
+key at x:                  x ---&gt; B
+
+add E between A and B, after x:
+            0 ------ A ------- E -- B --- C -------------- D ----
+key at x:                  x &gt; E             only keys between A and E move</div>
+<p>With one point per machine, the gaps are very uneven. So each machine gets many points, called <strong>virtual nodes</strong>. A machine then owns many small pieces, and a new machine takes a little from everyone.</p>
+<div class="codewrap"><pre><code class="py">import bisect
+import hashlib
+
+def position(text):
+    return int(hashlib.md5(text.encode()).hexdigest()[:8], 16)   # 0 to 2**32 - 1
+
+class HashRing:
+    def __init__(self, nodes=(), points=100):
+        self.points = points
+        self.ring = []                              # sorted list of (position, node)
+        for node in nodes:
+            self.add(node)
+
+    def add(self, node):
+        for i in range(self.points):
+            bisect.insort(self.ring, (position(f"{node}#{i}"), node))
+
+    def remove(self, node):
+        self.ring = [entry for entry in self.ring if entry[1] != node]
+
+    def owner(self, key):
+        i = bisect.bisect_left(self.ring, (position(key), ""))
+        return self.ring[i % len(self.ring)][1]     # past the end, go back to the start</code></pre></div>
+<p>Finding the owner is the binary search of Day 8 on a sorted list of points. We use <code>md5</code> because Python&#39;s own <code>hash()</code> of a string changes each time the program starts, and every server must agree on the owner.</p>
+<p>These are measured results for 10,000 keys on machines A, B, C and D, and then after adding E:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Points per machine</th><th>Keys on A, B, C, D</th><th>Keys that moved when E joined</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>309, 124, 4077, 5490</td><td>1,695</td></tr>
+<tr><td>100</td><td>2577, 2466, 2509, 2448</td><td>1,889</td></tr>
+</tbody>
+</table></div>
+<p>With 100 points the load is even, and about one fifth of the keys move. That is the least possible if E is to hold a fair share. Every key that moved went to E, and none moved between the old machines.</p>
+<details class="check"><summary><b>Check yourself.</b> Why does removing a machine from the ring not disturb the keys of the other machines?</summary><div class="d-body"><p>A key belongs to the next point clockwise. Removing machine C deletes only C&#39;s points, so only keys that had one of those as their next point need a new owner. For all other keys, the next point is still there. With many points per machine, C&#39;s keys are shared out among all the others.</p></div></details>
+<h2 id="cap">CAP in plain words</h2>
+<p>Suppose data is copied to two data centres and the link between them breaks. This is a <strong>network partition</strong>. A write arrives at one side. You have two choices:</p>
+<ul>
+<li><strong>Refuse it</strong> until the link is back. Both sides stay the same, but some users get errors. This is choosing <strong>consistency</strong>.</li>
+<li><strong>Accept it.</strong> Everyone is served, but the two sides now disagree and must be repaired later. This is choosing <strong>availability</strong>.</li>
+</ul>
+<p>So <span class="insight">during a partition, you must choose between consistent answers and always answering.</span> That is the CAP theorem. You cannot choose to have no partitions, because networks do fail.</p>
+<p>The choice belongs to each feature, not to the whole company. A bank transfer should refuse. A like counter should accept and repair later. Data that may disagree for a while and then settles is called <strong>eventually consistent</strong>.</p>
+<h2 id="caching">Caching</h2>
+<h3>Strategies</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>Strategy</th><th>How it works</th><th>Weak point</th></tr>
+</thead>
+<tbody>
+<tr><td>Cache-aside</td><td>The app reads the cache. On a miss it reads the database and fills the cache</td><td>The first read is slow, and data can be stale</td></tr>
+<tr><td>Write-through</td><td>Every write goes to the cache and the database together</td><td>Writes are slower, and much of it is never read</td></tr>
+<tr><td>Write-back</td><td>Writes go to the cache, and to the database later</td><td>A cache crash loses writes</td></tr>
+</tbody>
+</table></div>
+<p>Cache-aside is the usual default. Use write-back only when losing a few seconds of data is acceptable, as with view counts.</p>
+<h3>Invalidation</h3>
+<p>When the database changes, the cached copy is wrong. <strong>Invalidation</strong> means removing or replacing it. The common rule is: update the database first, then <strong>delete</strong> the cache entry. The next read fills it again.</p>
+<p>Why delete instead of writing the new value? Two writers can reach the database in one order and the cache in the other, which leaves the older value in the cache. Deleting is safe in any order. A small gap remains: a slow reader can fetch the old row before the write and store it after the delete. So always add a <strong>TTL</strong> (time to live), an age at which an entry disappears by itself. The TTL limits how long any mistake can last.</p>
+<h3>Stampedes</h3>
+<p>A popular entry expires. In the next moment 5,000 requests miss, and all of them run the same slow query. This is a <strong>stampede</strong>. Three defences work well together:</p>
+<ol>
+<li><strong>One rebuilds, the others wait.</strong> The first request takes a short lock on the key. The others wait briefly or use the old value.</li>
+<li><strong>Serve stale.</strong> Keep the old value a little longer and refresh it in the background.</li>
+<li><strong>Spread the expiry.</strong> Add a random amount to each TTL, such as 300 seconds plus 0 to 60, so that entries created together do not expire together.</li>
+</ol>
+<h2 id="queues">Queues and doing things twice</h2>
+<p>A worker takes a message, does the work, then confirms it. The confirmation is called an <strong>acknowledgement</strong>. If the worker crashes, no confirmation arrives, and the queue gives the message to another worker. Now consider a crash after the work but before the confirmation. The work is done twice.</p>
+<p>The alternative is to confirm first and then work. Then a crash loses the message. So there are two real choices: <strong>at most once</strong> (may lose) and <strong>at least once</strong> (may repeat). Most systems choose at least once, and make repeats harmless.</p>
+<p>An operation is <strong>idempotent</strong> if doing it twice has the same effect as doing it once. &quot;Set the status to paid&quot; is idempotent. &quot;Add 50 to the balance&quot; is not. To make the second kind safe, give each message a unique ID and record it in the same transaction as the work:</p>
+<div class="ex">BEGIN
+  INSERT INTO processed (message_id) VALUES ('pay-81')     -- unique, so a repeat fails
+  UPDATE accounts SET balance = balance + 50 WHERE id = 7
+COMMIT</div>
+<p>A second delivery fails on the first line, and the whole transaction is cancelled. The same idea protects an API: the client sends an <strong>idempotency key</strong> with a payment, and uses the same key when it retries after a timeout.</p>
+<p>A message that fails every time would be retried for ever. After a few tries, move it to a <strong>dead-letter queue</strong>, a separate list that a person can inspect. Also watch the length of the queue: if messages arrive faster than workers finish them, it only hides the problem for a while.</p>
+<details class="check"><summary><b>Check yourself.</b> An email worker checks a table of sent message IDs, sends the email, and then records the ID. Can a user still get two emails?</summary><div class="d-body"><p>Yes. If the worker crashes after sending and before recording, the next worker sends it again. An outside action cannot be part of your database transaction. You can make the gap small, or pass an idempotency key if the email provider accepts one, but you cannot remove the gap completely.</p></div></details>
+<h2 id="examples">Worked examples</h2>
+<p>The first example uses hashing, copies and quorums. The second is small, but it has a race at its centre.</p>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-design-a-key-value-store">Design a key-value store</h2><label class="done"><input type="checkbox" id="done-d23-w1" data-key="d23-w1"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> Design a store with two operations, <code>put(key, value)</code> and <code>get(key)</code>, that spreads over many machines and keeps working when some of them fail.</p>
+<h3>Requirements</h3>
+<p>Values are up to 10 KB, 1 KB on average. There are no queries by value. Data must survive the loss of a machine. We prefer availability: a write should succeed even when a machine is down. Reads may be slightly old by default, and a caller can ask for a stronger guarantee.</p>
+<h3>Numbers</h3>
+<p>Assume 10 billion keys, and at the peak 200,000 reads and 50,000 writes per second. One machine holds 2 TB and does 20,000 operations per second.</p>
+<div class="ex">data             10 billion x 1 KB   = 10 TB
+three copies     10 TB x 3           = 30 TB     -&gt; 15 machines for storage
+
+each read asks 2 copies    200,000 x 2 = 400,000 per second
+each write goes to 3       50,000 x 3  = 150,000 per second
+total                      550,000 / 20,000      -&gt; 28 machines for traffic</div>
+<p>Traffic decides, not storage. Take 30 machines, with about 1 TB on each, plus a few spare.</p>
+<h3>API and data model</h3>
+<div class="ex">PUT /kv/{key}   body: value, optional consistency=one|quorum   -&gt; 200 {version}
+GET /kv/{key}   optional consistency=one|quorum                -&gt; 200 {value, version}, or 404
+
+stored on each machine:   key -&gt; (value, version, deleted?)</div>
+<h3>High-level design</h3>
+<div class="ex">client --&gt; [ load balancer ] --&gt; [ any machine = coordinator ]
+                                        |  finds the 3 owners on the hash ring
+                     +------------------+------------------+
+                     v                  v                  v
+                [ machine B ]      [ machine C ]      [ machine D ]</div>
+<p>Any machine can receive a request and act as its <strong>coordinator</strong>. All of them know the ring. The owners of a key are the next three different machines clockwise, placed in different zones when possible.</p>
+<h3>Deep dive 1: how many copies must answer?</h3>
+<p>Call the number of copies N, the confirmations needed for a write W, and the copies asked on a read R. If <strong>W + R &gt; N</strong>, the group that confirmed the write and the group you read must share at least one machine, so a read meets the newest confirmed write.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>N, W, R</th><th>Behaviour</th></tr>
+</thead>
+<tbody>
+<tr><td>3, 2, 2</td><td>2 + 2 &gt; 3, so the groups overlap. One machine can be down. The usual choice</td></tr>
+<tr><td>3, 1, 1</td><td>Fastest and most available. A read may miss a recent write</td></tr>
+<tr><td>3, 3, 1</td><td>Fast reads, but one machine down stops all writes</td></tr>
+</tbody>
+</table></div>
+<p>These groups are called <strong>quorums</strong>. Even with an overlap, you need a way to tell which of two answers is newer, so every value carries a version.</p>
+<h3>Deep dive 2: two writes at the same time</h3>
+<p>Two clients write the same key at the same moment through different coordinators. Which one wins?</p>
+<ul>
+<li><strong>Last write wins.</strong> Keep the value with the latest timestamp. It is simple, but one write disappears without a message, and machine clocks are never exactly equal.</li>
+<li><strong>Keep both.</strong> Record which version each write was based on. If neither write was based on the other, return both and let the application combine them. A shopping cart can join the two lists.</li>
+</ul>
+<p>Choose last write wins for data such as sessions, and keep both when losing a write would matter.</p>
+<h3>Deep dive 3: storing data on one machine</h3>
+<p>A write is first added to the end of a log file, then put in a sorted table in memory. When that table is full, it is written to disk as a sorted file. A read checks memory, then the files from newest to oldest. A background job merges the files.</p>
+<p>Deleting writes a marker instead of removing the value. Without the marker, a machine that was down during the delete would bring the old value back.</p>
+<h3>Failures</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>What fails</th><th>What happens</th></tr>
+</thead>
+<tbody>
+<tr><td>One machine for a minute</td><td>Another machine keeps its writes with a note, and hands them over when it returns. This stand-in does not count towards a quorum</td></tr>
+<tr><td>One machine for good</td><td>Its ranges are copied from the other two copies to new owners</td></tr>
+<tr><td>Copies differ</td><td>A read that sees an old copy sends it the new value. A background job compares copies too</td></tr>
+<tr><td>A whole zone</td><td>The other two copies still form a quorum</td></tr>
+</tbody>
+</table></div>
+<p><strong>Trade-offs.</strong> We gave up joins and transactions over many keys, and got simple growth and writes that survive a failed machine.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I place keys on a consistent hash ring and keep three copies on different machines. With two confirmations for a write and two for a read, the groups overlap, so a read sees the latest confirmed write and one machine can fail. If the caller wants speed instead, it can ask for one copy and accept slightly old data.&quot;</p></div>
+<p><strong>Common mistakes.</strong> Using <code>hash % N</code>. Saying &quot;eventually consistent&quot; without saying what a user would see. Forgetting that deletes need markers.</p>
+<p><strong>Follow-up.</strong> <em>How would you list keys in a range?</em> Hashing scatters neighbours, so you would split by sorted key ranges, and watch for hot ranges.</p><div class="notes"><label for="note-d23-w1">My notes: what did I miss?</label><textarea id="note-d23-w1" data-note="d23-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-design-a-rate-limiter">Design a rate limiter</h2><label class="done"><input type="checkbox" id="done-d23-w2" data-key="d23-w2"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> Limit how many requests each client may send to an API, for example 100 per minute. Refuse the rest with a clear answer.</p>
+<h3>Requirements</h3>
+<p>The limit is per user, and per network address when nobody is logged in. Different endpoints can have different limits. The check must add very little delay, a few milliseconds at most. A small error in counting is acceptable. The limiter must not take the API down if it fails.</p>
+<h3>Numbers</h3>
+<p>Assume a peak of 50,000 requests per second and 1 million users active in the same minute. If each user needs about 100 bytes, that is 100 MB. Memory is not the problem. The problem is 50,000 fast updates per second from many servers, which one in-memory store can do.</p>
+<h3>API</h3>
+<div class="ex">allowed      -&gt; the request continues
+             headers: RateLimit-Limit: 100, RateLimit-Remaining: 37
+refused      -&gt; 429 Too Many Requests
+             header:  Retry-After: 12        (seconds)
+
+rules        {"endpoint": "/search", "per": "user", "limit": 100, "seconds": 60}</div>
+<p>Without <code>Retry-After</code>, clients retry at once and make the load worse.</p>
+<h3>High-level design</h3>
+<div class="ex">client --&gt; [ load balancer ] --&gt; [ API gateway + limiter ] --&gt; [ app servers ]
+                                       |
+                                       +--&gt; [ shared counters in memory ]
+                                       +--&gt; [ rules, copied locally every minute ]</div>
+<p>The check happens in the <strong>gateway</strong>, the first server that sees each request, so a refused request costs almost nothing. The counters are shared, because otherwise each of 10 gateways would allow 100 and a user could send 1,000.</p>
+<h3>Deep dive 1: which algorithm?</h3>
+<p><strong>Fixed window.</strong> Keep one counter per user per minute, and refuse when it passes 100. It is very small and simple. The weakness is at the edge between two windows:</p>
+<div class="ex">12:00:59   100 requests   counter for 12:00 -&gt; 100   all allowed
+12:01:00   100 requests   counter for 12:01 -&gt; 100   all allowed
+           200 requests in about 2 seconds, with a limit of 100 per minute</div>
+<p><strong>Sliding window.</strong> Look at the last 60 seconds, wherever they start. The exact version stores the time of every request: at 8 bytes each, that is 800 bytes per user, or 800 MB for a million users. The cheap version keeps two counters and estimates. Suppose the last minute had 80 requests, this minute has 30 so far, and we are 25% into it. Then 75% of the last minute still counts: 80 × 0.75 + 30 = 90, which is under 100, so allow.</p>
+<p><strong>Token bucket.</strong> Each user has a bucket that holds up to <code>capacity</code> tokens. Tokens are added at a steady rate, and each request takes one. An empty bucket means refusal. No timer is needed. Store two numbers, the token count and the time of the last update, and work out the refill when a request comes.</p>
+<p>A trace with capacity 4 and 1 token per second:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Time (s)</th><th>Tokens after refill</th><th>Request</th><th>Tokens left</th></tr>
+</thead>
+<tbody>
+<tr><td>0.0</td><td>4</td><td>4 requests, all allowed</td><td>0</td></tr>
+<tr><td>0.5</td><td>0.5</td><td>refused</td><td>0.5</td></tr>
+<tr><td>1.5</td><td>1.5</td><td>allowed</td><td>0.5</td></tr>
+<tr><td>6.0</td><td>4 (0.5 + 4.5 = 5, capped at 4)</td><td>allowed</td><td>3</td></tr>
+</tbody>
+</table></div>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>Fixed window</th><th>Sliding window (two counters)</th><th>Token bucket</th></tr>
+</thead>
+<tbody>
+<tr><td>Memory per user</td><td>1 number</td><td>2 numbers</td><td>2 numbers</td></tr>
+<tr><td>Burst at a window edge</td><td>Up to twice the limit</td><td>Mostly prevented</td><td>No windows; a burst up to capacity</td></tr>
+</tbody>
+</table></div>
+<p><strong>Decision.</strong> Token bucket. Real clients send short bursts, for example when a page opens, and the bucket allows a burst while limiting the average. You will write the class on Day 25.</p>
+<h3>Deep dive 2: the race</h3>
+<p>Two gateways read &quot;1 token left&quot; at the same moment. Both allow the request, and both write 0. The limit is broken. Reading, deciding and writing must be one step. An in-memory store can run a short script as one unit, or offer an atomic &quot;add 1 and return the result&quot;, which is enough for a fixed window. This is the last-ticket problem from the transactions section again.</p>
+<h3>Deep dive 3: when the limiter fails</h3>
+<p>If the shared store does not answer within a few milliseconds, choose one:</p>
+<ul>
+<li><strong>Fail open:</strong> allow the request. The API stays up without protection. This is right for most endpoints.</li>
+<li><strong>Fail closed:</strong> refuse the request. This is right for login attempts, where the limit is a security control.</li>
+</ul>
+<p>A good addition is a simple local limit in each gateway that works without the store.</p>
+<h3>Trade-offs</h3>
+<p>One shared store adds a network call to each request. A gateway could take 10 tokens at a time and spend them locally, for fewer calls but less exact limits. If one store is too small, shard by user ID.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;d use a token bucket per user in a shared in-memory store, checked at the gateway. It allows short bursts but holds the average rate. The refill and the decrement run as one atomic script, so two gateways can&#39;t spend the same token. If the store is down, I&#39;d fail open for normal endpoints and closed for login.&quot;</p></div>
+<p><strong>Common mistakes.</strong> Keeping the full limit in each server&#39;s memory. Reading and writing in two steps. Never saying what happens when the store is down.</p>
+<p><strong>Follow-up.</strong> <em>How do you add a daily limit too?</em> Keep a second bucket, and allow a request only if both agree.</p><div class="notes"><label for="note-d23-w2">My notes: what did I miss?</label><textarea id="note-d23-w2" data-note="d23-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice</h2>
+<p>Give the cache 35 minutes and the ID generator 25. For the drills, speak each answer out loud in two minutes.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-design-a-distributed-cache">Design a distributed cache</h2><label class="done"><input type="checkbox" id="done-d23-p1" data-key="d23-p1"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: hashing, copies, eviction, and protecting the database</p><p><strong>The problem.</strong> Design a cache that many app servers share. It supports <code>get</code>, <code>set</code> with a TTL, and <code>delete</code>. It holds 500 GB in memory and serves 1 million operations per second at the peak.</p>
+<p><strong>Before you design:</strong> a machine has 64 GB, of which 50 GB is usable for data, and does 100,000 operations per second. How many machines do you need for memory, how many for traffic, and how many so that the loss of one is not a disaster?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Divide the 500 GB and the 1 million operations separately. Then ask what the database would feel if one tenth of the cache vanished.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The client library can find the right machine on its own if it knows the hash ring. Then no extra server sits in the middle. What must happen when the list of machines changes?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Memory will fill up. Decide what to remove (Day 25 builds the usual answer). Then think about three ways to hurt the database: a hot key, a stampede, and a lost machine.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Requirements.</strong> Answers in about a millisecond. Losing cached data is allowed, because the database has the truth, but losing a lot at once is dangerous. Slightly stale data is accepted, up to the TTL. Out of scope: transactions and storage on disk.</p>
+<p><strong>Numbers.</strong></p>
+<div class="ex">for memory     500 GB / 50 GB               = 10 machines
+for traffic    1 million / 100,000          = 10 machines
+one replica each                            = 20 machines
+
+with a 95% hit rate and all operations reads:
+normal load on the database     1 million x 5%                       = 50,000 per second
+one of 10 lost, no replica      + 100,000 x 95% that used to hit     = 145,000 per second</div>
+<p>Losing one machine without a replica almost triples the load on the database. That is the argument for replicas: not to save the data, but to protect the database.</p>
+<p><strong>API and data model.</strong></p>
+<div class="ex">get(key)                       -&gt; value or miss
+set(key, value, ttl_seconds)
+delete(key)
+
+on one machine:   dictionary   key -&gt; (value, expires_at, place in the usage list)</div>
+<p><strong>Diagram.</strong></p>
+<div class="ex">[ app server + cache client ] --(hash ring)--&gt; [ cache 1 ] --&gt; [ replica 1 ]
+             |                                 [ cache 2 ] --&gt; [ replica 2 ]
+             |                                   ...
+             |  on a miss                      [ cache 10 ] -&gt; [ replica 10 ]
+             v
+        [ database ]          [ config service: which machines are alive ]</div>
+<p><strong>Main flow.</strong> The client library hashes the key, finds the machine on the ring and asks it directly. On a miss, the app reads the database and calls <code>set</code>. A small config service tells every client when the list of machines changes. A proxy in the middle would make clients simpler, but it adds a network step to every request.</p>
+<p><strong>Deep dive 1: eviction.</strong> When memory is full, something must go. LRU removes the entry that was used least recently. It fits the common pattern that recent items are used again soon, and Day 25 shows how to do it in O(1). Its weakness is a job that reads millions of keys once, which pushes out all the useful ones.</p>
+<p><strong>Deep dive 2: expiry.</strong> Check the time when a key is read, and treat an old one as a miss. Also test a few random keys regularly, so that entries nobody reads do not fill the memory.</p>
+<p><strong>Deep dive 3: hot keys and stampedes.</strong> One key with 200,000 reads per second is too much for a machine that does 100,000. Keep a copy inside each app server for a second or two, or store the value under several names such as <code>item9:0</code> to <code>item9:3</code> and read one at random. For stampedes, use the three defences from the lesson.</p>
+<p><strong>Failures.</strong> <em>A machine dies:</em> its replica takes over, and the last few writes may be missing, which is fine for a cache. <em>The machine and its replica both die:</em> the ring gives their keys to the others, and the database sees extra misses until they fill. <em>The cache is unreachable:</em> do not send all traffic to the database, because it would fail too. Limit the number of rebuilds and refuse the rest.</p>
+<p><strong>Trade-offs.</strong> Replicas double the cost. Asynchronous copying keeps <code>set</code> fast but can serve an old value after a failover, including one that had been deleted. The TTL limits that.</p>
+<p><strong>Common mistakes.</strong> Treating the cache as a safe place for the only copy of something. Using <code>hash % 10</code>, so that adding a machine empties the cache. Setting no TTL.</p>
+<p><strong>Follow-up.</strong> <em>How do you add machines without a storm of misses?</em> Add one at a time, and on a miss ask the old owner before the database.</p></div></details><div class="notes"><label for="note-d23-p1">My notes: what did I miss?</label><textarea id="note-d23-p1" data-note="d23-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-design-a-unique-id-generator">Design a unique ID generator</h2><label class="done"><input type="checkbox" id="done-d23-p2" data-key="d23-p2"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: time, machine number, sequence number</p><p><strong>The problem.</strong> Many servers create records at the same time. Give each record a unique ID that fits in 64 bits, and make newer records have larger IDs, at least roughly. Support 100,000 new IDs per second. A server should not have to ask a central service for each ID.</p>
+<p><strong>Before you design:</strong> write down three simple ways to make a unique ID and the requirement that each one breaks.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>One counter in a database is a central service. Random 128-bit IDs are too long and not in order. What two facts, joined together, are different for any two servers at any moment?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Put the current time in the highest bits, so that later IDs are larger. Put a machine number below it. What if one machine makes two IDs in the same millisecond?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Add a small sequence number in the lowest bits, which starts again at 0 each millisecond. Divide 63 bits between the three parts, and work out how many years, machines and IDs per millisecond that gives you.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Compare the simple ways first.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Way</th><th>Unique</th><th>Ordered</th><th>64 bits</th><th>No central step</th></tr>
+</thead>
+<tbody>
+<tr><td>Counter in one database</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>Blocks of numbers for each server (Day 22)</td><td>Yes</td><td>Only within a server</td><td>Yes</td><td>Almost</td></tr>
+<tr><td>Random 128 bits (UUID version 4)</td><td>In practice</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Time + machine + sequence</td><td>Yes</td><td>Roughly</td><td>Yes</td><td>Yes</td></tr>
+</tbody>
+</table></div>
+<p>Order matters for more than looks. New IDs that increase are added at the end of the database index, while random ones are inserted all over it, which is slower.</p>
+<p><strong>Layout.</strong> This design is widely known as Snowflake.</p>
+<div class="ex">| 0 | 41 bits: milliseconds since our start date | 10 bits: machine | 12 bits: sequence |
+
+41 bits   2^41 milliseconds           = about 69.7 years
+10 bits   2^10                        = 1,024 machines
+12 bits   2^12 per millisecond        = 4,096, or about 4 million per second per machine</div>
+<p>The first bit stays 0 so that the number is positive in languages with signed integers. One machine already covers 100,000 per second.</p>
+<div class="codewrap"><pre><code class="py">EPOCH_MS = 1_700_000_000_000            # our own start date; never change it
+
+class IdGenerator:
+    def __init__(self, machine_id, clock_ms):
+        if not 0 &lt;= machine_id &lt; 1024:
+            raise ValueError("machine_id must fit in 10 bits")
+        self.machine_id = machine_id
+        self.clock_ms = clock_ms        # a function that returns the time in milliseconds
+        self.last_ms = -1
+        self.sequence = 0
+
+    def next_id(self):
+        now = self.clock_ms()
+        if now &lt; self.last_ms:
+            raise RuntimeError("the clock moved backwards")
+        if now == self.last_ms:
+            self.sequence = (self.sequence + 1) % 4096
+            if self.sequence == 0:              # 4,096 used: wait for the next millisecond
+                while now &lt;= self.last_ms:
+                    now = self.clock_ms()
+        else:
+            self.sequence = 0
+        self.last_ms = now
+        return ((now - EPOCH_MS) &lt;&lt; 22) | (self.machine_id &lt;&lt; 12) | self.sequence</code></pre></div>
+<p><code>&lt;&lt; 22</code> moves the time left past the 10 + 12 lower bits, and <code>|</code> joins the parts, the bit operations from Day 21. The clock is passed in as a function, so a test can control the time.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Milliseconds since start</th><th>Machine</th><th>Sequence</th><th>ID</th></tr>
+</thead>
+<tbody>
+<tr><td>5</td><td>3</td><td>0</td><td>20983808</td></tr>
+<tr><td>5</td><td>3</td><td>1</td><td>20983809</td></tr>
+<tr><td>6</td><td>3</td><td>0</td><td>25178112</td></tr>
+<tr><td>6</td><td>4</td><td>0</td><td>25182208</td></tr>
+</tbody>
+</table></div>
+<p><strong>Flow and API.</strong> This is a small library inside each app server, so making an ID needs no network call. A server gets its machine number once, when it starts, from a coordination service that never gives the same number to two live servers.</p>
+<p><strong>Deep dive: the clock.</strong> Machines correct their clocks, and a correction can go backwards. Making IDs from a repeated millisecond could create duplicates. If the step back is a few milliseconds, wait. If it is larger, stop and raise an alert. A restart is the hidden case: the program forgets <code>last_ms</code>, so wait a moment before the first ID or save the last time to disk.</p>
+<p><strong>Failures.</strong> <em>The coordination service is down:</em> running servers continue, and new ones cannot start. <em>Two servers get the same machine number:</em> duplicates become possible, so the database&#39;s unique key must be the last line of defence.</p>
+<p><strong>Trade-offs.</strong> Order is only rough, because clocks on two machines differ by some milliseconds. IDs also show when a record was made, and strangers can estimate your volume, so do not use them where a link must be secret.</p>
+<p><strong>Common mistakes.</strong> Forgetting the sequence. Sharing one generator between threads without a lock (Day 25). Sending the ID to a browser as a number: JavaScript numbers are exact only up to 2^53, so send it as text.</p>
+<p><strong>Follow-ups.</strong> <em>You need 5,000 machines?</em> Use 13 bits for the machine (8,192) and 9 for the sequence (512 per millisecond, still 512,000 per second). <em>Are 128 bits allowed?</em> UUID version 7 puts the time first and random bits after it, so no machine numbers are needed.</p></div></details><div class="notes"><label for="note-d23-p2">My notes: what did I miss?</label><textarea id="note-d23-p2" data-note="d23-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-trade-off-drills">Trade-off drills</h2><label class="done"><input type="checkbox" id="done-d23-p3" data-key="d23-p3"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: name both options, choose one, say what you lose</p><p><strong>The problem.</strong> Six short situations. For each, give your choice, the reason, and the price.</p>
+<ol>
+<li>A shop needs to store orders, payments and stock. It has 50 orders per second at the peak. A teammate wants a wide-column store &quot;so that we can scale&quot;. What do you say?</li>
+<li>Users change their address, see &quot;saved&quot;, and then see the old address on the next page. It is right again a few seconds later. What is happening, and what do you do?</li>
+<li>A chat system stores messages on 20 shards. The shard key is the date. What goes wrong, and which key is better?</li>
+<li>Two data centres lose contact with each other. Decide what to do for (a) adding items to a shopping cart, and (b) withdrawing money.</li>
+<li>The home page is cached with a TTL of 60 seconds. Every minute the database has a short spike of load. Why, and what are two fixes?</li>
+<li>A worker charges a card and then acknowledges the message. Sometimes customers are charged twice. Adding a check &quot;was it charged already?&quot; helped but did not cure it. Why, and what would?</li>
+</ol>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>For each one, find the section of the lesson it comes from. Then use this sentence: &quot;I would choose X because of Y, and the price is Z.&quot;</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>For drill 6, imagine that the worker stops at each possible moment. Which moment does the check not cover?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>1. Relational.</strong> An order changes stock, payment and order rows together, which is what transactions are for. 50 orders per second is far below what one database can do. <em>Price:</em> if the shop grows by a hundred times, sharding will be work.</p>
+<p><strong>2. Replication lag.</strong> The write went to the primary and the next page read from a replica. Send a user&#39;s reads to the primary for some seconds after that user writes. <em>Price:</em> a little more load on the primary.</p>
+<p><strong>3. All of today&#39;s messages go to one shard,</strong> and the other 19 are nearly idle for writes. Shard by conversation ID, and sort by time inside each conversation. Then load spreads out, and opening a chat reads one shard. <em>Price:</em> &quot;all messages of today&quot; now asks every shard, and one very large group can still be a hot key.</p>
+<p><strong>4. (a) Accept the write</strong> on both sides, and join the two carts later. A returning item is a small annoyance, and a cart that refuses items loses sales. <strong>(b) Refuse, or allow only small amounts.</strong> If both sides accept, the same money can leave twice. Many real systems do allow a small limit and accept the risk, which is a business decision, so say that you would ask. <em>Price:</em> some customers cannot withdraw while the link is down.</p>
+<p><strong>5. A stampede.</strong> The entry expires, and all requests rebuild it at once until one finishes. Fixes: let one request rebuild while the others get the old value, or refresh it in the background before it expires. <em>Price:</em> some users see a page that is a few seconds older. A random TTL helps when many different keys expire together, but it does not help with one key.</p>
+<p><strong>6. The gap is between the charge and the record of it.</strong> The worker checks, charges, and crashes before it records anything. The next worker checks, finds nothing, and charges again. The cure is an idempotency key sent to the payment provider with each try, such as the order ID, so that the provider itself recognises the repeat. <em>Price:</em> you depend on the provider supporting such keys, and must use exactly the same key on every retry.</p>
+<p><strong>How to mark yourself.</strong> Give one point for the choice, one for the reason and one for the price. The price is what most people forget.</p></div></details><div class="notes"><label for="note-d23-p3">My notes: what did I miss?</label><textarea id="note-d23-p3" data-note="d23-p3"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Choose storage from queries, transactions and size. Relational is a safe default.</li>
+<li>An index is a sorted structure. The order of its columns decides which queries it helps.</li>
+<li>Replicas add read capacity and safety, but they lag. Shards add write capacity and storage, but queries across shards are hard.</li>
+<li>Consistent hashing moves about 1 in N keys when a machine joins. Virtual nodes keep the load even.</li>
+<li>During a partition you choose, per feature, between refusing and disagreeing.</li>
+<li>With a cache: write the database, delete the entry, always set a TTL, and plan for stampedes.</li>
+<li>Queues deliver at least once, so handling must be idempotent.</li>
+<li>Read, decide and write must be one atomic step whenever two requests can meet.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>The heart of it</th><th>Main trade-off</th></tr>
+</thead>
+<tbody>
+<tr><td>Key-value store</td><td>Ring, 3 copies, W + R &gt; N</td><td>Fresh reads or speed and availability</td></tr>
+<tr><td>Rate limiter</td><td>Token bucket with an atomic update</td><td>Exact limits or fewer network calls</td></tr>
+<tr><td>Distributed cache</td><td>Ring plus replicas that protect the database</td><td>Cost or risk of overload</td></tr>
+<tr><td>Unique IDs</td><td>Time, machine, sequence</td><td>No central step, but only rough order</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>When is a relational database the better choice?</summary><div class="d-body"><p>When you change several records together, or need queries you cannot predict, and the load fits one primary machine.</p></div></details>
+<details class="q"><summary>You have an index on (country, city). Which helps: a search by country, a search by city, or both?</summary><div class="d-body"><p>Only the search by country, or by country and city together. Rows for one city are spread across the index when the country is not given.</p></div></details>
+<details class="q"><summary>What do replicas give you, and what do they not give you?</summary><div class="d-body"><p>More read capacity and a spare machine. Not more write capacity, because each replica applies every write.</p></div></details>
+<details class="q"><summary>You go from 9 to 10 cache machines. About how many keys move with <code>hash % N</code>, and with consistent hashing?</summary><div class="d-body"><p>With the remainder, about 90% move, because a key stays only if both remainders are equal. With consistent hashing, about 10% move, all of them to the new machine.</p></div></details>
+<details class="q"><summary>Explain CAP in one sentence.</summary><div class="d-body"><p>When the network between copies is broken, you must either refuse some requests to stay consistent, or answer all of them and let the copies disagree for a while.</p></div></details>
+<details class="q"><summary>Why delete a cache entry after a write instead of updating it?</summary><div class="d-body"><p>Two writers can reach the cache in a different order from the database and leave the older value there. A delete is safe in any order, and the next read loads the current row.</p></div></details>
+<details class="q"><summary>What does &quot;at least once&quot; delivery require from your worker?</summary><div class="d-body"><p>It must be idempotent: handling the same message twice must have the same effect as once. Usually you record the message ID in the same transaction as the work.</p></div></details>
+<details class="q"><summary>With N = 3, W = 2 and R = 2, why does a read see the latest confirmed write?</summary><div class="d-body"><p>Two copies confirmed the write and two are read. There are only three, so at least one copy is in both groups. The version shows which answer is newer.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Draw the hash ring and explain out loud what happens when a machine joins and when one leaves.</li>
+<li>Redo the rate limiter on a blank page in 30 minutes. Include the race and the failure of the store.</li>
+<li>Write the three cache strategies and three stampede defences from memory.</li>
+<li>Return to your URL shortener from Day 22 and add one sentence each about sharding, replica lag and the cache TTL.</li>
+<li>Tomorrow puts everything together in five full designs: a news feed, a chat, notifications, a crawler and autocomplete.</li>
+</ol>

@@ -1,0 +1,643 @@
+<header class="hero"><p class="kicker">Week 2 · Day 12 of 30</p><h1>Trees I: traversal and recursion</h1><p class="lead">Build a tree, walk it in four different orders, and learn the one recipe that solves most tree questions: decide what a subtree returns, trust it on the children, and combine.</p></header><p>On Day 9 you followed <code>next</code> from node to node along a linked list. A tree is the same idea with one change: a node can point to <strong>more than one</strong> next node. That small change means a simple loop is no longer enough, because at every node the road splits.</p>
+<p>Recursion handles the split naturally, and most tree solutions are short once you know how to think about them. Today is about that way of thinking.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Maximum Depth of Binary Tree</td><td>Easy</td><td>LeetCode 104</td></tr><tr><td>Example 2</td><td>Binary Tree Level Order Traversal</td><td>Medium</td><td>LeetCode 102</td></tr><tr><td>Problem 1</td><td>Invert Binary Tree</td><td>Easy</td><td>LeetCode 226</td></tr><tr><td>Problem 2</td><td>Same Tree</td><td>Easy</td><td>LeetCode 100</td></tr><tr><td>Problem 3</td><td>Diameter of Binary Tree</td><td>Easy</td><td>LeetCode 543</td></tr><tr><td>Problem 4</td><td>Balanced Binary Tree</td><td>Easy</td><td>LeetCode 110</td></tr><tr><td>Problem 5</td><td>Binary Tree Right Side View</td><td>Medium</td><td>LeetCode 199</td></tr><tr><td>Problem 6</td><td>Lowest Common Ancestor of a Binary Tree</td><td>Medium</td><td>LeetCode 236</td></tr><tr><td>Problem 7</td><td>Binary Tree Maximum Path Sum</td><td>Hard</td><td>LeetCode 124</td></tr></table></div>
+<h2 id="words">The words you need</h2>
+<div class="ex">            5          &lt;- root, depth 1
+          /   \
+         8     2       &lt;- depth 2
+        / \     \
+       1   4     7     &lt;- depth 3, all three are leaves</div>
+<ul>
+<li><strong>Node</strong>: one circle in the picture. It holds a value and links to its children.</li>
+<li><strong>Root</strong>: the top node, the only one with no parent. You are always given the root, as you were given the head of a linked list.</li>
+<li><strong>Parent and child</strong>: 8 is the parent of 1 and 4. They are its left child and right child.</li>
+<li><strong>Leaf</strong>: a node with no children.</li>
+<li><strong>Subtree</strong>: any node together with everything below it. The subtree of 8 contains 8, 1 and 4.</li>
+<li><strong>Ancestor and descendant</strong>: 5 and 8 are ancestors of 4. Everything below a node is its descendant.</li>
+<li><strong>Depth</strong> of a node: how far it is from the root. <strong>Height</strong> of a tree: how far the root is from the deepest leaf.</li>
+</ul>
+<p>People count depth and height either in nodes or in edges (the links between nodes). The tree above has height 3 in nodes and 2 in edges. This lesson counts nodes unless it says otherwise. In an interview, ask.</p>
+<p>A <strong>binary tree</strong> is a tree where every node has at most two children. In a general binary tree the values follow no order. Tomorrow adds an ordering rule.</p>
+<p>The most important fact in the picture is this: <span class="insight">every child of a tree is the root of a smaller tree.</span> A problem about a tree can therefore be turned into the same problem about two smaller trees. That is why recursion fits so well.</p>
+<h2 id="build">Building a tree in code</h2>
+<div class="codewrap"><pre><code class="py">class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+example = TreeNode(5,
+                   TreeNode(8, TreeNode(1), TreeNode(4)),
+                   TreeNode(2, None, TreeNode(7)))</code></pre></div>
+<p>A missing child is <code>None</code>, and an empty tree is simply <code>None</code>.</p>
+<p>LeetCode writes a tree as a list, level by level, with <code>None</code> for a missing child: <code>[5, 8, 2, 1, 4, None, 7]</code>. This function turns such a list into real nodes, so you can test your solutions on your own machine.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def build(values):
+    if not values:
+        return None
+    root = TreeNode(values[0])
+    waiting = deque([root])              # nodes that have not received their children yet
+    i = 1
+    while waiting and i &lt; len(values):
+        node = waiting.popleft()
+        if values[i] is not None:
+            node.left = TreeNode(values[i])
+            waiting.append(node.left)
+        i += 1
+        if i &lt; len(values) and values[i] is not None:
+            node.right = TreeNode(values[i])
+            waiting.append(node.right)
+        i += 1
+    return root</code></pre></div>
+<h2 id="dfs">Three depth-first orders</h2>
+<p>To <strong>traverse</strong> a tree is to visit every node once. <strong>Depth-first search</strong> (DFS) goes all the way down one branch before it tries the next. At each node there are three jobs: visit the node, walk the left subtree, walk the right subtree. The three classic orders differ only in <strong>when the node itself is visited</strong>.</p>
+<div class="codewrap"><pre><code class="py">def preorder(node, out):
+    if node is None:
+        return
+    out.append(node.val)                 # node first
+    preorder(node.left, out)
+    preorder(node.right, out)
+
+def inorder(node, out):
+    if node is None:
+        return
+    inorder(node.left, out)
+    out.append(node.val)                 # node in the middle
+    inorder(node.right, out)
+
+def postorder(node, out):
+    if node is None:
+        return
+    postorder(node.left, out)
+    postorder(node.right, out)
+    out.append(node.val)                 # node last</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr><th>Order</th><th>Visits</th><th>On the example tree</th><th>Use it when</th></tr>
+</thead>
+<tbody>
+<tr><td>Preorder</td><td>node, left, right</td><td>5, 8, 1, 4, 2, 7</td><td>Information flows <strong>down</strong>: copying a tree, passing a path or a limit to the children</td></tr>
+<tr><td>Inorder</td><td>left, node, right</td><td>1, 8, 4, 5, 2, 7</td><td>The tree is a binary search tree (Day 13), where this order is sorted</td></tr>
+<tr><td>Postorder</td><td>left, right, node</td><td>1, 4, 8, 7, 2, 5</td><td>Information flows <strong>up</strong>: a node needs its children&#39;s answers first</td></tr>
+</tbody>
+</table></div>
+<p>The name tells you where the node goes: <strong>pre</strong> is before the children, <strong>in</strong> is between them, <strong>post</strong> is after them. Left always comes before right.</p>
+<details class="check"><summary><b>Check yourself.</b> Look at the example tree. Without running anything, which node is last in preorder, and which is first in postorder?</summary><div class="d-body"><p>The last in preorder is 7: the right subtree is walked last, and 7 is the last thing in it. The first in postorder is 1: keep going left until you cannot, and 1 is a leaf, so it is finished at once.</p></div></details>
+<h3>What the computer does while you recurse</h3>
+<p>Each call waits for the calls it made. The waiting calls sit on the <strong>call stack</strong>, the same last-in-first-out structure you met on Day 10. You can replace recursion with a stack of your own:</p>
+<div class="codewrap"><pre><code class="py">def preorder_iterative(root):
+    out = []
+    stack = [root] if root else []
+    while stack:
+        node = stack.pop()
+        out.append(node.val)
+        if node.right:
+            stack.append(node.right)     # right goes in first, so that left comes out first
+        if node.left:
+            stack.append(node.left)
+    return out</code></pre></div>
+<h3>The cost: O(n) time, O(h) space</h3>
+<p>Every traversal makes one call per node and does constant work in it, so the time is O(n). The space is the number of calls waiting at the same moment, which is the length of the path from the root to the current node. That is at most the height, <strong>h</strong>.</p>
+<div class="ex">balanced: h is about log2(n)         skewed: h = n
+
+        o                            o
+      /   \                           \
+     o     o                           o
+    / \   / \                           \
+   o   o o   o                           o</div>
+<p>For a million nodes, a balanced tree has a height of about 20. A skewed tree, which is really a linked list, has a height of one million. <span class="insight">Say &quot;O(h) space, which is O(log n) if the tree is balanced and O(n) in the worst case.&quot;</span> That sentence is expected in every tree answer.</p>
+<p>One Python detail: by default Python stops with a <code>RecursionError</code> at a depth of about 1,000 calls. If the tree may be very deep, mention it and offer a version with your own stack.</p>
+<h2 id="bfs">Level order with a queue</h2>
+<p><strong>Breadth-first search</strong> (BFS) visits the tree level by level: 5, then 8 and 2, then 1, 4 and 7. It uses a <strong>queue</strong> (Day 10): take a node from the front, add its children at the back. Children always wait behind every node of the current level, so no level starts before the previous one is finished.</p>
+<p>Many questions need to know <strong>where one level ends</strong>. The trick is to read the length of the queue before you start the level:</p>
+<div class="codewrap"><pre><code class="py">def level_sums(root):
+    if root is None:
+        return []
+    sums = []
+    queue = deque([root])
+    while queue:
+        total = 0
+        for _ in range(len(queue)):      # exactly the nodes of this level
+            node = queue.popleft()
+            total += node.val
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+        sums.append(total)
+    return sums</code></pre></div>
+<p><code>range(len(queue))</code> is computed once, before the loop starts. Children added during the loop do not make it longer. On the example tree the result is <code>[5, 10, 12]</code>.</p>
+<p>BFS costs O(n) time. Its space is the widest level, which can hold about half of all the nodes: O(n).</p>
+<p><strong>DFS or BFS?</strong> If the question mentions levels, &quot;nearest&quot;, or &quot;the first in each row&quot;, use BFS. If it is about paths, heights or comparing subtrees, use DFS.</p>
+<h2 id="recipe">The recipe for tree recursion</h2>
+<p>Do not try to follow every call in your head. Use this recipe instead.</p>
+<ol>
+<li><strong>Decide what one call returns.</strong> Write it as a sentence: &quot;<code>f(node)</code> returns the ___ of the subtree whose root is <code>node</code>.&quot;</li>
+<li><strong>Answer the empty tree.</strong> What should <code>f(None)</code> return?</li>
+<li><strong>Trust it on the children.</strong> Assume <code>f(node.left)</code> and <code>f(node.right)</code> are already correct.</li>
+<li><strong>Combine.</strong> Build the node&#39;s answer from the two results and <code>node.val</code>.</li>
+</ol>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">Decide what one subtree returns, trust it on the children, combine.</span> If you can fill in the sentence in step 1, the code is nearly written.</p></div>
+<p>Here is the recipe on a tiny question: how many nodes are there? &quot;<code>count(node)</code> returns the number of nodes in the subtree of <code>node</code>.&quot; The empty tree has 0. A node adds 1 to what its children report.</p>
+<div class="codewrap"><pre><code class="py">def count(node):
+    if node is None:
+        return 0
+    return count(node.left) + count(node.right) + 1</code></pre></div>
+<p><strong>Why are we allowed to trust it?</strong> The function is right for the empty tree. If it is right for all trees smaller than this one, the combine step makes it right for this one too, because both subtrees are smaller. So it is right for trees of 1 node, then 2, then 3, and so on. This argument is called <strong>induction</strong>. It means you only ever have to check two things: the empty case and the combine step.</p>
+<details class="check"><summary><b>Check yourself.</b> What does <code>f(None)</code> return for &quot;the sum of all values&quot;, and for &quot;the largest value&quot;?</summary><div class="d-body"><p>The sum of nothing is 0. For the largest value, 0 would be wrong: in a tree with only negative values, the empty children would win. Return negative infinity, so that any real value beats it. <strong>The empty case must return a value that does not disturb the combine step.</strong></p></div></details>
+<h2 id="record">Return one thing, record another</h2>
+<p>Sometimes the number the parent needs is <strong>not</strong> the answer to the question. Suppose you want the largest sum of any subtree. The parent needs the <strong>sum</strong> of each child&#39;s subtree. The question asks for the <strong>largest</strong> sum found anywhere. These are two different things, so keep them apart: <code>return</code> the first and record the second in a variable outside the recursion.</p>
+<div class="codewrap"><pre><code class="py">def largest_subtree_sum(root):
+    best = float("-inf")
+
+    def total(node):                     # returns the sum of this subtree
+        nonlocal best
+        if node is None:
+            return 0
+        s = total(node.left) + total(node.right) + node.val
+        best = max(best, s)              # record a candidate for the answer
+        return s                         # return what the parent needs
+
+    total(root)
+    return best</code></pre></div>
+<p><code>nonlocal best</code> tells Python that <code>best</code> belongs to the outer function. Without it, <code>best = ...</code> would create a new local variable and the code would fail.</p>
+<p><span class="insight">When the answer can be anywhere in the tree, return what the parent needs and record what the question asks.</span> You will use this today for the diameter and for the maximum path sum.</p>
+<div class="note warn"><p class="lbl">When a return value is not enough</p><p>Return values only carry information <strong>up</strong>. If a node needs something from <strong>above</strong> it, such as the largest value on the path so far, pass it down as an extra argument.</p></div>
+<h2 id="examples">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-maximum-depth-of-binary-tree">Maximum Depth of Binary Tree</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d12-w1" data-key="d12-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: return one value, combine with max · <a href="https://leetcode.com/problems/maximum-depth-of-binary-tree/" target="_blank" rel="noopener">LeetCode 104</a></p><p><strong>The problem.</strong> Return the number of nodes on the longest path from the root down to a leaf.</p>
+<div class="ex">      5
+     / \
+    8   2          -&gt;  4     (5, 2, 7, 1)
+       / \
+      4   7
+         /
+        1
+
+None               -&gt;  0</div>
+<p>There are up to 10,000 nodes.</p>
+<h3>Step 1: clarify</h3>
+<p>Is depth counted in nodes or in edges? Nodes. Can the tree be empty? Yes, and the answer is then 0. Do the values matter? No, only the shape does.</p>
+<h3>Step 2: examples</h3>
+<p>A single node gives 1. In the picture, the branch through 8 has 2 nodes and the branch through 2 has 4, so the answer is 4.</p>
+<h3>Step 3: brute force</h3>
+<p>List every path from the root to a leaf and take the longest. It works, but only the lengths matter, not the paths.</p>
+<h3>Step 4: optimise</h3>
+<p>Follow the recipe.</p>
+<ul>
+<li><strong>What one call returns</strong>: <code>maxDepth(node)</code> returns the depth of the subtree of <code>node</code>.</li>
+<li><strong>Empty tree</strong>: 0.</li>
+<li><strong>Trust</strong>: the children report their own depths, <code>left</code> and <code>right</code>.</li>
+<li><strong>Combine</strong>: the longest path goes through the deeper child, plus this node: <code>max(left, right) + 1</code>.</li>
+</ul>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def maxDepth(root):
+    if root is None:
+        return 0
+    left = maxDepth(root.left)
+    right = maxDepth(root.right)
+    return max(left, right) + 1</code></pre></div>
+<p>A leaf needs no special case: both of its children return 0, so it returns 1.</p>
+<h3>Step 6: test</h3>
+<p>The calls finish in postorder, children before parents. Read the table from top to bottom.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>node</th><th>left returns</th><th>right returns</th><th>this node returns</th></tr>
+</thead>
+<tbody>
+<tr><td>8</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>4</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>7</td><td>1</td><td>0</td><td>2</td></tr>
+<tr><td>2</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><td>5</td><td>1</td><td>3</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: an empty tree returns 0, and a chain of three nodes returns 3.</p>
+<h3>Step 7: analyse</h3>
+<p>One call per node with constant work: <strong>O(n) time</strong>. The waiting calls form one path: <strong>O(h) space</strong>, O(log n) if balanced, O(n) if skewed.</p>
+<p>If the interviewer worries about very deep trees, use the level order template instead and count the rounds of the <code>while</code> loop.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;ll define the function as returning the depth of a subtree. An empty tree has depth 0. Otherwise it&#39;s one plus the larger of the two children&#39;s depths. That visits each node once, so linear time, and the stack is as deep as the tree is tall.&quot;</p></div><div class="notes"><label for="note-d12-w1">My notes: what did I miss?</label><textarea id="note-d12-w1" data-note="d12-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-binary-tree-level-order-traversal">Binary Tree Level Order Traversal</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d12-w2" data-key="d12-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: BFS, one level at a time · <a href="https://leetcode.com/problems/binary-tree-level-order-traversal/" target="_blank" rel="noopener">LeetCode 102</a></p><p><strong>The problem.</strong> Return the values of a tree as a list of lists: one inner list per level from top to bottom, each read from left to right.</p>
+<div class="ex">        7
+      /   \
+     4     9         -&gt;  [[7], [4, 9], [1, 6, 3]]
+      \   / \
+       1 6   3
+
+None                 -&gt;  []</div>
+<p>There are up to 2,000 nodes.</p>
+<h3>Step 1: clarify</h3>
+<p>One flat list, or one list per level? One per level. What about an empty tree? An empty list, not <code>[[]]</code>.</p>
+<h3>Step 2: examples</h3>
+<p>Look at the third level: 1 comes from the left side, 6 and 3 from the right side. They have different parents but belong in the same list. So grouping by parent is not enough.</p>
+<h3>Step 3: brute force</h3>
+<p>Find the depth of the tree. For each level, walk down from the root and collect the nodes at that depth. In a skewed tree there are n levels, and the walk for each one passes again through all the nodes above it: O(n²).</p>
+<h3>Step 4: optimise</h3>
+<p>The waste is starting from the root for every level. The nodes of one level are exactly the children of the level before. So keep the current level in a queue and produce the next one from it. To know where a level ends, read the queue&#39;s length before you begin.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def levelOrder(root):
+    if root is None:
+        return []
+    result = []
+    queue = deque([root])
+    while queue:
+        level = []
+        for _ in range(len(queue)):      # only the nodes already waiting
+            node = queue.popleft()
+            level.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+        result.append(level)
+    return result</code></pre></div>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>round</th><th>queue at the start</th><th>length read</th><th>level collected</th><th>queue at the end</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>7</td><td>1</td><td>[7]</td><td>4, 9</td></tr>
+<tr><td>2</td><td>4, 9</td><td>2</td><td>[4, 9]</td><td>1, 6, 3</td></tr>
+<tr><td>3</td><td>1, 6, 3</td><td>3</td><td>[1, 6, 3]</td><td>empty</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: an empty tree returns <code>[]</code> before the queue is created. If you skip that check, <code>None</code> goes into the queue and <code>node.val</code> crashes.</p>
+<h3>Step 7: analyse</h3>
+<p>Each node enters and leaves the queue once: <strong>O(n) time</strong>. A wide level makes the queue long: <strong>O(n) space</strong>.</p>
+<p><strong>Common mistakes.</strong> Using a list and <code>pop(0)</code>, which shifts every element and makes the whole thing O(n²) in a wide tree. Forgetting the inner loop, which mixes the levels together.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;ll do a breadth-first search with a queue. At the start of each round, the queue holds exactly one level, so I read its length and take out that many nodes, adding their children for the next round.&quot;</p></div><div class="notes"><label for="note-d12-w2">My notes: what did I miss?</label><textarea id="note-d12-w2" data-note="d12-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice</h2>
+<p>For each problem, write the sentence &quot;one call returns ...&quot; before you write any code.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-invert-binary-tree">Invert Binary Tree</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d12-p1" data-key="d12-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: do the work at each node, recurse into both children · <a href="https://leetcode.com/problems/invert-binary-tree/" target="_blank" rel="noopener">LeetCode 226</a></p><p><strong>The problem.</strong> Turn a tree into its mirror image: at every node, the left and right subtrees change places. Return the root.</p>
+<div class="ex">      4               4
+     / \             / \
+    1   6     -&gt;    6   1
+       / \         / \
+      5   9       9   5</div>
+<p>There are at most 100 nodes. The tree may be empty.</p>
+<p><strong>Before you code</strong>: is it enough to swap the two children of the root?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>No. Swapping the children of 4 moves the whole subtree of 6 to the left, but 5 and 9 inside it are still in the old order. The same work is needed at every node.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Say what one call does: &quot;<code>invertTree(node)</code> mirrors the subtree of <code>node</code> and returns its root.&quot; If both children are already mirrored, what is left to do?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Only the links change. The values stay in their nodes.</p>
+<p><strong>Brute force.</strong> Build a second tree that is the mirror of the first. It takes O(n) time, but also O(n) new nodes that we do not need.</p>
+<p><strong>Key idea.</strong> Mirror the left subtree, mirror the right subtree, then swap them.</p>
+<div class="codewrap"><pre><code class="py">def invertTree(root):
+    if root is None:
+        return None
+    left = invertTree(root.left)
+    right = invertTree(root.right)
+    root.left = right
+    root.right = left
+    return root</code></pre></div>
+<p><strong>Why it works.</strong> In a mirror image, the left side is the mirrored right side. The recursion gives us both mirrored sides, and we attach each one on the opposite side.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>node finished</th><th>new left child</th><th>new right child</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>None</td><td>None</td></tr>
+<tr><td>5</td><td>None</td><td>None</td></tr>
+<tr><td>9</td><td>None</td><td>None</td></tr>
+<tr><td>6</td><td>9</td><td>5</td></tr>
+<tr><td>4</td><td>6</td><td>1</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(h) space.</p>
+<p><strong>Common mistakes.</strong> Writing <code>root.left = invertTree(root.right)</code> and then <code>root.right = invertTree(root.left)</code>. The second line reads the link you have just changed, so one subtree is lost. Store both results first.</p>
+<p><strong>Follow-up.</strong> &quot;Do it without recursion.&quot; Use a queue or a stack: take out a node, swap its two children, add the children that exist. The order does not matter, because each swap is independent.</p></div></details><div class="notes"><label for="note-d12-p1">My notes: what did I miss?</label><textarea id="note-d12-p1" data-note="d12-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-same-tree">Same Tree</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d12-p2" data-key="d12-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: walk two trees together · <a href="https://leetcode.com/problems/same-tree/" target="_blank" rel="noopener">LeetCode 100</a></p><p><strong>The problem.</strong> Given the roots of two trees, return <code>True</code> if they have the same shape and the same value in every position.</p>
+<div class="ex">    4        4
+   / \      / \      -&gt;  True
+  6   9    6   9
+
+    4        4
+   /          \      -&gt;  False    (same values, different shape)
+  6            6</div>
+<p>Each tree has at most 100 nodes. Either one may be empty.</p>
+<p><strong>Before you code</strong>: there are now two nodes at each step. List the cases where one or both of them are <code>None</code>.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Two trees are the same when the roots match, the left subtrees are the same, and the right subtrees are the same.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Handle the empty cases first. Both <code>None</code>: the same. Exactly one <code>None</code>: different. After these two checks it is safe to read both values.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The function takes a pair of nodes that stand in the same position: &quot;<code>isSameTree(p, q)</code> returns whether the subtrees of <code>p</code> and <code>q</code> are identical.&quot;</p>
+<p><strong>Brute force.</strong> Write both trees out as lists and compare the lists. This works only if the lists also record the missing children. Plain preorder gives <code>[4, 6]</code> for both trees in the second example, although they are different.</p>
+<p><strong>Key idea.</strong> Compare while walking, and stop at the first difference.</p>
+<div class="codewrap"><pre><code class="py">def isSameTree(p, q):
+    if p is None and q is None:
+        return True
+    if p is None or q is None:
+        return False
+    return (p.val == q.val
+            and isSameTree(p.left, q.left)
+            and isSameTree(p.right, q.right))</code></pre></div>
+<p><strong>Why it works.</strong> Every position is compared exactly once. <code>and</code> stops as soon as something is false, so no work is done after the first difference.</p>
+<p><strong>Trace</strong> the second example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>p</th><th>q</th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>4</td><td>4</td><td>values match, compare the left children</td></tr>
+<tr><td>6</td><td>None</td><td>exactly one is None: False</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(min(n, m)) time, where n and m are the sizes of the two trees: once one of them runs out, the comparison ends. The space is the smaller of the two heights.</p>
+<p><strong>Common mistakes.</strong> Reading <code>p.val</code> before checking for <code>None</code>. Comparing nodes with <code>p == q</code>, which asks whether they are the same object in memory, not whether they look the same.</p>
+<p><strong>Follow-up.</strong> &quot;Is one tree a subtree of the other?&quot; (LeetCode 572.) Run this check from every node of the bigger tree: O(n × m) time.</p></div></details><div class="notes"><label for="note-d12-p2">My notes: what did I miss?</label><textarea id="note-d12-p2" data-note="d12-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-diameter-of-binary-tree">Diameter of Binary Tree</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d12-p3" data-key="d12-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: return the height, record the path · <a href="https://leetcode.com/problems/diameter-of-binary-tree/" target="_blank" rel="noopener">LeetCode 543</a></p><p><strong>The problem.</strong> The <strong>diameter</strong> of a tree is the length of the longest path between any two nodes, counted in <strong>edges</strong>. The path may turn at any node, and it does not have to pass through the root.</p>
+<div class="ex">        1
+       /
+      2
+     / \            -&gt;  4     (5, 3, 2, 4, 6: five nodes, four edges)
+    3   4
+   /     \
+  5       6</div>
+<p>A single node has diameter 0. There are up to 10,000 nodes.</p>
+<p><strong>Before you code</strong>: every path has one highest node, where it turns. If you knew that the path turned at node 2, how would you compute its length?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The longest path that turns at a node goes as deep as possible on the left and as deep as possible on the right. In edges, its length is the height of the left subtree plus the height of the right subtree, with heights counted in nodes.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>You could compute two heights at every node, but heights would be computed again and again. A function that returns the height already visits every node once. What could it do on the way?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Return the height, because the parent needs it. Before returning, record <code>left + right</code> if it is the best so far.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> From a node, a left subtree of height 2 lets you go down 2 edges. So a path that turns there has <code>left + right</code> edges.</p>
+<p><strong>Brute force.</strong> At every node call a separate height function for both children, and take the largest sum. In a skewed tree that is O(n²).</p>
+<p><strong>Find the waste.</strong> The height of 2 is computed from the heights of 3 and 4, and then all of them are computed again when we stand on 2. One postorder walk knows every height at the moment it is needed.</p>
+<div class="codewrap"><pre><code class="py">def diameterOfBinaryTree(root):
+    best = 0
+
+    def height(node):                    # returns the height in nodes
+        nonlocal best
+        if node is None:
+            return 0
+        left = height(node.left)
+        right = height(node.right)
+        best = max(best, left + right)   # the path that turns here, in edges
+        return max(left, right) + 1      # a parent can use only one side
+
+    height(root)
+    return best</code></pre></div>
+<p><strong>Why it works.</strong> The longest path has some highest node. When the walk reaches it, <code>left + right</code> is exactly the length of that path, so it is recorded. No recorded value is longer than a real path, because each one describes a real path.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>node</th><th>left</th><th>right</th><th>left + right</th><th>best</th><th>returns</th></tr>
+</thead>
+<tbody>
+<tr><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>3</td><td>1</td><td>0</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>6</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>4</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>2</td><td>2</td><td>2</td><td>4</td><td>4</td><td>3</td></tr>
+<tr><td>1</td><td>3</td><td>0</td><td>3</td><td>4</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p>The root&#39;s own path has only 3 edges. Answering from the root alone would be wrong.</p>
+<p><strong>Complexity.</strong> O(n) time, O(h) space.</p>
+<p><strong>Common mistakes.</strong> Returning <code>left + right</code> to the parent: a path that has already turned cannot continue upwards. Adding 1 to the recorded value, which counts nodes instead of edges.</p>
+<p><strong>Follow-up.</strong> &quot;Return the path itself.&quot; Record the node where the best path turns, then walk down from it on each side, always to the taller child.</p></div></details><div class="notes"><label for="note-d12-p3">My notes: what did I miss?</label><textarea id="note-d12-p3" data-note="d12-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-balanced-binary-tree">Balanced Binary Tree</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d12-p4" data-key="d12-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: return the height, or a signal that it failed · <a href="https://leetcode.com/problems/balanced-binary-tree/" target="_blank" rel="noopener">LeetCode 110</a></p><p><strong>The problem.</strong> A tree is <strong>height-balanced</strong> if, at <strong>every</strong> node, the heights of the left and right subtrees differ by at most 1. Return whether the given tree is balanced.</p>
+<div class="ex">        1
+       / \
+      2   3
+     /     \            -&gt;  False
+    4       5
+   /         \
+  6           7
+
+    1
+   / \                  -&gt;  True
+  2   3
+ /
+4</div>
+<p>There are up to 5,000 nodes. An empty tree is balanced.</p>
+<p><strong>Before you code</strong>: in the first tree, both sides of the root have height 3. Why is the answer still False?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Look at node 2. Its left subtree has height 2 and its right subtree is empty, so they differ by 2. The rule must hold at every node, not only at the root.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Checking each node with a separate height function repeats work, as in the diameter problem. Let one function return the height. How can the same function also report that something below is unbalanced?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>A real height is never negative. Return −1 to mean &quot;unbalanced&quot;, and pass −1 upwards as soon as you see it.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> Follow the definition. At every node, compute both heights, compare them, then check both children.</p>
+<div class="codewrap"><pre><code class="py">def isBalanced(root):
+    def height(node):
+        return 0 if node is None else max(height(node.left), height(node.right)) + 1
+
+    if root is None:
+        return True
+    if abs(height(root.left) - height(root.right)) &gt; 1:
+        return False
+    return isBalanced(root.left) and isBalanced(root.right)</code></pre></div>
+<p>Each node is visited once for every ancestor it has. In a balanced tree that is O(n log n), and badly shaped trees can cost more.</p>
+<p><strong>Key idea.</strong> Go from the bottom up, and combine the two questions in one return value: the height if the subtree is balanced, otherwise −1.</p>
+<div class="codewrap"><pre><code class="py">def isBalanced(root):
+    def check(node):                     # height, or -1 if this subtree is unbalanced
+        if node is None:
+            return 0
+        left = check(node.left)
+        if left == -1:
+            return -1
+        right = check(node.right)
+        if right == -1 or abs(left - right) &gt; 1:
+            return -1
+        return max(left, right) + 1
+
+    return check(root) != -1</code></pre></div>
+<p><strong>Why it works.</strong> A node returns a real height only if both subtrees are balanced and their heights are close enough. That is the definition. One failure anywhere travels up to the root.</p>
+<p><strong>Trace</strong> the first tree.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>node</th><th>left</th><th>right</th><th>returns</th></tr>
+</thead>
+<tbody>
+<tr><td>6</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>4</td><td>1</td><td>0</td><td>2</td></tr>
+<tr><td>2</td><td>2</td><td>0</td><td>−1 (they differ by 2)</td></tr>
+<tr><td>1</td><td>−1</td><td>not visited</td><td>−1</td></tr>
+</tbody>
+</table></div>
+<p>The right half of the tree is never visited.</p>
+<p><strong>Complexity.</strong> O(n) time, O(h) space.</p>
+<p><strong>Common mistakes.</strong> Checking only the root. Forgetting to test for −1 before using the value: <code>abs(-1 - 0)</code> is 1, which looks balanced.</p>
+<p><strong>Follow-up.</strong> &quot;Avoid the special value −1.&quot; Return a pair, <code>(balanced, height)</code>.</p></div></details><div class="notes"><label for="note-d12-p4">My notes: what did I miss?</label><textarea id="note-d12-p4" data-note="d12-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-binary-tree-right-side-view">Binary Tree Right Side View</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d12-p5" data-key="d12-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: BFS, keep the last node of each level · <a href="https://leetcode.com/problems/binary-tree-right-side-view/" target="_blank" rel="noopener">LeetCode 199</a></p><p><strong>The problem.</strong> You stand on the right side of a tree and look at it. From each level you can see only the node furthest to the right. Return the visible values from top to bottom.</p>
+<div class="ex">        6
+       / \
+      2   8
+     / \            -&gt;  [6, 8, 9, 5]
+    4   9
+   /
+  5</div>
+<p>There are at most 100 nodes. The tree may be empty.</p>
+<p><strong>Before you code</strong>: a quick idea is to start at the root and keep going right. What does it return for this tree, and what does it miss?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Going right gives <code>[6, 8]</code> and stops. But 9 and 5 are visible, because nothing on their level is further to the right. The question is about levels, not about right children.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Take the level order code. Which value of each level do you need?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> One value per level: the last one when the level is read from left to right.</p>
+<p><strong>First solution.</strong> Run the level order code and take the last value of every inner list. Correct and O(n), but it stores every value.</p>
+<p><strong>Key idea.</strong> Keep only the last one.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def rightSideView(root):
+    if root is None:
+        return []
+    view = []
+    queue = deque([root])
+    while queue:
+        size = len(queue)
+        for i in range(size):
+            node = queue.popleft()
+            if i == size - 1:            # the last node of this level
+                view.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+    return view</code></pre></div>
+<p><strong>Why it works.</strong> Nodes enter the queue from left to right, so the last one taken out in a round is the furthest right on its level.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>queue at the start</th><th>last node</th><th>view</th></tr>
+</thead>
+<tbody>
+<tr><td>6</td><td>6</td><td>[6]</td></tr>
+<tr><td>2, 8</td><td>8</td><td>[6, 8]</td></tr>
+<tr><td>4, 9</td><td>9</td><td>[6, 8, 9]</td></tr>
+<tr><td>5</td><td>5</td><td>[6, 8, 9, 5]</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time. O(w) space for the queue, where w is the widest level.</p>
+<p><strong>Common mistakes.</strong> Following only right children. Using <code>len(queue)</code> inside the loop to find the last node, after the queue has already grown.</p>
+<p><strong>Follow-up.</strong> &quot;Do it with DFS.&quot; Walk node, right, left, and pass the depth down. The first node you meet at each new depth is the visible one. That uses O(h) space.</p></div></details><div class="notes"><label for="note-d12-p5">My notes: what did I miss?</label><textarea id="note-d12-p5" data-note="d12-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-lowest-common-ancestor-of-a-binary-tree">Lowest Common Ancestor of a Binary Tree</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d12-p6" data-key="d12-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: report what was found below · <a href="https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/" target="_blank" rel="noopener">LeetCode 236</a></p><p><strong>The problem.</strong> Given a tree with distinct values and two nodes <code>p</code> and <code>q</code> that are both in it, return their <strong>lowest common ancestor</strong>: the deepest node that has both of them in its subtree. A node counts as part of its own subtree.</p>
+<div class="ex">         7
+       /   \
+      2     9         p = 5, q = 4   -&gt;  2
+     / \     \        p = 8, q = 1   -&gt;  7
+    5   6     1       p = 2, q = 8   -&gt;  2    (2 is above 8, and is p itself)
+       / \
+      8   4</div>
+<p>There are up to 100,000 nodes. There are no parent links.</p>
+<p><strong>Before you code</strong>: stand on node 2 and look for 5 and 4. What does the left side tell you, what does the right side tell you, and what do you conclude?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>If one of the two nodes is on the left and the other is on the right, the current node is where their paths to the root meet. It is the answer.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Let the function return a node: <code>p</code> or <code>q</code> if it finds one of them, the answer if it has found both, and <code>None</code> if it found nothing.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>If the current node is <code>p</code> or <code>q</code>, return it at once. Otherwise ask both sides. If both return something, return the current node. If only one does, pass that result up.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> Find the path from the root to <code>p</code> and the path from the root to <code>q</code>. Walk along both paths together. The last node they share is the answer. This is O(n) time and O(h) space for the two paths. Say it first.</p>
+<p><strong>Key idea.</strong> One walk is enough if each subtree reports what it found.</p>
+<div class="codewrap"><pre><code class="py">def lowestCommonAncestor(root, p, q):
+    if root is None or root is p or root is q:
+        return root
+    left = lowestCommonAncestor(root.left, p, q)
+    right = lowestCommonAncestor(root.right, p, q)
+    if left and right:
+        return root                      # one on each side: they meet here
+    return left or right                 # pass up whatever was found</code></pre></div>
+<p><strong>Why it works.</strong> Only one node can have one target on each side: the lowest common ancestor. Every node above it receives one result and one <code>None</code>, so the answer is passed up unchanged.</p>
+<p><strong>Why may we stop at <code>p</code>?</strong> If <code>q</code> is below <code>p</code>, then <code>p</code> is the answer, and we return it. If <code>q</code> is elsewhere, another branch finds it.</p>
+<p><strong>Trace</strong> p = 5, q = 4.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>node</th><th>left returns</th><th>right returns</th><th>returns</th></tr>
+</thead>
+<tbody>
+<tr><td>5</td><td>(is p)</td><td></td><td>5</td></tr>
+<tr><td>8</td><td>None</td><td>None</td><td>None</td></tr>
+<tr><td>4</td><td>(is q)</td><td></td><td>4</td></tr>
+<tr><td>6</td><td>None</td><td>4</td><td>4</td></tr>
+<tr><td>2</td><td>5</td><td>4</td><td>2</td></tr>
+<tr><td>1</td><td>None</td><td>None</td><td>None</td></tr>
+<tr><td>9</td><td>None</td><td>None</td><td>None</td></tr>
+<tr><td>7</td><td>2</td><td>None</td><td>2</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(h) space.</p>
+<p><strong>Common mistakes.</strong> Comparing values when the problem gives you nodes and the values are not guaranteed to be distinct. Forgetting that a node can be its own ancestor.</p>
+<p><strong>Follow-up.</strong> &quot;What if <code>p</code> or <code>q</code> might not be in the tree?&quot; Then finding one node proves nothing about the other. Do not stop early: visit the whole tree, count how many of the two were found, and return the answer only if the count is 2.</p></div></details><div class="notes"><label for="note-d12-p6">My notes: what did I miss?</label><textarea id="note-d12-p6" data-note="d12-p6"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p7"><div class="p-head"><span class="p-num">Problem 7</span><h2 id="s-binary-tree-maximum-path-sum">Binary Tree Maximum Path Sum</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d12-p7" data-key="d12-p7"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: return a one-sided path, record a two-sided one · <a href="https://leetcode.com/problems/binary-tree-maximum-path-sum/" target="_blank" rel="noopener">LeetCode 124</a></p><p>This is a stretch problem. It is the diameter problem with values instead of lengths.</p>
+<p><strong>The problem.</strong> A <strong>path</strong> is a chain of linked nodes that uses each node at most once. It has at least one node and does not have to pass through the root. Return the largest possible sum of values on a path. Values can be negative.</p>
+<div class="ex">       -8
+      /   \
+     3     5         -&gt;  16     (7 + 5 + 4)
+      \   / \
+      -2 7   4
+
+  -3                 -&gt;  -3     (a path needs at least one node)</div>
+<p>There are up to 30,000 nodes.</p>
+<p><strong>Before you code</strong>: node 5 can form the path 7, 5, 4. Can its parent −8 make that path longer?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>No: a path cannot split into three directions. What 5 can offer its parent is a path that goes <strong>straight down</strong> one side: 5 and 7, with sum 12. So what a node returns and what it records are different.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Call the best straight-down sum the &quot;gain&quot; of a node. If a child&#39;s gain is negative, you are better off without that child: treat the gain as 0.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>At each node, record <code>node.val + left + right</code>, and return <code>node.val + max(left, right)</code>. Think about the starting value of <code>best</code> for a tree with only negative values.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> For each node, treat it as the highest node of the path and search downwards on both sides for the best sum. The same downward sums are computed again for every ancestor: O(n²) in a skewed tree.</p>
+<p><strong>Key idea.</strong> Every path has a highest node. There, the path is the node&#39;s value plus the best gain on the left and on the right.</p>
+<div class="codewrap"><pre><code class="py">def maxPathSum(root):
+    best = float("-inf")
+
+    def gain(node):                      # best sum of a path going down from this node
+        nonlocal best
+        if node is None:
+            return 0
+        left = max(gain(node.left), 0)   # a negative branch is left out
+        right = max(gain(node.right), 0)
+        best = max(best, node.val + left + right)
+        return node.val + max(left, right)
+
+    gain(root)
+    return best</code></pre></div>
+<p><strong>Why it works.</strong> The best path has one highest node, and at that node its two halves are the best downward paths, or nothing if they would lower the sum. The walk visits every node, so the best path is recorded when its highest node is reached.</p>
+<p><strong>Trace.</strong> <code>left</code> and <code>right</code> are shown after negative gains are replaced by 0.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>node</th><th>left</th><th>right</th><th>recorded sum</th><th>best</th><th>returns</th></tr>
+</thead>
+<tbody>
+<tr><td>−2</td><td>0</td><td>0</td><td>−2</td><td>−2</td><td>−2</td></tr>
+<tr><td>3</td><td>0</td><td>0</td><td>3</td><td>3</td><td>3</td></tr>
+<tr><td>7</td><td>0</td><td>0</td><td>7</td><td>7</td><td>7</td></tr>
+<tr><td>4</td><td>0</td><td>0</td><td>4</td><td>7</td><td>4</td></tr>
+<tr><td>5</td><td>7</td><td>4</td><td>16</td><td>16</td><td>12</td></tr>
+<tr><td>−8</td><td>3</td><td>12</td><td>7</td><td>16</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(h) space.</p>
+<p><strong>Common mistakes.</strong> Starting <code>best</code> at 0, which gives 0 for a tree of negative values. Returning both sides to the parent. Forgetting to leave out negative branches.</p>
+<p><strong>Follow-up.</strong> &quot;Return the nodes on the path.&quot; Record the highest node with the best sum, and store which side each node preferred.</p></div></details><div class="notes"><label for="note-d12-p7">My notes: what did I miss?</label><textarea id="note-d12-p7" data-note="d12-p7"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>A child is the root of a smaller tree, so a tree problem contains smaller copies of itself.</li>
+<li><strong>Preorder</strong> sends information down, <strong>postorder</strong> brings it up, <strong>inorder</strong> matters for search trees.</li>
+<li><strong>Level order</strong> uses a queue. Read its length first to separate the levels.</li>
+<li>The recipe: decide what one subtree returns, answer the empty tree, trust the children, combine.</li>
+<li>When the answer can be anywhere, <strong>return</strong> what the parent needs and <strong>record</strong> what the question asks.</li>
+<li>Recursion costs O(h) space.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>One call returns</th><th>Combine or record</th><th>Time / space</th></tr>
+</thead>
+<tbody>
+<tr><td>Maximum Depth</td><td>depth</td><td>larger child + 1</td><td>O(n) / O(h)</td></tr>
+<tr><td>Level Order</td><td>(queue)</td><td>one list per round</td><td>O(n) / O(n)</td></tr>
+<tr><td>Invert</td><td>mirrored subtree</td><td>swap the two sides</td><td>O(n) / O(h)</td></tr>
+<tr><td>Same Tree</td><td>identical or not</td><td>value and both sides match</td><td>O(n) / O(h)</td></tr>
+<tr><td>Diameter</td><td>height</td><td>record left + right</td><td>O(n) / O(h)</td></tr>
+<tr><td>Balanced</td><td>height or −1</td><td>compare the two heights</td><td>O(n) / O(h)</td></tr>
+<tr><td>Right Side View</td><td>(queue)</td><td>last node of each round</td><td>O(n) / O(n)</td></tr>
+<tr><td>Lowest Common Ancestor</td><td>what was found</td><td>found on both sides: this node</td><td>O(n) / O(h)</td></tr>
+<tr><td>Maximum Path Sum</td><td>best one-sided sum</td><td>record the two-sided sum</td><td>O(n) / O(h)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>What are the four steps of the recipe for tree recursion?</summary><div class="d-body"><p>Decide what one call returns, answer the empty tree, trust the result for both children, and combine the two results with the node&#39;s own value.</p></div></details>
+<details class="q"><summary>Which order visits a node after both of its children, and why is it so common?</summary><div class="d-body"><p>Postorder. A node can compute its answer only when its children&#39;s answers are ready, as with height, diameter and balance.</p></div></details>
+<details class="q"><summary>Why is the space for recursion O(h) and not O(n)?</summary><div class="d-body"><p>Only the calls on the path from the root to the current node are waiting at the same time. Finished calls have left the stack. In a skewed tree h equals n, so the worst case is still O(n).</p></div></details>
+<details class="q"><summary>In level order, why do we read <code>len(queue)</code> before the inner loop?</summary><div class="d-body"><p>At that moment the queue holds exactly one level. Children are added during the loop, so reading the length later would mix the next level in.</p></div></details>
+<details class="q"><summary>In the diameter problem, what is returned and what is recorded?</summary><div class="d-body"><p>The height is returned, because the parent needs it. The sum of the left and right heights is recorded, because it is the length of the path that turns at this node.</p></div></details>
+<details class="q"><summary>Why does a node on a best path return only one side to its parent?</summary><div class="d-body"><p>A path that comes from the parent can continue into only one child. Using both children would make the path split, and it would no longer be a path.</p></div></details>
+<details class="q"><summary>In the balanced tree problem, why is −1 a safe signal?</summary><div class="d-body"><p>A real height is 0 or more, so −1 can never be confused with one.</p></div></details>
+<details class="q"><summary>In Lowest Common Ancestor, a node gets a result from both sides. What does that mean?</summary><div class="d-body"><p>One target is on the left and the other is on the right. The current node is the lowest one that has both below it, so it is the answer.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write the three depth-first orders and the level order template from memory. Check them with <code>build</code> on a tree you draw yourself.</li>
+<li>Re-code Maximum Depth and Binary Tree Level Order Traversal from a blank file.</li>
+<li>For Diameter and Maximum Path Sum, write two sentences each: &quot;one call returns ...&quot; and &quot;at each node I record ...&quot;.</li>
+<li>Add to your mistake log, and redo one linked list problem from Day 9.</li>
+<li>Tomorrow: trees whose values are in order, which lets you skip half of the tree at every step, and a tree made of letters.</li>
+</ol>

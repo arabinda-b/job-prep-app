@@ -1,0 +1,731 @@
+<header class="hero"><p class="kicker">Week 1 · Day 1 of 30</p><h1>Start here: interviews, Big-O and Python</h1><p class="lead">Learn what interviewers actually score, a seven-step method you will use on every problem this month, how to measure the speed of code with Big-O, and the handful of Python tools that cover most interview questions.</p></header><p>Welcome. This course assumes you can already write basic Python: variables, <code>if</code>, loops, functions and lists. It assumes nothing else. Every idea is built from the ground up, with small examples before big ones.</p>
+<p>Today has no hard problems. It sets up three things you will lean on for the next 29 days: a <strong>method</strong> for attacking any problem, a <strong>ruler</strong> for measuring code (Big-O), and a <strong>toolkit</strong> of Python features. Do not skip it, even if some of it feels familiar. Most people who struggle in interviews are missing one of these three, not an algorithm.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Reading the cost of six snippets</td><td></td><td></td></tr><tr><td>Example 2</td><td>Contains Duplicate</td><td>Easy</td><td>LeetCode 217</td></tr><tr><td>Problem 1</td><td>Valid Anagram</td><td>Easy</td><td>LeetCode 242</td></tr><tr><td>Problem 2</td><td>Best Time to Buy and Sell Stock</td><td>Easy</td><td>LeetCode 121</td></tr><tr><td>Problem 3</td><td>Missing Number</td><td>Easy</td><td>LeetCode 268</td></tr></table></div>
+<h2 id="interview">What a coding interview actually is</h2>
+<p>A coding interview is usually 45 minutes with one engineer. You get one or two problems, a shared text editor, and often no way to run your code. The interviewer is not checking whether you have memorised an answer. They are trying to imagine working with you, so they watch <strong>how</strong> you get there.</p>
+<p>Most large companies score the same four things. Knowing them changes how you practise.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>What they score</th>
+<th>What it means</th>
+<th>How people lose points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem solving</td>
+<td>You find a working approach and improve it</td>
+<td>Jumping into code before having a plan</td>
+</tr>
+<tr>
+<td>Coding</td>
+<td>Your code is correct, readable and finished</td>
+<td>Half-written code, messy variable names</td>
+</tr>
+<tr>
+<td>Communication</td>
+<td>You explain your thinking as you go</td>
+<td>Long silences; the interviewer cannot follow</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>You check your own work and find your own bugs</td>
+<td>Saying "I think it works" without tracing an example</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">A correct answer reached in silence scores worse than a nearly correct answer explained well.</span> The interviewer writes a report afterwards. They can only write down reasoning they heard.</p></div>
+<p>That is why this course keeps asking you to talk out loud while you practise. It feels strange alone in a room. Do it anyway. Speaking while coding is a separate skill, and it only improves with practice.</p>
+<h2 id="method">The seven-step method</h2>
+<p>Use the same seven steps on every problem, in this order. On day one it will feel slow. By week three it will be automatic, and it will stop you from freezing when you see a problem you do not recognise.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What you do</th>
+<th>Roughly how long</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Clarify</td>
+<td>Repeat the problem in your own words and ask about anything unclear</td>
+<td>2 min</td>
+</tr>
+<tr>
+<td>2. Examples</td>
+<td>Work one normal example and one tricky one by hand</td>
+<td>2 min</td>
+</tr>
+<tr>
+<td>3. Brute force</td>
+<td>Describe the simplest correct solution, even if slow, and state its cost</td>
+<td>2 min</td>
+</tr>
+<tr>
+<td>4. Optimise</td>
+<td>Find the wasted work in the brute force and remove it</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>5. Code</td>
+<td>Write the solution, saying what each part is for</td>
+<td>10 min</td>
+</tr>
+<tr>
+<td>6. Test</td>
+<td>Trace your code by hand on an example, then on edge cases</td>
+<td>3 min</td>
+</tr>
+<tr>
+<td>7. Analyse</td>
+<td>State the time and space cost and mention trade-offs</td>
+<td>1 min</td>
+</tr>
+</tbody>
+</table></div>
+<p>A few of these steps need explaining.</p>
+<p><strong>Step 1, clarify.</strong> Real problems are stated loosely on purpose. Good questions to ask almost every time: Can the input be empty? Can there be duplicates? Can numbers be negative? Is the input sorted? How large can it get? What should I return if there is no answer?</p>
+<p><strong>Step 3, brute force.</strong> Beginners skip this because the slow solution feels embarrassing. It is not. Stating it proves you understand the problem, gives you something to fall back on, and usually points straight at the better solution, because step 4 is just asking "what work am I repeating?"</p>
+<p><strong>Step 6, test.</strong> This means running your code in your head, line by line, writing down the value of each variable. It does not mean looking at the code and feeling confident. You will see this done in every solution in this course, as a table called a <strong>trace</strong>.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"Let me make sure I understand. I'm given a list of integers and I need to return true if any value appears twice. Can the list be empty? Okay, then I'd return false. Let me try a small example before I think about an approach."</p></div>
+<h2 id="bigo">Big-O from zero</h2>
+<p>To improve a solution you need a way to say how fast it is. Seconds are a bad measure, because the same code runs faster on a newer laptop. Instead we count <strong>how the number of steps grows as the input grows</strong>. That is all Big-O is.</p>
+<h3>Counting steps</h3>
+<p>Call the size of the input <code>n</code>. For a list, <code>n</code> is its length.</p>
+<div class="codewrap"><pre><code class="py">def total(nums):
+    s = 0
+    for x in nums:
+        s += x
+    return s</code></pre></div>
+<p>The loop body runs once per element, so this does about <code>n</code> steps. If the list doubles in size, the work doubles. We write that as <strong>O(n)</strong> and say "order n" or "linear time".</p>
+<p>Now compare this:</p>
+<div class="codewrap"><pre><code class="py">def has_pair_with_sum(nums, target):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return True
+    return False</code></pre></div>
+<p>For each of the <code>n</code> values of <code>i</code>, the inner loop runs up to <code>n</code> times. That is about <code>n × n</code> steps in the worst case: <strong>O(n²)</strong>, "quadratic time". If the list doubles, the work goes up four times. For a list of a million items that is a trillion steps, which would take hours.</p>
+<h3>The four rules</h3>
+<p>You never need an exact count. Big-O keeps only the part that matters when <code>n</code> is large.</p>
+<ol>
+<li><strong>Drop constants.</strong> A loop that does 3 things per element is 3n steps. We still call it O(n). Doubling the input still doubles the work, and that growth is what we care about.</li>
+<li><strong>Keep only the biggest term.</strong> n² + n steps is O(n²). When n is a million, the n² part is a million times bigger than the n part, so the smaller part does not matter.</li>
+<li><strong>Different inputs get different letters.</strong> A loop over list <code>a</code> inside a loop over list <code>b</code> is O(a × b), not O(n²). Do not merge them.</li>
+<li><strong>Assume the worst case</strong> unless told otherwise. <code>has_pair_with_sum</code> might return on the first pair, but we describe it by its slowest possible run.</li>
+</ol>
+<details class="check"><summary><b>Check yourself.</b> What is the Big-O of a function that loops over a list once, then loops over it again?</summary><div class="d-body"><p>O(n). Two loops one after the other do n + n = 2n steps, and rule 1 drops the constant. Loops <strong>multiply</strong> only when one is <strong>inside</strong> the other.</p></div></details>
+<h3>The classes you will meet</h3>
+<p>Almost every interview answer falls into one of these. The step counts show why the class matters far more than small details.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Big-O</th>
+<th>Name</th>
+<th>Steps when n = 1,000</th>
+<th>Steps when n = 1,000,000</th>
+<th>Typical cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O(1)</td>
+<td>Constant</td>
+<td>1</td>
+<td>1</td>
+<td>Index into a list, look up a key in a dictionary</td>
+</tr>
+<tr>
+<td>O(log n)</td>
+<td>Logarithmic</td>
+<td>about 10</td>
+<td>about 20</td>
+<td>Halving the problem each step (binary search)</td>
+</tr>
+<tr>
+<td>O(n)</td>
+<td>Linear</td>
+<td>1,000</td>
+<td>1,000,000</td>
+<td>One pass over the input</td>
+</tr>
+<tr>
+<td>O(n log n)</td>
+<td>Linearithmic</td>
+<td>about 10,000</td>
+<td>about 20,000,000</td>
+<td>Sorting</td>
+</tr>
+<tr>
+<td>O(n²)</td>
+<td>Quadratic</td>
+<td>1,000,000</td>
+<td>1,000,000,000,000</td>
+<td>A loop inside a loop over the same input</td>
+</tr>
+<tr>
+<td>O(2ⁿ)</td>
+<td>Exponential</td>
+<td>more than atoms in the universe</td>
+<td>impossible</td>
+<td>Trying every subset</td>
+</tr>
+<tr>
+<td>O(n!)</td>
+<td>Factorial</td>
+<td>impossible</td>
+<td>impossible</td>
+<td>Trying every ordering</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What log n means.</strong> <code>log n</code> (base 2) is the number of times you can halve <code>n</code> before reaching 1. Halve 1,000 ten times and you are at 1. Halve a million twenty times and you are at 1. So an algorithm that throws away half the remaining work at every step is extremely fast, and that is the whole idea behind binary search on Day 8.</p>
+<div class="codewrap"><pre><code class="py">def halvings(n):
+    steps = 0
+    while n &gt; 1:
+        n //= 2
+        steps += 1
+    return steps          # halvings(1_000_000) == 19</code></pre></div>
+<h3>Space complexity</h3>
+<p>Big-O also measures <strong>extra memory</strong>, counted the same way. The input itself does not count; only what your code creates.</p>
+<ul>
+<li>A few variables: O(1) space.</li>
+<li>A new list, set or dictionary that can grow to the size of the input: O(n) space.</li>
+<li>Recursion uses memory too. Each call that has not returned yet sits on the <strong>call stack</strong>, so recursion that goes n levels deep uses O(n) space.</li>
+</ul>
+<p>Interviews often involve a trade: spend O(n) memory on a set or dictionary to cut the time from O(n²) to O(n). You will see that trade later today.</p>
+<h3>From constraints to the required speed</h3>
+<p>Problem statements usually tell you how big the input can be. That number tells you which Big-O class you must reach, before you have had a single idea. A rough guide is that Python manages around ten million simple steps per second.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>If n can be up to…</th>
+<th>You can afford</th>
+<th>Likely approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20</td>
+<td>O(2ⁿ)</td>
+<td>Try every subset (backtracking)</td>
+</tr>
+<tr>
+<td>1,000</td>
+<td>O(n²)</td>
+<td>Nested loops are fine</td>
+</tr>
+<tr>
+<td>100,000</td>
+<td>O(n log n)</td>
+<td>Sorting, heaps, binary search</td>
+</tr>
+<tr>
+<td>1,000,000 or more</td>
+<td>O(n)</td>
+<td>One pass with a dictionary or pointers</td>
+</tr>
+<tr>
+<td>1,000,000,000 or more</td>
+<td>O(log n) or O(1)</td>
+<td>Binary search or a formula</td>
+</tr>
+</tbody>
+</table></div>
+<details class="check"><summary><b>Check yourself.</b> A problem says the list has up to 100,000 numbers. Your idea uses two nested loops over the list. Will it pass?</summary><div class="d-body"><p>No. That is 100,000 × 100,000 = 10 billion steps, around a thousand seconds in Python. The constraint is telling you to look for O(n log n) or O(n).</p></div></details>
+<h2 id="python">The Python you need</h2>
+<p>You do not need much of the language. You need to know these few tools well, including <strong>what each operation costs</strong>, because a hidden O(n) operation inside a loop quietly turns an O(n) solution into O(n²).</p>
+<h3>Lists</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Cost</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a[i]</code>, <code>a[i] = x</code>, <code>len(a)</code></td>
+<td>O(1)</td>
+<td>Direct access by position</td>
+</tr>
+<tr>
+<td><code>a.append(x)</code>, <code>a.pop()</code></td>
+<td>O(1)</td>
+<td>Works at the end, nothing else moves</td>
+</tr>
+<tr>
+<td><code>a.insert(0, x)</code>, <code>a.pop(0)</code></td>
+<td>O(n)</td>
+<td>Every other element has to shift</td>
+</tr>
+<tr>
+<td><code>x in a</code></td>
+<td>O(n)</td>
+<td>May have to look at every element</td>
+</tr>
+<tr>
+<td><code>a[i:j]</code></td>
+<td>O(j − i)</td>
+<td>Makes a copy of that part</td>
+</tr>
+<tr>
+<td><code>a.sort()</code>, <code>sorted(a)</code></td>
+<td>O(n log n)</td>
+<td><code>sort</code> changes the list; <code>sorted</code> returns a new one</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Dictionaries and sets</h3>
+<p>A dictionary (<code>dict</code>) maps keys to values. A <code>set</code> stores keys only. Both find a key in O(1) on average, no matter how many items they hold. Day 3 explains how. For today, remember the one fact that matters most in this course:</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight"><code>x in my_list</code> is O(n). <code>x in my_set</code> is O(1).</span> Swapping a list for a set is the single most common speed-up in interview problems.</p></div>
+<div class="codewrap"><pre><code class="py">seen = set()
+seen.add(5)
+print(5 in seen)          # True, in O(1)
+
+count = {}
+for ch in "hello":
+    count[ch] = count.get(ch, 0) + 1    # get returns 0 if ch is not a key yet
+print(count)              # {'h': 1, 'e': 1, 'l': 2, 'o': 1}</code></pre></div>
+<h3>Three helpers from <code>collections</code></h3>
+<div class="codewrap"><pre><code class="py">from collections import Counter, defaultdict, deque
+
+print(Counter("hello"))               # Counter({'l': 2, 'h': 1, 'e': 1, 'o': 1})
+
+groups = defaultdict(list)            # a missing key starts as an empty list
+groups["even"].append(2)
+
+q = deque([1, 2, 3])
+q.append(4)                           # add on the right, O(1)
+print(q.popleft())                    # remove from the left, O(1)  -&gt; 1</code></pre></div>
+<ul>
+<li><code>Counter</code> counts how often each item appears. You will use it constantly.</li>
+<li><code>defaultdict</code> saves you from checking whether a key exists before you use it.</li>
+<li><code>deque</code> is a list that is fast at <strong>both</strong> ends. Use it whenever you need to remove from the front.</li>
+</ul>
+<h3>Loop helpers</h3>
+<div class="codewrap"><pre><code class="py">names = ["ana", "bo", "cy"]
+for i, name in enumerate(names):      # index and value together
+    print(i, name)
+
+for a, b in zip([1, 2, 3], [4, 5, 6]):    # walk two lists side by side
+    print(a + b)
+
+words = ["pear", "fig", "banana"]
+print(sorted(words, key=len))             # ['fig', 'pear', 'banana']
+print(max(words, key=len))                # 'banana'
+
+best = float("-inf")                      # smaller than any number: a safe starting "maximum"</code></pre></div>
+<h3>Strings</h3>
+<p>Strings in Python are <strong>immutable</strong>: you cannot change one in place. <code>s += "x"</code> builds a brand new string each time, so doing it in a loop costs O(n²) overall. Collect pieces in a list and join once at the end.</p>
+<div class="codewrap"><pre><code class="py">parts = []
+for i in range(5):
+    parts.append(str(i))
+result = "".join(parts)       # "01234", built in O(n)</code></pre></div>
+<h3>Five traps that catch almost everyone</h3>
+<div class="note warn"><p class="lbl">Watch out</p><ol>
+<li><strong><code>a.pop(0)</code> in a loop.</strong> Each call is O(n). Use a <code>deque</code> and <code>popleft()</code>.</li>
+<li><strong><code>x in some_list</code> in a loop.</strong> That is a hidden inner loop. Convert the list to a set first.</li>
+<li><strong><code>s += piece</code> in a loop.</strong> Quadratic. Use a list and <code>"".join</code>.</li>
+<li><strong><code>grid = [[0] * 3] * 3</code>.</strong> This makes three references to the <em>same</em> row, so changing one row changes all of them. Write <code>[[0] * 3 for _ in range(3)]</code>.</li>
+<li><strong><code>def f(x, seen=[])</code>.</strong> A default list is created once and shared by every call. Use <code>seen=None</code> and create the list inside the function.</li>
+</ol></div>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-reading-the-cost-of-six-snippets">Reading the cost of six snippets</h2><label class="done"><input type="checkbox" id="done-d1-w1" data-key="d1-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file</p><p>The fastest way to get comfortable with Big-O is to read short pieces of code and say the cost out loud. For each snippet below, cover the answer, decide the time and space cost yourself, then compare.</p>
+<p><strong>The procedure.</strong> (1) Find the loops. (2) Ask how many times each one runs. (3) Multiply loops that are nested and add loops that are side by side. (4) Check every line inside a loop for a hidden cost. (5) Keep the biggest term.</p>
+<p><strong>Snippet A</strong></p>
+<div class="codewrap"><pre><code class="py">def count_pairs(nums, target):
+    count = 0
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                count += 1
+    return count</code></pre></div>
+<p>The inner loop does not always run n times. It runs n − 1 times, then n − 2, and so on down to 0. That adds up to n(n − 1)/2, which is n²/2 − n/2. Drop the constant and the smaller term: <strong>O(n²) time, O(1) space</strong>. A loop that shrinks like this is still quadratic.</p>
+<p><strong>Snippet B</strong></p>
+<div class="codewrap"><pre><code class="py">def common(a, b):
+    seen = set(a)
+    return [x for x in b if x in seen]</code></pre></div>
+<p>Building the set looks at every element of <code>a</code>: O(a). The second line looks at every element of <code>b</code>, and each <code>in seen</code> check is O(1): O(b). Side by side, so we add: <strong>O(a + b) time</strong>. The set holds up to <code>a</code> items: <strong>O(a) extra space</strong>.</p>
+<p><strong>Snippet C</strong></p>
+<div class="codewrap"><pre><code class="py">def all_present(a, b):
+    for x in b:
+        if x not in a:        # a is a list here
+            return False
+    return True</code></pre></div>
+<p>This looks like one loop, but <code>x not in a</code> on a <strong>list</strong> scans the list. That is a loop hidden inside a loop: <strong>O(a × b) time, O(1) space</strong>. Compare it with snippet B. The only difference is list against set, and it changes the class.</p>
+<p><strong>Snippet D</strong></p>
+<div class="codewrap"><pre><code class="py">def first_repeat(nums):
+    ordered = sorted(nums)
+    for i in range(1, len(ordered)):
+        if ordered[i] == ordered[i - 1]:
+            return ordered[i]
+    return None</code></pre></div>
+<p>Sorting is O(n log n). The loop after it is O(n). Add them and keep the bigger: <strong>O(n log n) time</strong>. <code>sorted</code> returns a new list, so <strong>O(n) space</strong>.</p>
+<p><strong>Snippet E</strong></p>
+<div class="codewrap"><pre><code class="py">def print_powers_of_two(n):
+    i = 1
+    while i &lt; n:
+        print(i)
+        i *= 2</code></pre></div>
+<p><code>i</code> doubles each time: 1, 2, 4, 8, … It reaches <code>n</code> after about log n doublings. <strong>O(log n) time, O(1) space.</strong> Doubling up to n and halving down from n are the same count.</p>
+<p><strong>Snippet F</strong></p>
+<div class="codewrap"><pre><code class="py">def build(n):
+    s = ""
+    for i in range(n):
+        s += "x"
+    return s</code></pre></div>
+<p>Each <code>+=</code> copies the whole string built so far: 1 character, then 2, then 3, up to n. That sums to about n²/2: <strong>O(n²) time</strong>. This is trap 3 from the list above.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"There are two nested loops over the same list, so this is O(n squared) time. I'm only using a counter, so extra space is O(1)."</p></div><div class="notes"><label for="note-d1-w1">My notes: what did I miss?</label><textarea id="note-d1-w1" data-note="d1-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-contains-duplicate">Contains Duplicate</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d1-w2" data-key="d1-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/contains-duplicate/" target="_blank" rel="noopener">LeetCode 217</a></p><p>This example walks through all seven steps on an easy problem, so you can see the method without the problem getting in the way.</p>
+<p><strong>The problem.</strong> Given a list of integers <code>nums</code>, return <code>True</code> if any value appears at least twice, and <code>False</code> if every value is different.</p>
+<div class="ex">[1, 2, 3, 1]   -&gt;  True     (1 appears twice)
+[1, 2, 3, 4]   -&gt;  False
+[]             -&gt;  False</div>
+<p>The list can hold up to 100,000 numbers.</p>
+<h3>Step 1: clarify</h3>
+<p>Questions worth asking: Can the list be empty? (Yes; return <code>False</code>.) Can numbers be negative? (Yes, but it does not change anything.) Do I need to say <em>which</em> value repeats? (No, only true or false.)</p>
+<h3>Step 2: examples</h3>
+<p><code>[1, 2, 3, 1]</code> should give <code>True</code>. A tricky one: <code>[7]</code>, a single element, should give <code>False</code> because one element cannot repeat.</p>
+<h3>Step 3: brute force</h3>
+<p>Compare every element with every later element.</p>
+<div class="codewrap"><pre><code class="py">def containsDuplicate(nums):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] == nums[j]:
+                return True
+    return False</code></pre></div>
+<p>It is correct. Its cost is O(n²) time and O(1) space. With 100,000 numbers that is up to 5 billion comparisons, which is far too slow. We have a baseline and we know it is not good enough.</p>
+<h3>Step 4: optimise</h3>
+<p>Ask the question that step 4 always asks: <strong>what work is being repeated?</strong> For each number, the inner loop is answering "does this value appear anywhere else?" by scanning. Scanning is the waste.</p>
+<p><strong>First improvement: sort.</strong> After sorting, equal values sit next to each other, so one pass comparing neighbours is enough.</p>
+<div class="codewrap"><pre><code class="py">def containsDuplicate(nums):
+    ordered = sorted(nums)
+    for i in range(1, len(ordered)):
+        if ordered[i] == ordered[i - 1]:
+            return True
+    return False</code></pre></div>
+<p>O(n log n) time, O(n) space for the sorted copy.</p>
+<p><strong>Second improvement: remember what you have seen.</strong> Walk the list once. Before looking at each number, ask "have I seen this already?" A set answers that in O(1).</p>
+<div class="codewrap"><pre><code class="py">def containsDuplicate(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False</code></pre></div>
+<h3>Step 5: code</h3>
+<p>The set version above is the one to write. Notice the order inside the loop: <strong>check first, then add</strong>. If you add first, every number would find itself.</p>
+<h3>Step 6: test</h3>
+<p>Trace <code>[1, 2, 3, 1]</code>, writing down <code>seen</code> before each check.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>x</th>
+<th>seen before</th>
+<th>x in seen?</th>
+<th>action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>{}</td>
+<td>no</td>
+<td>add 1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>{1}</td>
+<td>no</td>
+<td>add 2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>{1, 2}</td>
+<td>no</td>
+<td>add 3</td>
+</tr>
+<tr>
+<td>1</td>
+<td>{1, 2, 3}</td>
+<td>yes</td>
+<td>return True</td>
+</tr>
+</tbody>
+</table></div>
+<p>Edge cases: an empty list never enters the loop and returns <code>False</code>. A single element is added and the loop ends: <code>False</code>. Both correct.</p>
+<h3>Step 7: analyse</h3>
+<p>O(n) time, because each of the n numbers gets one O(1) check and one O(1) add. O(n) space, because the set can grow to hold every number.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Time</th>
+<th>Extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compare all pairs</td>
+<td>O(n²)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>Sort, compare neighbours</td>
+<td>O(n log n)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Set of seen values</td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">This is the trade you will make again and again: spend memory on a set or dictionary to avoid scanning.</span> The one-line version <code>len(set(nums)) != len(nums)</code> does the same thing; mention it, but write the loop first, because the loop stops early.</p></div><div class="notes"><label for="note-d1-w2">My notes: what did I miss?</label><textarea id="note-d1-w2" data-note="d1-w2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-valid-anagram">Valid Anagram</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d1-p1" data-key="d1-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: counting characters · <a href="https://leetcode.com/problems/valid-anagram/" target="_blank" rel="noopener">LeetCode 242</a></p><p><strong>The problem.</strong> Given two strings <code>s</code> and <code>t</code>, return <code>True</code> if <code>t</code> is an anagram of <code>s</code>: it uses exactly the same letters the same number of times, in any order.</p>
+<div class="ex">s = "anagram", t = "nagaram"   -&gt;  True
+s = "rat",     t = "car"       -&gt;  False
+s = "aab",     t = "abb"       -&gt;  False   (same letters, different counts)</div>
+<p>Both strings contain lowercase letters and can be up to 50,000 characters long.</p>
+<p><strong>Before you code</strong>, run steps 1 to 3 out loud. What is the simplest correct approach, and what does it cost?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Two strings are anagrams exactly when something about them is identical. What could you compute from each string that ignores the order of the letters?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The <strong>count of each letter</strong> ignores order. If every letter appears the same number of times in both strings, they are anagrams. Which Python tool counts items?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Build a dictionary of letter counts for <code>s</code>. Then walk through <code>t</code>, subtracting one for each letter. If a letter is missing or its count would go below zero, return <code>False</code>. Check the lengths first.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Order does not matter; only how many of each letter there are. The third example shows that the <em>set</em> of letters is not enough: "aab" and "abb" both use only a and b.</p>
+<p><strong>Brute force.</strong> Sort both strings and compare. Anagrams become identical once sorted.</p>
+<div class="codewrap"><pre><code class="py">def isAnagram(s, t):
+    return sorted(s) == sorted(t)</code></pre></div>
+<p>Correct and short: O(n log n) time, O(n) space. A fine first answer. Say it, then improve.</p>
+<p><strong>Find the waste.</strong> Sorting puts the letters in order, but we never needed order. We only needed counts, and counting takes one pass.</p>
+<p><strong>Optimal.</strong> Count the letters of <code>s</code>, then use up those counts with the letters of <code>t</code>.</p>
+<div class="codewrap"><pre><code class="py">def isAnagram(s, t):
+    if len(s) != len(t):
+        return False
+    count = {}
+    for ch in s:
+        count[ch] = count.get(ch, 0) + 1
+    for ch in t:
+        if count.get(ch, 0) == 0:
+            return False          # t has a letter s has run out of
+        count[ch] -= 1
+    return True</code></pre></div>
+<p><strong>Why the length check is enough.</strong> If the lengths are equal and <code>t</code> never uses a letter more often than <code>s</code> has it, then <code>t</code> cannot use any letter <em>less</em> often either, because the totals must match.</p>
+<p><strong>Trace</strong> with <code>s = "aab"</code>, <code>t = "abb"</code>. After the first loop, <code>count = {a: 2, b: 1}</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>ch from t</th>
+<th>count before</th>
+<th>action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a</td>
+<td>{a: 2, b: 1}</td>
+<td>a becomes 1</td>
+</tr>
+<tr>
+<td>b</td>
+<td>{a: 1, b: 1}</td>
+<td>b becomes 0</td>
+</tr>
+<tr>
+<td>b</td>
+<td>{a: 1, b: 0}</td>
+<td>count is 0: return False</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time. The dictionary holds at most 26 letters, so the extra space is O(1). Say that out loud: space bounded by the alphabet does not grow with the input.</p>
+<p><strong>The shortest version.</strong> <code>Counter</code> does the counting for you.</p>
+<div class="codewrap"><pre><code class="py">from collections import Counter
+
+def isAnagram(s, t):
+    return Counter(s) == Counter(t)</code></pre></div>
+<p><strong>Common mistakes.</strong> Comparing <code>set(s) == set(t)</code>, which ignores counts. Forgetting the length check in the manual version, which lets <code>s = "ab"</code>, <code>t = "a"</code> return <code>True</code>.</p>
+<p><strong>Follow-up an interviewer may ask.</strong> "What if the strings contain any Unicode character?" The dictionary version already works; only the claim about O(1) space changes, since the alphabet is no longer 26 letters.</p></div></details><div class="notes"><label for="note-d1-p1">My notes: what did I miss?</label><textarea id="note-d1-p1" data-note="d1-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-best-time-to-buy-and-sell-stock">Best Time to Buy and Sell Stock</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d1-p2" data-key="d1-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: one pass with a running minimum · <a href="https://leetcode.com/problems/best-time-to-buy-and-sell-stock/" target="_blank" rel="noopener">LeetCode 121</a></p><p><strong>The problem.</strong> <code>prices[i]</code> is the price of a stock on day <code>i</code>. You may buy on one day and sell on a <strong>later</strong> day. Return the largest profit you can make, or 0 if no profit is possible.</p>
+<div class="ex">[7, 1, 5, 3, 6, 4]   -&gt;  5    (buy at 1, sell at 6)
+[7, 6, 4, 3, 1]      -&gt;  0    (the price only falls)</div>
+<p>There can be up to 100,000 prices.</p>
+<p><strong>Before you code</strong>: the constraint rules out one class of solution. Which one, and why?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The brute force tries every pair of days (buy, sell). Write down its cost. Then ask: if you are selling <strong>today</strong>, which earlier day would you most want to have bought on?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>If you sell today, the best buying day is the day with the <strong>lowest price so far</strong>. You do not need to search for it every time. Carry it along as you walk.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Keep two variables: <code>lowest</code> (the smallest price seen so far) and <code>best</code> (the largest profit seen so far). For each price, compute <code>price - lowest</code>, update <code>best</code>, then update <code>lowest</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> You must buy before you sell, so you cannot simply take the maximum minus the minimum. In the first example the maximum, 7, comes before the minimum, 1.</p>
+<p><strong>Brute force.</strong> Try every buy day with every later sell day.</p>
+<div class="codewrap"><pre><code class="py">def maxProfit(prices):
+    best = 0
+    for i in range(len(prices)):
+        for j in range(i + 1, len(prices)):
+            best = max(best, prices[j] - prices[i])
+    return best</code></pre></div>
+<p>O(n²) time. With 100,000 prices that is 5 billion pairs: too slow.</p>
+<p><strong>Find the waste.</strong> Fix the selling day. The inner work is "find the cheapest earlier day", and the brute force rescans to find it. But the cheapest earlier day only changes when a new, lower price appears. We can remember it.</p>
+<p><strong>Optimal.</strong> One pass, carrying the lowest price so far.</p>
+<div class="codewrap"><pre><code class="py">def maxProfit(prices):
+    lowest = float("inf")
+    best = 0
+    for price in prices:
+        best = max(best, price - lowest)    # sell today, having bought at the lowest earlier price
+        lowest = min(lowest, price)         # today may be the new cheapest day to buy
+    return best</code></pre></div>
+<p><strong>Trace</strong> with <code>[7, 1, 5, 3, 6, 4]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>price</th>
+<th>lowest before</th>
+<th>price − lowest</th>
+<th>best</th>
+<th>lowest after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>∞</td>
+<td>−∞</td>
+<td>0</td>
+<td>7</td>
+</tr>
+<tr>
+<td>1</td>
+<td>7</td>
+<td>−6</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1</td>
+<td>5</td>
+<td>5</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1</td>
+<td>3</td>
+<td>5</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p>The answer is 5.</p>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Why the order of the two lines is safe.</strong> <code>best</code> is updated before <code>lowest</code>, so we never sell on the same day we buy at that day's price. Even if you swap them, the profit on a same-day trade is 0, which cannot beat <code>best</code>. Either order is correct here; being able to explain why is what earns the point.</p>
+<p><strong>Common mistakes.</strong> Returning a negative number when prices only fall (start <code>best</code> at 0). Returning <code>max(prices) - min(prices)</code>, which ignores the order of days.</p>
+<p><strong>The bigger lesson.</strong> <span class="insight">When a nested loop asks the same question about "everything before this position", carry the answer along in a variable instead.</span> You will see this idea again in prefix sums on Day 6 and in dynamic programming in week 3.</p></div></details><div class="notes"><label for="note-d1-p2">My notes: what did I miss?</label><textarea id="note-d1-p2" data-note="d1-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-missing-number">Missing Number</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d1-p3" data-key="d1-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: set lookup, or a sum formula · <a href="https://leetcode.com/problems/missing-number/" target="_blank" rel="noopener">LeetCode 268</a></p><p><strong>The problem.</strong> <code>nums</code> contains <code>n</code> different numbers taken from the range 0 to n. Exactly one number in that range is missing. Return it.</p>
+<div class="ex">[3, 0, 1]                      -&gt;  2    (n = 3, so the range is 0..3)
+[0, 1]                         -&gt;  2    (n = 2, so the range is 0..2)
+[9, 6, 4, 2, 3, 5, 7, 0, 1]    -&gt;  8</div>
+<p><strong>Before you code</strong>: there is a solution using a tool from today's toolkit, and a second one that uses O(1) extra memory. Find the first, then look for the second.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Brute force: for each candidate from 0 to n, check whether it is in the list. What does <code>candidate in nums</code> cost, and how could you make that check O(1)?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Put the numbers in a set. Then loop over 0 to n and return the first candidate that is not in the set. That is O(n) time and O(n) space.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>For O(1) space, think about totals. You know what the numbers 0 to n add up to. You can compute what the list adds up to. What is the difference between those two totals?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The list has n numbers but the range 0 to n has n + 1 numbers, so exactly one is absent. In <code>[0, 1]</code>, n is 2, and the missing number is 2 itself. The missing value can be the largest one, which is easy to forget.</p>
+<p><strong>Brute force.</strong> Check each candidate against the list.</p>
+<div class="codewrap"><pre><code class="py">def missingNumber(nums):
+    for candidate in range(len(nums) + 1):
+        if candidate not in nums:       # O(n) scan of a list
+            return candidate</code></pre></div>
+<p>A loop with a hidden loop inside: O(n²).</p>
+<p><strong>First improvement: a set.</strong></p>
+<div class="codewrap"><pre><code class="py">def missingNumber(nums):
+    present = set(nums)
+    for candidate in range(len(nums) + 1):
+        if candidate not in present:    # O(1)
+            return candidate</code></pre></div>
+<p>O(n) time, O(n) space. One changed line took the solution from quadratic to linear. This is a completely acceptable interview answer.</p>
+<p><strong>Second improvement: arithmetic.</strong> The numbers 0 to n add up to n(n + 1)/2. The list contains all of them except one. So the missing number is the expected total minus the actual total.</p>
+<div class="codewrap"><pre><code class="py">def missingNumber(nums):
+    n = len(nums)
+    return n * (n + 1) // 2 - sum(nums)</code></pre></div>
+<p><strong>Check</strong> with <code>[3, 0, 1]</code>: n = 3, expected total = 3 × 4 / 2 = 6, actual total = 4, missing = 2. Correct. With <code>[0, 1]</code>: expected = 3, actual = 1, missing = 2. Correct.</p>
+<p><strong>Complexity.</strong> O(n) time for the sum, O(1) extra space.</p>
+<p><strong>Common mistakes.</strong> Looping over <code>range(len(nums))</code> instead of <code>range(len(nums) + 1)</code>, which never considers n itself. Using <code>/</code> instead of <code>//</code>, which returns a float such as <code>2.0</code>.</p>
+<p><strong>Follow-up an interviewer may ask.</strong> "In a language with fixed-size integers, the sum might overflow. What then?" Use XOR: XOR-ing every index 0 to n with every value cancels the pairs and leaves the missing number. Day 21 covers bit tricks; for now it is enough to know the option exists.</p></div></details><div class="notes"><label for="note-d1-p3">My notes: what did I miss?</label><textarea id="note-d1-p3" data-note="d1-p3"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Interviewers score problem solving, coding, communication and testing. Think out loud.</li>
+<li>The seven steps: clarify, examples, brute force, optimise, code, test, analyse. Use all seven every time.</li>
+<li>Big-O counts how the number of steps grows with the input. Drop constants, keep the biggest term, multiply nested loops, add loops that are side by side.</li>
+<li>Read the constraint before thinking of an approach. It tells you the Big-O you need.</li>
+<li>A list checks membership in O(n). A set or dictionary does it in O(1). Trading memory for speed with a set or dictionary is the most common optimisation there is.</li>
+<li>When a nested loop keeps asking about "everything so far", carry the answer in a variable.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Brute force</th>
+<th>Optimal</th>
+<th>The idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contains Duplicate</td>
+<td>O(n²)</td>
+<td>O(n) time, O(n) space</td>
+<td>Remember what you have seen in a set</td>
+</tr>
+<tr>
+<td>Valid Anagram</td>
+<td>O(n log n)</td>
+<td>O(n) time, O(1) space</td>
+<td>Compare letter counts, not order</td>
+</tr>
+<tr>
+<td>Best Time to Buy and Sell Stock</td>
+<td>O(n²)</td>
+<td>O(n) time, O(1) space</td>
+<td>Carry the lowest price so far</td>
+</tr>
+<tr>
+<td>Missing Number</td>
+<td>O(n²)</td>
+<td>O(n) time, O(1) space</td>
+<td>Expected total minus actual total</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<p>Answer each one from memory before opening it.</p>
+<details class="q"><summary>Name the seven steps of the method, in order.</summary><div class="d-body"><p>Clarify, examples, brute force, optimise, code, test, analyse.</p></div></details>
+<details class="q"><summary>Why should you describe a brute-force solution even when you know it is too slow?</summary><div class="d-body"><p>It proves you understand the problem, gives you a fallback, and shows you where the repeated work is, which is what the optimisation removes.</p></div></details>
+<details class="q"><summary>A function sorts a list and then makes one pass over it. What is its time complexity?</summary><div class="d-body"><p>O(n log n). The sort costs O(n log n), the pass costs O(n), and we keep the bigger term.</p></div></details>
+<details class="q"><summary>A loop runs n times, and inside it you write <code>if x in items</code> where <code>items</code> is a list of n elements. What is the cost?</summary><div class="d-body"><p>O(n²). The <code>in</code> check on a list is itself a scan. Turn <code>items</code> into a set to make the whole thing O(n).</p></div></details>
+<details class="q"><summary>What does log n measure, in plain words?</summary><div class="d-body"><p>How many times you can halve n before you reach 1. It is about 10 for a thousand and about 20 for a million.</p></div></details>
+<details class="q"><summary>The input can have a million items. Which Big-O classes are realistic?</summary><div class="d-body"><p>O(n) or O(n log n). O(n²) would be a trillion steps.</p></div></details>
+<details class="q"><summary>Why is <code>s += ch</code> inside a loop slow, and what do you do instead?</summary><div class="d-body"><p>Strings cannot be changed in place, so each <code>+=</code> copies everything built so far, giving O(n²) in total. Append the pieces to a list and call <code>"".join(parts)</code> once.</p></div></details>
+<details class="q"><summary>What is wrong with <code>grid = [[0] * 3] * 3</code>?</summary><div class="d-body"><p>It creates one row and three references to it, so changing <code>grid[0][0]</code> changes every row. Use <code>[[0] * 3 for _ in range(3)]</code>.</p></div></details>
+<details class="q"><summary>In Best Time to Buy and Sell Stock, why can't you return <code>max(prices) - min(prices)</code>?</summary><div class="d-body"><p>The lowest price might come after the highest, and you must buy before you sell.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Re-code Contains Duplicate, Valid Anagram and Best Time to Buy and Sell Stock from a blank file without looking.</li>
+<li>Start a <strong>mistake log</strong>: one line per problem you could not solve alone, saying what idea you were missing. You will review it on Day 7.</li>
+<li>Tomorrow is arrays and strings: how they are stored, and the in-place techniques that make up a large share of easy and medium questions.</li>
+</ol>

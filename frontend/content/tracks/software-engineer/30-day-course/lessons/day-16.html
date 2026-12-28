@@ -1,0 +1,621 @@
+<header class="hero"><p class="kicker">Week 3 · Day 16 of 30</p><h1>Graphs II: ordering, connectivity and shortest paths</h1><p class="lead">Put tasks in a valid order, track which things are connected, and find the cheapest path when edges have different costs. You will also learn how to choose the right algorithm among them.</p></header><p>Yesterday you walked through graphs with BFS and DFS. They answer &quot;can I reach it?&quot; and &quot;how few steps does it take?&quot; Today&#39;s questions are different: in what order can I do these tasks, are these two things connected, and what is the cheapest route when some roads cost more?</p>
+<p>Each question has one standard algorithm of about fifteen lines. <span class="insight">The main skill today is matching the question to the algorithm.</span></p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Course Schedule</td><td>Medium</td><td>LeetCode 207</td></tr><tr><td>Example 2</td><td>Redundant Connection</td><td>Medium</td><td>LeetCode 684</td></tr><tr><td>Problem 1</td><td>Course Schedule II</td><td>Medium</td><td>LeetCode 210</td></tr><tr><td>Problem 2</td><td>Number of Provinces</td><td>Medium</td><td>LeetCode 547</td></tr><tr><td>Problem 3</td><td>Network Delay Time</td><td>Medium</td><td>LeetCode 743</td></tr><tr><td>Problem 4</td><td>Accounts Merge</td><td>Medium</td><td>LeetCode 721</td></tr><tr><td>Problem 5</td><td>Min Cost to Connect All Points</td><td>Medium</td><td>LeetCode 1584</td></tr><tr><td>Problem 6</td><td>Cheapest Flights Within K Stops</td><td>Medium</td><td>LeetCode 787</td></tr></table></div>
+<h2 id="idea">Three questions, three tools</h2>
+<p>As on Day 15, V is the number of nodes and E the number of edges. An edge is <strong>directed</strong> if it goes one way only. It is <strong>weighted</strong> if it carries a number, such as a cost or a time.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>The question</th><th>The tool</th><th>Cost</th></tr>
+</thead>
+<tbody>
+<tr><td>In what order can I do tasks that depend on each other?</td><td>Topological sort</td><td>O(V + E)</td></tr>
+<tr><td>Are these two things in the same group, while links keep arriving?</td><td>Union-Find</td><td>almost O(1) per operation</td></tr>
+<tr><td>What is the cheapest path from one node?</td><td>Dijkstra</td><td>O(E log V)</td></tr>
+</tbody>
+</table></div>
+<p>A fourth tool, the minimum spanning tree, connects everything for the lowest total cost.</p>
+<h2 id="topo">Topological sort: a valid order</h2>
+<p>Suppose you are cooking. An arrow means &quot;must happen before&quot;.</p>
+<div class="ex">0 buy food ---&gt; 1 chop -------&gt; 3 cook ---&gt; 5 serve
+          \---&gt; 2 boil water -/            /
+4 lay the table --------------------------/</div>
+<p>A <strong>topological order</strong> is a list of all the nodes in which every arrow points from an earlier node to a later one. <code>0, 1, 2, 3, 4, 5</code> is one. <code>4, 0, 2, 1, 3, 5</code> is another. There can be many.</p>
+<p>If the arrows form a <strong>cycle</strong>, no order exists. If A must come before B and B before A, neither can go first. <span class="insight">A directed graph has a topological order exactly when it has no cycle.</span> Such a graph is called a DAG, a directed acyclic graph.</p>
+<h3>Kahn&#39;s version: count what is still blocking you</h3>
+<p>The <strong>in-degree</strong> of a node is the number of arrows pointing into it. Here, that is the number of tasks still blocking it. A task with in-degree 0 can be done now. Doing it removes its outgoing arrows, which may free other tasks.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def topo_order(n, edges):                   # edge (a, b) means a comes before b
+    graph = [[] for _ in range(n)]
+    indegree = [0] * n
+    for a, b in edges:
+        graph[a].append(b)
+        indegree[b] += 1
+    queue = deque(i for i in range(n) if indegree[i] == 0)
+    order = []
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for nxt in graph[node]:
+            indegree[nxt] -= 1              # one blocker fewer
+            if indegree[nxt] == 0:
+                queue.append(nxt)
+    return order if len(order) == n else [] # nodes left over: there is a cycle</code></pre></div>
+<p>On the cooking graph:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>node taken</th><th>in-degrees after (nodes 0 to 5)</th><th>queue after</th></tr>
+</thead>
+<tbody>
+<tr><td>(start)</td><td><code>[0,1,1,2,0,2]</code></td><td>0, 4</td></tr>
+<tr><td>0</td><td><code>[0,0,0,2,0,2]</code></td><td>4, 1, 2</td></tr>
+<tr><td>4</td><td><code>[0,0,0,2,0,1]</code></td><td>1, 2</td></tr>
+<tr><td>1</td><td><code>[0,0,0,1,0,1]</code></td><td>2</td></tr>
+<tr><td>2</td><td><code>[0,0,0,0,0,1]</code></td><td>3</td></tr>
+<tr><td>3</td><td><code>[0,0,0,0,0,0]</code></td><td>5</td></tr>
+<tr><td>5</td><td><code>[0,0,0,0,0,0]</code></td><td>empty</td></tr>
+</tbody>
+</table></div>
+<p><strong>Why it is correct.</strong> A node joins the order only after all its blockers have joined, so every arrow points forwards. In a cycle, each node waits for another node in the cycle, so none of them ever reaches in-degree 0. That is why a short result means a cycle.</p>
+<p><strong>Cost.</strong> Each node is taken once and each edge is removed once: O(V + E).</p>
+<h3>The DFS version: three colours</h3>
+<p>DFS can also find cycles in a directed graph, but &quot;visited or not&quot; is too little information. Give each node one of three states:</p>
+<ul>
+<li><strong>white (0)</strong>: not visited yet;</li>
+<li><strong>grey (1)</strong>: we are inside it now, it is on the current path;</li>
+<li><strong>black (2)</strong>: finished, along with everything reachable from it.</li>
+</ul>
+<div class="codewrap"><pre><code class="py">def topo_dfs(n, edges):
+    graph = [[] for _ in range(n)]
+    for a, b in edges:
+        graph[a].append(b)
+    colour = [0] * n
+    finished = []
+
+    def visit(node):                        # returns False if it meets a cycle
+        colour[node] = 1
+        for nxt in graph[node]:
+            if colour[nxt] == 1:
+                return False                # an arrow back into the current path
+            if colour[nxt] == 0 and not visit(nxt):
+                return False
+        colour[node] = 2
+        finished.append(node)               # everything after this node is already in
+        return True
+
+    for i in range(n):
+        if colour[i] == 0 and not visit(i):
+            return []
+    return finished[::-1]</code></pre></div>
+<p>Meeting a <strong>grey</strong> node means we have walked in a circle. Meeting a <strong>black</strong> node is harmless: two paths lead to the same place. A node is added when it finishes, after everything that depends on it, so the reversed list is a topological order.</p>
+<p>Kahn&#39;s version is a good default: it has no recursion, so it cannot hit Python&#39;s recursion limit.</p>
+<details class="check"><summary><b>Check yourself.</b> In the DFS version, why is a single &quot;visited&quot; set not enough to detect a cycle?</summary><div class="d-body"><p>Take 0 → 1, 0 → 2, 1 → 3, 2 → 3. DFS visits 3 through 1, then meets 3 again through 2. With one set you would report a cycle, but there is none. You need to know whether 3 is still <strong>on the current path</strong> (grey) or already finished (black).</p></div></details>
+<h2 id="union-find">Union-Find: who is in the same group?</h2>
+<p>BFS can tell you whether two nodes are connected, but at O(V + E) for each question. That is slow if edges keep arriving and you ask after each one. <strong>Union-Find</strong> (also called disjoint set union) keeps groups and supports two operations:</p>
+<ul>
+<li><code>find(x)</code>: return the representative, or <strong>root</strong>, of the group containing <code>x</code>;</li>
+<li><code>union(a, b)</code>: merge the groups of <code>a</code> and <code>b</code>.</li>
+</ul>
+<p>Each node stores a parent. A root is its own parent. Two nodes with the same root are in the same group.</p>
+<div class="ex">   0          4            find(3): 3 -&gt; 2 -&gt; 0, so the root is 0
+  / \         |            find(5): 5 -&gt; 4,      so the root is 4
+ 1   2        5            different roots: 3 and 5 are not connected
+     |
+     3</div>
+<div class="codewrap"><pre><code class="py">class UnionFind:
+    def __init__(self, n):
+        self.parent = list(range(n))        # everyone starts as their own root
+        self.size = [1] * n
+        self.groups = n
+
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]   # path compression
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a == b:
+            return False                    # already connected
+        if self.size[a] &lt; self.size[b]:
+            a, b = b, a
+        self.parent[b] = a                  # the smaller tree goes under the larger
+        self.size[a] += self.size[b]
+        self.groups -= 1
+        return True</code></pre></div>
+<p>Two details keep the trees flat:</p>
+<ul>
+<li><strong>Union by size</strong> hangs the smaller tree under the larger one. A node gets one level deeper only when its group at least doubles, so the depth is at most log n.</li>
+<li><strong>Path compression</strong> shortens the path while walking it. This version points each visited node at its grandparent.</li>
+</ul>
+<p>With both, each operation costs O(α(n)) on average. α grows so slowly that it is below 5 for any input you could store. Say &quot;effectively constant&quot;.</p>
+<p><code>union</code> returns <code>False</code> when the nodes were already connected. In an undirected graph, <span class="insight">an edge whose two ends already share a root closes a cycle.</span></p>
+<p><strong>When it does not fit.</strong> Union-Find cannot remove an edge, does not give you the path, and ignores direction. For course prerequisites you need topological sort.</p>
+<details class="check"><summary><b>Check yourself.</b> Why must union connect the two roots, and not the two nodes you were given?</summary><div class="d-body"><p>If you write <code>parent[b] = a</code> for ordinary nodes, only <code>b</code> (and anything below it) moves to the new group. The old root of <code>b</code> and the rest of its group are left behind. Moving the root moves the whole group.</p></div></details>
+<h2 id="dijkstra">Dijkstra: cheapest path with weights</h2>
+<p>BFS finds the path with the fewest edges. When edges have different weights, fewest edges is not always cheapest:</p>
+<div class="ex">A --7--&gt; B --1--&gt; D         A -&gt; B      costs 7
+A --2--&gt; C --3--&gt; B         A -&gt; C -&gt; B costs 5, with one more edge
+         C --8--&gt; D</div>
+<p><strong>Dijkstra&#39;s algorithm</strong> (say &quot;DYKE-stra&quot;) is BFS with the queue replaced by the min-heap from Day 11. It always continues from the unfinished node with the smallest total distance from the start.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+def dijkstra(graph, source):                # graph[node] = list of (neighbour, weight)
+    dist = {}                               # final distances only
+    heap = [(0, source)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if node in dist:
+            continue                        # an old, more expensive entry
+        dist[node] = d
+        for nxt, weight in graph[node]:
+            if nxt not in dist:
+                heapq.heappush(heap, (d + weight, nxt))
+    return dist</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr><th>popped</th><th>action</th><th>heap after</th></tr>
+</thead>
+<tbody>
+<tr><td>(0, A)</td><td>A is final at 0</td><td>(2, C), (7, B)</td></tr>
+<tr><td>(2, C)</td><td>C is final at 2</td><td>(5, B), (7, B), (10, D)</td></tr>
+<tr><td>(5, B)</td><td>B is final at 5</td><td>(6, D), (7, B), (10, D)</td></tr>
+<tr><td>(6, D)</td><td>D is final at 6</td><td>(7, B), (10, D)</td></tr>
+<tr><td>(7, B)</td><td>already final, skip</td><td>(10, D)</td></tr>
+<tr><td>(10, D)</td><td>already final, skip</td><td>empty</td></tr>
+</tbody>
+</table></div>
+<p><strong>Why the first pop is final.</strong> Suppose we pop B with distance 5. Any other route to B must leave the finished area through some entry still in the heap, and every entry there is 5 or more. The rest of that route can only add to it, so no other route can be cheaper than 5.</p>
+<p><strong>Why negative weights break it.</strong> The argument needs &quot;the rest of the route can only add&quot;. Take A → B (2), A → C (3), C → B (−2). Dijkstra pops B at 2 and makes it final. The route A → C → B costs 1, but it is found too late. <span class="insight">Dijkstra is only correct when no edge weight is negative.</span> Zero is fine.</p>
+<p>Versions that update a node again when a cheaper distance arrives can recover here, but with negative edges they may take exponential time, and on a negative cycle they never stop.</p>
+<p><strong>Cost.</strong> Each edge pushes at most one entry, so each push or pop is O(log E). Since E is at most V², log E is at most 2 log V: O(E log V) in total, plus O(V) if you must list every node.</p>
+<h2 id="bellman-ford">Bellman-Ford: relax everything, in rounds</h2>
+<p>To <strong>relax</strong> an edge a → b means: if going through a is cheaper than the best known cost of b, lower the cost of b. Bellman-Ford relaxes every edge, again and again.</p>
+<div class="codewrap"><pre><code class="py">def bellman_ford(n, edges, source):         # edges = list of (a, b, weight)
+    cost = [float("inf")] * n
+    cost[source] = 0
+    for _ in range(n - 1):
+        for a, b, w in edges:
+            cost[b] = min(cost[b], cost[a] + w)
+    return cost</code></pre></div>
+<p>After round r, every path of at most r edges has been taken into account. A cheapest path never needs to repeat a node, so n − 1 rounds are enough. If one more round still lowers a cost, there is a <strong>negative cycle</strong> reachable from the source: a loop that gets cheaper every time you go round it.</p>
+<p>It costs O(V × E), slower than Dijkstra, but it accepts negative weights, and it can limit the number of edges, which you need in Problem 6.</p>
+<h2 id="mst">Minimum spanning tree: connect everything cheaply</h2>
+<p>A <strong>spanning tree</strong> of a connected undirected graph connects all V nodes using V − 1 edges, so it has no cycle. A <strong>minimum spanning tree</strong> (MST) is one with the lowest total weight. Think of cable between houses.</p>
+<p><strong>Kruskal&#39;s algorithm</strong>: sort the edges, cheapest first. Take each one unless its ends are already connected.</p>
+<div class="codewrap"><pre><code class="py">def kruskal(n, edges):                      # edges = list of (weight, a, b)
+    uf = UnionFind(n)
+    total = 0
+    for w, a, b in sorted(edges):
+        if uf.union(a, b):
+            total += w
+    return total</code></pre></div>
+<p><strong>Prim&#39;s algorithm</strong>: start from any node and grow one tree. At each step add the cheapest edge that leaves the tree. With a heap, it is the Dijkstra code with one change: push <code>weight</code> instead of <code>d + weight</code>.</p>
+<p><strong>Why both are correct.</strong> Divide the nodes into any two groups. The cheapest edge between the groups is always safe to take. Suppose a spanning tree does not use it. Add it, and a cycle appears that crosses between the groups at least twice. Remove the other crossing edge, which costs at least as much, and the tree is no worse. Kruskal and Prim only ever take such edges.</p>
+<p>Kruskal costs O(E log E) for the sort. Prim costs O(E log V) with a heap, or O(V²) with a plain list, which is better when almost every pair of nodes has an edge.</p>
+<p>An MST makes the <strong>total</strong> cable short. It does not give the shortest path between two particular houses.</p>
+<h2 id="choose">Which algorithm?</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>Situation</th><th>Use</th><th>Cost</th></tr>
+</thead>
+<tbody>
+<tr><td>Fewest edges, or all weights equal</td><td>BFS</td><td>O(V + E)</td></tr>
+<tr><td>Different weights, none negative</td><td>Dijkstra</td><td>O(E log V)</td></tr>
+<tr><td>Negative weights, or finding a negative cycle</td><td>Bellman-Ford</td><td>O(V × E)</td></tr>
+<tr><td>Cheapest path with at most k edges</td><td>Bellman-Ford, k rounds, from a copy</td><td>O(k × E)</td></tr>
+</tbody>
+</table></div>
+<p>And the words in the problem that point to each tool:</p>
+<ul>
+<li>&quot;prerequisite&quot;, &quot;depends on&quot;, &quot;before&quot;: topological sort;</li>
+<li>&quot;connected&quot;, &quot;same group&quot;, &quot;merge&quot;, &quot;redundant link&quot;: Union-Find, or DFS if all edges are known at the start;</li>
+<li>&quot;cheapest&quot;, &quot;minimum time&quot;: Dijkstra;</li>
+<li>&quot;connect all with minimum total cost&quot;: MST.</li>
+</ul>
+<h2 id="examples">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-course-schedule">Course Schedule</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d16-w1" data-key="d16-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/course-schedule/" target="_blank" rel="noopener">LeetCode 207</a></p><p><strong>The problem.</strong> There are <code>numCourses</code> courses, numbered from 0. Each pair <code>[a, b]</code> in <code>prerequisites</code> means you must finish course <code>b</code> before you can take course <code>a</code>. Return whether it is possible to finish every course.</p>
+<div class="ex">numCourses = 4, prerequisites = [[1,0],[3,1],[2,1],[2,3]]   -&gt; True    (0, 1, 3, 2)
+numCourses = 4, prerequisites = [[1,0],[2,1],[3,2],[1,3]]   -&gt; False   (1, 2 and 3 wait for each other)</div>
+<p>Up to 2,000 courses and 5,000 pairs.</p>
+<h3>Step 1: clarify</h3>
+<p>Which way does a pair point? <code>[a, b]</code> means b first, so the arrow is b → a. This is the easiest thing to get wrong today. Can a course have no pairs? Yes, and it can be taken at any time. We return only True or False, not the order.</p>
+<h3>Step 2: examples</h3>
+<p>In the second example, course 0 is free. After it, 1 waits for 3, 3 waits for 2, and 2 waits for 1: a cycle.</p>
+<h3>Step 3: brute force</h3>
+<p>For every course, run a DFS along the arrows and see whether you can come back to the same course. That is V searches of O(V + E), 14 million steps here, and it repeats the same walks many times.</p>
+<h3>Step 4: optimise</h3>
+<p>&quot;Can everything be finished?&quot; means &quot;does a topological order exist?&quot;, which means &quot;is there no cycle?&quot; Kahn&#39;s algorithm answers it in one pass. We do not need the order itself, only how many courses get taken.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def canFinish(numCourses, prerequisites):
+    unlocks = [[] for _ in range(numCourses)]
+    indegree = [0] * numCourses
+    for course, before in prerequisites:
+        unlocks[before].append(course)      # arrow: before -&gt; course
+        indegree[course] += 1
+    queue = deque(c for c in range(numCourses) if indegree[c] == 0)
+    taken = 0
+    while queue:
+        done = queue.popleft()
+        taken += 1
+        for course in unlocks[done]:
+            indegree[course] -= 1
+            if indegree[course] == 0:
+                queue.append(course)
+    return taken == numCourses</code></pre></div>
+<h3>Step 6: test</h3>
+<p>First example. Arrows: 0 → 1, 1 → 3, 1 → 2, 3 → 2.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>course taken</th><th>in-degrees after</th><th>queue after</th><th>taken</th></tr>
+</thead>
+<tbody>
+<tr><td>(start)</td><td><code>[0,1,2,1]</code></td><td>0</td><td>0</td></tr>
+<tr><td>0</td><td><code>[0,0,2,1]</code></td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td><code>[0,0,1,0]</code></td><td>3</td><td>2</td></tr>
+<tr><td>3</td><td><code>[0,0,0,0]</code></td><td>2</td><td>3</td></tr>
+<tr><td>2</td><td><code>[0,0,0,0]</code></td><td>empty</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p>4 of 4: True. In the second example the in-degrees start at 0, 2, 1, 1. Taking course 0 leaves 0, 1, 1, 1 and an empty queue. Only 1 of 4 is taken: False.</p>
+<p>Edge cases: no prerequisites (every course starts in the queue, True); a course that requires itself (never reaches 0, False).</p>
+<h3>Step 7: analyse</h3>
+<p>Every course and pair is handled a fixed number of times. <strong>O(V + E) time, O(V + E) space</strong> for the adjacency list.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;Courses are nodes, and each prerequisite is an arrow from the earlier course to the later one. I can finish exactly when there is no cycle. I&#39;ll use Kahn&#39;s algorithm: repeatedly take courses with no remaining prerequisites. Any courses left over are in a cycle or behind one.&quot;</p></div><div class="notes"><label for="note-d16-w1">My notes: what did I miss?</label><textarea id="note-d16-w1" data-note="d16-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-redundant-connection">Redundant Connection</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d16-w2" data-key="d16-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/redundant-connection/" target="_blank" rel="noopener">LeetCode 684</a></p><p><strong>The problem.</strong> A tree with nodes 1 to n had one extra edge added to it, so it now contains exactly one cycle. <code>edges</code> lists all n edges. Return an edge that can be removed so that a tree remains. If several would work, return the one that appears <strong>last</strong> in the list.</p>
+<div class="ex">[[1,3],[3,4],[2,4],[1,2],[4,5]]   -&gt; [1,2]    (cycle 1-3-4-2-1)
+[[1,2],[1,3],[2,3]]               -&gt; [2,3]</div>
+<p>Up to 1,000 edges.</p>
+<h3>Step 1: clarify</h3>
+<p>The edges are undirected. Nodes count from 1, so the parent list needs n + 1 places. The original graph was a tree, so there is always exactly one cycle and always an answer.</p>
+<h3>Step 2: examples</h3>
+<p>In the first example, any edge of the cycle could go, and [1,2] is the last of them in the list. The edge [4,5] comes later but is not in the cycle: removing it would cut off node 5.</p>
+<h3>Step 3: brute force</h3>
+<p>Try removing each edge, starting from the last, and check with BFS that all nodes are still connected. That is n searches of O(n): O(n²).</p>
+<h3>Step 4: optimise</h3>
+<p>Add the edges one at a time instead. Before adding an edge, ask whether its two ends are <strong>already</strong> connected. If they are, this edge closes the cycle. That is one Union-Find question per edge.</p>
+<p>Why is it the last one in the list? A cycle is complete only when its final edge arrives. All the other cycle edges came before it.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def findRedundantConnection(edges):
+    parent = list(range(len(edges) + 1))    # index 0 is not used
+    size = [1] * (len(edges) + 1)
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in edges:
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return [a, b]                   # already connected: this edge closes the cycle
+        if size[ra] &lt; size[rb]:
+            ra, rb = rb, ra
+        parent[rb] = ra
+        size[ra] += size[rb]
+    return []</code></pre></div>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>edge</th><th>roots</th><th>action</th><th>parents of 1 to 5 after</th></tr>
+</thead>
+<tbody>
+<tr><td>[1,3]</td><td>1 and 3</td><td>join</td><td><code>[1,2,1,4,5]</code></td></tr>
+<tr><td>[3,4]</td><td>1 and 4</td><td>join</td><td><code>[1,2,1,1,5]</code></td></tr>
+<tr><td>[2,4]</td><td>2 and 1</td><td>join, 2 goes under 1</td><td><code>[1,1,1,1,5]</code></td></tr>
+<tr><td>[1,2]</td><td>1 and 1</td><td>same root: return [1, 2]</td><td></td></tr>
+</tbody>
+</table></div>
+<p>Edge case: a triangle, the smallest cycle.</p>
+<h3>Step 7: analyse</h3>
+<p>One pass with two <code>find</code> calls per edge: <strong>O(n α(n)) time, effectively linear, and O(n) space.</strong></p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;ll add edges one by one to a Union-Find. If both ends of an edge already have the same root, this edge closes the cycle. It is also the last cycle edge in the input, because the cycle was not complete before it.&quot;</p></div><div class="notes"><label for="note-d16-w2">My notes: what did I miss?</label><textarea id="note-d16-w2" data-note="d16-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>Before each one, say which tool it needs, and why.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-course-schedule-ii">Course Schedule II</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d16-p1" data-key="d16-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: topological sort, returning the order · <a href="https://leetcode.com/problems/course-schedule-ii/" target="_blank" rel="noopener">LeetCode 210</a></p><p><strong>The problem.</strong> The same input as Course Schedule, but return an order in which all the courses can be taken. If there is none, return an empty list. Any valid order is accepted.</p>
+<div class="ex">numCourses = 5, prerequisites = [[3,0],[3,1],[4,3],[2,1]]   -&gt; [0, 1, 3, 2, 4]   (one of several)
+numCourses = 2, prerequisites = [[0,1],[1,0]]               -&gt; []</div>
+<p>Up to 2,000 courses.</p>
+<p><strong>Before you code</strong>: which single line of the first worked example already sees the courses in a valid order?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The queue hands out courses only when all their prerequisites are done. What if you recorded them?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Replace the counter with a list. Compare its length with <code>numCourses</code> before you return it.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> We need a topological order, or <code>[]</code> when there is a cycle.</p>
+<p><strong>Brute force.</strong> Scan all courses for one whose prerequisites are done, take it, and scan again: O(V × (V + E)).</p>
+<p><strong>Find the waste.</strong> Each scan re-checks courses that have not changed. In-degrees tell you the moment a course becomes free.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def findOrder(numCourses, prerequisites):
+    unlocks = [[] for _ in range(numCourses)]
+    indegree = [0] * numCourses
+    for course, before in prerequisites:
+        unlocks[before].append(course)
+        indegree[course] += 1
+    queue = deque(c for c in range(numCourses) if indegree[c] == 0)
+    order = []
+    while queue:
+        done = queue.popleft()
+        order.append(done)
+        for course in unlocks[done]:
+            indegree[course] -= 1
+            if indegree[course] == 0:
+                queue.append(course)
+    return order if len(order) == numCourses else []</code></pre></div>
+<p><strong>Why it works.</strong> A course enters the queue only after its last prerequisite was added to <code>order</code>, so every prerequisite comes earlier in the list.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>taken</th><th>in-degrees after</th><th>queue after</th></tr>
+</thead>
+<tbody>
+<tr><td>(start)</td><td><code>[0,0,1,2,1]</code></td><td>0, 1</td></tr>
+<tr><td>0</td><td><code>[0,0,1,1,1]</code></td><td>1</td></tr>
+<tr><td>1</td><td><code>[0,0,0,0,1]</code></td><td>3, 2</td></tr>
+<tr><td>3</td><td><code>[0,0,0,0,0]</code></td><td>2, 4</td></tr>
+<tr><td>2</td><td><code>[0,0,0,0,0]</code></td><td>4</td></tr>
+<tr><td>4</td><td><code>[0,0,0,0,0]</code></td><td>empty</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(V + E) time and space.</p>
+<p><strong>Common mistakes.</strong> Drawing the arrow the wrong way. Returning a partial order when there is a cycle.</p>
+<p><strong>Follow-up.</strong> &quot;Always take the smallest free course first.&quot; Use a min-heap instead of the queue: O(E + V log V).</p></div></details><div class="notes"><label for="note-d16-p1">My notes: what did I miss?</label><textarea id="note-d16-p1" data-note="d16-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-number-of-provinces">Number of Provinces</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d16-p2" data-key="d16-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: counting connected groups · <a href="https://leetcode.com/problems/number-of-provinces/" target="_blank" rel="noopener">LeetCode 547</a></p><p><strong>The problem.</strong> <code>isConnected</code> is an n × n table. <code>isConnected[i][j]</code> is 1 if cities i and j have a direct road, otherwise 0. A province is a group of cities that can all reach each other, directly or through other cities. Return the number of provinces.</p>
+<div class="ex">[[1,0,0,1,0],
+ [0,1,1,0,0],
+ [0,1,1,0,1],       -&gt; 2      ({0, 3} and {1, 2, 4})
+ [1,0,0,1,0],
+ [0,0,1,0,1]]
+[[1,0],[0,1]]       -&gt; 2</div>
+<p>n is at most 200.</p>
+<p><strong>Before you code</strong>: this is not a grid of land and water like Day 15. What are the nodes here, and how many are there?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>There are n nodes, one for each row. A 1 at <code>[i][j]</code> is an edge between i and j, not a cell to walk on.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Start with n groups. How does the number of groups change when a road joins two different groups?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Count the connected components of an undirected graph.</p>
+<p><strong>Brute force.</strong> For each city, run a BFS to collect its whole group, then count the different groups. Each BFS is O(n²), so the total is O(n³).</p>
+<p><strong>Key idea.</strong> Every road that joins two different groups reduces the number of groups by exactly 1. With the <code>UnionFind</code> class from the lesson, the answer is <code>groups</code> at the end.</p>
+<div class="codewrap"><pre><code class="py">def findCircleNum(isConnected):
+    n = len(isConnected)
+    uf = UnionFind(n)
+    for i in range(n):
+        for j in range(i + 1, n):           # the table is symmetric: half is enough
+            if isConnected[i][j] == 1:
+                uf.union(i, j)
+    return uf.groups</code></pre></div>
+<p>DFS from each unvisited city is equally good here, because all the roads are known from the start.</p>
+<p><strong>Why it works.</strong> Two cities share a root exactly when a chain of roads joins them, so each root is one province.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>road (start: 5 groups)</th><th>roots</th><th>groups after</th></tr>
+</thead>
+<tbody>
+<tr><td>0 and 3</td><td>0 and 3</td><td>4</td></tr>
+<tr><td>1 and 2</td><td>1 and 2</td><td>3</td></tr>
+<tr><td>2 and 4</td><td>1 and 4</td><td>2</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> The table is read once: O(n²) time, times the tiny α factor. O(n) extra space.</p>
+<p><strong>Common mistakes.</strong> Running the Number of Islands code on the table: blocks of touching 1s mean nothing here. Forgetting that a city with no roads is a province.</p>
+<p><strong>Follow-up.</strong> &quot;Roads are built over time. Report the number of provinces after each one.&quot; Union-Find does this in effectively constant time per road. DFS would start again each time.</p></div></details><div class="notes"><label for="note-d16-p2">My notes: what did I miss?</label><textarea id="note-d16-p2" data-note="d16-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-network-delay-time">Network Delay Time</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d16-p3" data-key="d16-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: Dijkstra from one source · <a href="https://leetcode.com/problems/network-delay-time/" target="_blank" rel="noopener">LeetCode 743</a></p><p><strong>The problem.</strong> A network has n computers, numbered 1 to n. Each <code>[u, v, w]</code> in <code>times</code> is a one-way link: a signal takes w time to go from u to v. A signal starts at computer <code>k</code> and spreads along every link. Return how long it takes until every computer has received it, or −1 if some never do.</p>
+<div class="ex">times = [[1,2,4],[1,3,1],[3,2,2],[2,4,3],[3,4,7]], n = 4, k = 1   -&gt; 6
+times = [[1,2,5]], n = 2, k = 2                                   -&gt; -1</div>
+<p>n is at most 100, and all times are zero or more.</p>
+<p><strong>Before you code</strong>: when does one particular computer first receive the signal? Then what does &quot;every computer&quot; ask for?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The first arrival at a computer is its shortest distance from k. Weights differ, and none is negative.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Run Dijkstra from k. You need the largest of the shortest distances.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The most distant node decides the answer.</p>
+<p><strong>Brute force.</strong> Follow every path from k: the number of paths can grow exponentially.</p>
+<p><strong>Key idea.</strong> With no negative weights, Dijkstra fixes each node once.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+def networkDelayTime(times, n, k):
+    graph = {i: [] for i in range(1, n + 1)}
+    for u, v, w in times:
+        graph[u].append((v, w))
+    dist = {}
+    heap = [(0, k)]
+    while heap:
+        time, node = heapq.heappop(heap)
+        if node in dist:
+            continue
+        dist[node] = time
+        for nxt, w in graph[node]:
+            if nxt not in dist:
+                heapq.heappush(heap, (time + w, nxt))
+    return max(dist.values()) if len(dist) == n else -1</code></pre></div>
+<p><strong>Why it works.</strong> The heap gives out arrivals in time order, so the first time a node is popped is the moment the signal first reaches it.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>popped</th><th>action</th><th>heap after</th></tr>
+</thead>
+<tbody>
+<tr><td>(0, 1)</td><td>1 final at 0</td><td>(1, 3), (4, 2)</td></tr>
+<tr><td>(1, 3)</td><td>3 final at 1</td><td>(3, 2), (4, 2), (8, 4)</td></tr>
+<tr><td>(3, 2)</td><td>2 final at 3</td><td>(4, 2), (6, 4), (8, 4)</td></tr>
+<tr><td>(4, 2)</td><td>skip</td><td>(6, 4), (8, 4)</td></tr>
+<tr><td>(6, 4)</td><td>4 final at 6</td><td>(8, 4)</td></tr>
+<tr><td>(8, 4)</td><td>skip</td><td>empty</td></tr>
+</tbody>
+</table></div>
+<p>The largest distance is 6.</p>
+<p><strong>Complexity.</strong> O(E log V + V) time, O(V + E) space.</p>
+<p><strong>Common mistakes.</strong> Pushing <code>(node, time)</code>: the heap then sorts by node number. Marking a node as finished when it is <strong>pushed</strong>, as in BFS. Here a cheaper entry may still arrive, so finish it when it is <strong>popped</strong>. Adding the distances instead of taking the largest.</p>
+<p><strong>Follow-up.</strong> &quot;What if a link could have a negative time?&quot; Use Bellman-Ford: O(V × E).</p></div></details><div class="notes"><label for="note-d16-p3">My notes: what did I miss?</label><textarea id="note-d16-p3" data-note="d16-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-accounts-merge">Accounts Merge</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d16-p4" data-key="d16-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: Union-Find on shared items · <a href="https://leetcode.com/problems/accounts-merge/" target="_blank" rel="noopener">LeetCode 721</a></p><p><strong>The problem.</strong> Each account is a list: a name, followed by one or more email addresses. Two accounts belong to the same person if they share at least one address. Merge the accounts of each person, and return each as the name followed by the addresses in sorted order. Different people can have the same name.</p>
+<div class="ex">[["Mia", "mia@a.com", "mia@b.com"],
+ ["Leo", "leo@x.com"],
+ ["Mia", "mia@c.com"],
+ ["Mia", "mia@b.com", "mia@d.com"]]
+
+-&gt; [["Mia", "mia@a.com", "mia@b.com", "mia@d.com"],
+    ["Leo", "leo@x.com"],
+    ["Mia", "mia@c.com"]]</div>
+<p>Up to 1,000 accounts with up to 9 addresses each. The merged accounts may be in any order.</p>
+<p><strong>Before you code</strong>: account A shares an address with B, and B shares a different one with C. A and C share nothing. Are they the same person?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Yes, through B. So you need connected components. What are the nodes and what are the edges?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Let each account be a node. Use a dictionary from email to the first account that had it. When you see the email again, union the two accounts.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Afterwards, go through the emails once more and put each under <code>find(account)</code>. Then sort each group and add the name.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Shared addresses are links between accounts, and links chain. Names prove nothing.</p>
+<p><strong>Brute force.</strong> Compare every pair of accounts for a common address, merge, and repeat until nothing changes. One round alone is O(n²) comparisons.</p>
+<p><strong>Find the waste.</strong> Most pairs share nothing. A hash map (Day 3) goes straight to the account with the same address.</p>
+<div class="codewrap"><pre><code class="py">from collections import defaultdict
+
+def accountsMerge(accounts):
+    uf = UnionFind(len(accounts))
+    owner = {}                              # email -&gt; first account that listed it
+    for i, account in enumerate(accounts):
+        for email in account[1:]:
+            if email in owner:
+                uf.union(i, owner[email])
+            else:
+                owner[email] = i
+    groups = defaultdict(list)
+    for email, i in owner.items():
+        groups[uf.find(i)].append(email)    # each email appears once in owner
+    return [[accounts[root][0]] + sorted(emails) for root, emails in groups.items()]</code></pre></div>
+<p><strong>Why it works.</strong> Two accounts share a root exactly when a chain of shared addresses links them. <code>owner</code> holds each address once, so nothing repeats.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>account</th><th>email</th><th>action</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td><code>mia@a.com</code>, <code>mia@b.com</code></td><td>new, owner 0</td></tr>
+<tr><td>1</td><td><code>leo@x.com</code></td><td>new, owner 1</td></tr>
+<tr><td>2</td><td><code>mia@c.com</code></td><td>new, owner 2</td></tr>
+<tr><td>3</td><td><code>mia@b.com</code></td><td>known, owner 0: union(3, 0)</td></tr>
+<tr><td>3</td><td><code>mia@d.com</code></td><td>new, owner 3</td></tr>
+</tbody>
+</table></div>
+<p><code>mia@d.com</code> has owner 3, but <code>find(3)</code> and <code>find(0)</code> now give the same root, so it joins the first Mia.</p>
+<p><strong>Complexity.</strong> Let T be the total number of addresses. The unions are effectively O(T), and sorting is O(T log T) string comparisons. O(T) space.</p>
+<p><strong>Common mistakes.</strong> Merging by name. Grouping by <code>i</code> instead of <code>find(i)</code>. Storing the result of <code>find</code> before all the unions are done: roots change.</p>
+<p><strong>Follow-up.</strong> &quot;Do it without Union-Find.&quot; Make addresses the nodes, link those of each account, and run DFS.</p></div></details><div class="notes"><label for="note-d16-p4">My notes: what did I miss?</label><textarea id="note-d16-p4" data-note="d16-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-min-cost-to-connect-all-points">Min Cost to Connect All Points</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d16-p5" data-key="d16-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: minimum spanning tree with Prim · <a href="https://leetcode.com/problems/min-cost-to-connect-all-points/" target="_blank" rel="noopener">LeetCode 1584</a></p><p><strong>The problem.</strong> <code>points[i] = [x, y]</code> is a point on a map. Joining two points costs their Manhattan distance, <code>|x1 - x2| + |y1 - y2|</code>. Return the lowest total cost to join all the points, so that every point can be reached from every other.</p>
+<div class="ex">[[0,0],[1,3],[4,0],[5,2]]   -&gt; 11     (4 + 4 + 3)
+[[7,7]]                     -&gt; 0</div>
+<p>Up to 1,000 points.</p>
+<p><strong>Before you code</strong>: which pairs have an edge? For 1,000 points, how many edges is that?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>&quot;Join everything for the lowest total&quot; is a minimum spanning tree. Every pair can be joined, so there are n(n − 1)/2 edges, about 500,000.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Grow one tree from point 0. For every point outside the tree, remember the cheapest cost to join it to the tree.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>At each step, take the outside point with the lowest cost. Then see whether it offers the remaining points a cheaper connection.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> An MST where every pair of points has an edge.</p>
+<p><strong>Brute force.</strong> Try every set of n − 1 edges that connects everything: exponential.</p>
+<p><strong>Key idea.</strong> <span class="insight">With an edge between every pair, Prim with a plain list is the best choice: O(n²).</span> Kruskal, or Prim with a heap, would cost O(n² log n).</p>
+<div class="codewrap"><pre><code class="py">def minCostConnectPoints(points):
+    n = len(points)
+    cost = [float("inf")] * n               # cheapest link from the tree to each point
+    cost[0] = 0
+    in_tree = [False] * n
+    total = 0
+    for _ in range(n):
+        i = min((p for p in range(n) if not in_tree[p]), key=lambda p: cost[p])
+        in_tree[i] = True
+        total += cost[i]
+        for j in range(n):
+            if not in_tree[j]:
+                distance = abs(points[i][0] - points[j][0]) + abs(points[i][1] - points[j][1])
+                cost[j] = min(cost[j], distance)
+    return total</code></pre></div>
+<p><strong>Why it works.</strong> Each step takes the cheapest edge between the tree and the outside, which is always safe.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>point added</th><th>its cost</th><th>total</th><th>cost of points 0 to 3 after</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0</td><td><code>[in,4,4,7]</code></td></tr>
+<tr><td>1</td><td>4</td><td>4</td><td><code>[in,in,4,5]</code></td></tr>
+<tr><td>2</td><td>4</td><td>8</td><td><code>[in,in,in,3]</code></td></tr>
+<tr><td>3</td><td>3</td><td>11</td><td><code>[in,in,in,in]</code></td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> n steps with two O(n) scans each: O(n²) time, O(n) space. The edges are never stored.</p>
+<p><strong>Common mistakes.</strong> Writing <code>cost[i] + distance</code>. That is Dijkstra, and it measures the distance from point 0. In an MST only the single new link matters. Joining each point to its nearest neighbour, which can leave separate islands.</p>
+<p><strong>Follow-up.</strong> &quot;What if only a short list of links is possible?&quot; Use Kruskal: O(E log E).</p></div></details><div class="notes"><label for="note-d16-p5">My notes: what did I miss?</label><textarea id="note-d16-p5" data-note="d16-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-cheapest-flights-within-k-stops">Cheapest Flights Within K Stops</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d16-p6" data-key="d16-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: Bellman-Ford with limited rounds · <a href="https://leetcode.com/problems/cheapest-flights-within-k-stops/" target="_blank" rel="noopener">LeetCode 787</a></p><p><strong>The problem.</strong> Each <code>[a, b, price]</code> in <code>flights</code> is a one-way flight. Return the lowest price from <code>src</code> to <code>dst</code> using <strong>at most k stops</strong> on the way, or −1 if it cannot be done.</p>
+<div class="ex">flights = [[0,1,50],[1,2,60],[2,3,40],[0,2,200],[1,3,180]], n = 4, src = 0, dst = 3
+
+k = 2   -&gt; 150     (0 -&gt; 1 -&gt; 2 -&gt; 3)
+k = 1   -&gt; 230     (0 -&gt; 1 -&gt; 3)
+k = 0   -&gt; -1      (there is no direct flight)</div>
+<p>n is at most 100.</p>
+<p><strong>Before you code</strong>: how many flights may you take with k stops? Why might the cheapest way to reach a middle airport be the wrong one to use?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>k stops means at most k + 1 flights. The cheapest route to a middle airport may use too many of them.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Bellman-Ford works in rounds. After round r it knows the best price using at most r flights. How many rounds do you need?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Within one round, one flight must not build on another flight of the same round. Read from a copy of the previous round&#39;s prices and write to the new ones.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The cheapest path with at most k + 1 edges.</p>
+<p><strong>Brute force.</strong> DFS over every route of up to k + 1 flights. With up to n choices at each airport, that is O(n^(k+1)).</p>
+<p><strong>Key idea.</strong> We only need, for each number of flights, the best price to each airport. Each round allows one more flight.</p>
+<div class="codewrap"><pre><code class="py">def findCheapestPrice(n, flights, src, dst, k):
+    cost = [float("inf")] * n
+    cost[src] = 0
+    for _ in range(k + 1):                  # k stops = k + 1 flights
+        previous = cost[:]                  # best prices with one flight fewer
+        for a, b, price in flights:
+            cost[b] = min(cost[b], previous[a] + price)
+    return cost[dst] if cost[dst] != float("inf") else -1</code></pre></div>
+<p><strong>Why the copy matters.</strong> Without it, round 1 would set airport 1 to 50, then use that new 50 to set airport 2 to 110, then airport 3 to 150. That is three flights in one round, and <code>k = 0</code> would return 150 instead of −1. <span class="insight">Reading from the previous round&#39;s copy guarantees that each round adds at most one flight.</span></p>
+<p><strong>Trace.</strong> Prices for airports 0 to 3.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>round</th><th>flights allowed</th><th>prices</th></tr>
+</thead>
+<tbody>
+<tr><td>(start)</td><td>0</td><td><code>[0,inf,inf,inf]</code></td></tr>
+<tr><td>1</td><td>1</td><td><code>[0,50,200,inf]</code></td></tr>
+<tr><td>2</td><td>2</td><td><code>[0,50,110,230]</code></td></tr>
+<tr><td>3</td><td>3</td><td><code>[0,50,110,150]</code></td></tr>
+</tbody>
+</table></div>
+<p>Rounds 1, 2 and 3 are the answers for k = 0, 1 and 2.</p>
+<p><strong>Complexity.</strong> O(k × (n + E)) time, including the copies. O(n) space.</p>
+<p><strong>Common mistakes.</strong> Running k rounds instead of k + 1. Forgetting the copy. Using ordinary Dijkstra: it makes an airport final at its cheapest price, even if a more expensive arrival with fewer flights is the only one that can still finish in time.</p>
+<p><strong>Follow-up.</strong> &quot;Can Dijkstra be repaired?&quot; Yes: use (airport, flights used) as the node.</p></div></details><div class="notes"><label for="note-d16-p6">My notes: what did I miss?</label><textarea id="note-d16-p6" data-note="d16-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li><strong>Topological sort</strong> orders tasks that depend on each other. If Kahn&#39;s algorithm cannot take every node, there is a cycle.</li>
+<li>In directed DFS, only an arrow to a grey node, one on the current path, is a cycle.</li>
+<li><strong>Union-Find</strong> answers &quot;same group?&quot; in effectively constant time. Always connect roots, and use both path compression and union by size.</li>
+<li><strong>Dijkstra</strong> makes a node final when it is popped. It needs weights of zero or more.</li>
+<li><strong>Bellman-Ford</strong> works in rounds. It accepts negative weights and can limit the number of edges.</li>
+<li>An <strong>MST</strong> has the lowest total weight, not the shortest paths.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Tool</th><th>The point to remember</th></tr>
+</thead>
+<tbody>
+<tr><td>Course Schedule</td><td>Kahn</td><td>Arrow goes from the earlier course to the later one</td></tr>
+<tr><td>Redundant Connection</td><td>Union-Find</td><td>Same root before joining means a cycle</td></tr>
+<tr><td>Course Schedule II</td><td>Kahn</td><td>Record the order, check its length</td></tr>
+<tr><td>Number of Provinces</td><td>Union-Find or DFS</td><td>Each join removes one group</td></tr>
+<tr><td>Network Delay Time</td><td>Dijkstra</td><td>Largest of the shortest distances</td></tr>
+<tr><td>Accounts Merge</td><td>Union-Find + hash map</td><td>Link accounts by shared email</td></tr>
+<tr><td>Min Cost to Connect All Points</td><td>Prim</td><td>Cost of one link, not the whole path</td></tr>
+<tr><td>Cheapest Flights Within K Stops</td><td>Bellman-Ford</td><td>k + 1 rounds, read from a copy</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>What does in-degree 0 mean in Kahn&#39;s algorithm?</summary><div class="d-body"><p>Nothing is blocking that node any more. All its prerequisites are done, so it can be taken now.</p></div></details>
+<details class="q"><summary>How does Kahn&#39;s algorithm show that there is a cycle?</summary><div class="d-body"><p>The result contains fewer than V nodes. The nodes in a cycle wait for each other and never reach in-degree 0.</p></div></details>
+<details class="q"><summary>In three-colour DFS, what is the difference between meeting a grey node and a black node?</summary><div class="d-body"><p>Grey is still on the current path, so the arrow closes a cycle. Black is finished, so it is only a second way to reach the same place.</p></div></details>
+<details class="q"><summary>What do union by size and path compression do?</summary><div class="d-body"><p>Union by size puts the smaller tree under the larger, which limits the depth. Path compression moves nodes closer to the root during <code>find</code>. Together they make each operation effectively constant.</p></div></details>
+<details class="q"><summary>Why does Dijkstra fail with negative weights?</summary><div class="d-body"><p>It makes a node final when it is popped, because every other route is already at least as long and can only grow. A negative edge could make a longer-looking route cheaper later, after the node is final.</p></div></details>
+<details class="q"><summary>In Dijkstra, when do you mark a node as finished: when you push it or when you pop it?</summary><div class="d-body"><p>When you pop it. After the push, a cheaper entry for the same node may still be added.</p></div></details>
+<details class="q"><summary>What is the one difference between heap-based Prim and Dijkstra?</summary><div class="d-body"><p>Dijkstra pushes the total distance from the source. Prim pushes only the weight of the single edge that would join the tree.</p></div></details>
+<details class="q"><summary>In Cheapest Flights, why do you copy the prices at the start of each round?</summary><div class="d-body"><p>So that each round adds at most one flight. Without the copy, one round could chain several flights and break the limit on stops.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write Kahn&#39;s algorithm, <code>UnionFind</code> and <code>dijkstra</code> from a blank file.</li>
+<li>Re-code both worked examples, and say out loud why each works.</li>
+<li>Cover the right side of the &quot;Which algorithm?&quot; table and fill it in from memory.</li>
+<li>Add to your mistake log.</li>
+<li>Tomorrow: recursion and backtracking, which is DFS over choices instead of over a graph you are given.</li>
+</ol>

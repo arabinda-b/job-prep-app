@@ -1,0 +1,531 @@
+<header class="hero"><p class="kicker">Week 2 · Day 8 of 30</p><h1>Binary search</h1><p class="lead">Write one binary search that never loops forever and is never off by one, then use it on sorted lists, rotated lists, and questions that contain no list at all.</p></header><p>Yesterday you reviewed the patterns of Week 1. Most of them turned O(n²) work into O(n) work. Today&#39;s technique goes further: it turns O(n) work into <strong>O(log n)</strong> work.</p>
+<p>Binary search is easy to understand and hard to write. The usual bugs are a loop that never ends, and an answer that is wrong by one position. The cure is to learn <strong>one</strong> template, understand why it is correct, and express every problem in its terms.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Binary Search</td><td>Easy</td><td>LeetCode 704</td></tr><tr><td>Example 2</td><td>Search Insert Position</td><td>Easy</td><td>LeetCode 35</td></tr><tr><td>Problem 1</td><td>First Bad Version</td><td>Easy</td><td>LeetCode 278</td></tr><tr><td>Problem 2</td><td>Find First and Last Position of Element in Sorted Array</td><td>Medium</td><td>LeetCode 34</td></tr><tr><td>Problem 3</td><td>Find Minimum in Rotated Sorted Array</td><td>Medium</td><td>LeetCode 153</td></tr><tr><td>Problem 4</td><td>Search in Rotated Sorted Array</td><td>Medium</td><td>LeetCode 33</td></tr><tr><td>Problem 5</td><td>Search a 2D Matrix</td><td>Medium</td><td>LeetCode 74</td></tr><tr><td>Problem 6</td><td>Koko Eating Bananas</td><td>Medium</td><td>LeetCode 875</td></tr></table></div>
+<h2 id="idea">The idea in one picture</h2>
+<p>Find 15 in a sorted list. Do not start at the left. Look in the middle first:</p>
+<div class="ex">index     0   1   2   3   4   5   6
+value    [3,  8,  8, 15, 21, 30, 42]
+                      ^
+                      middle is 15: big enough, so nothing to the right is needed</div>
+<p>Each step halves what is left. The number of times you can halve n before you reach 1 is called <strong>log₂ n</strong> (Day 1). It grows very slowly: about 10 steps for 1,000 items, 20 for a million and 30 for a billion.</p>
+<h2 id="first-true">One question behind every binary search</h2>
+<p>Most lessons introduce binary search as &quot;find this value&quot;. A more useful form is this: <strong>find the first position where some condition becomes true.</strong></p>
+<p>Take the same list and the condition &quot;is the value at least 15?&quot;. Write the answer under each position:</p>
+<div class="ex">index      0   1   2   3   4   5   6
+value     [3,  8,  8, 15, 21, 30, 42]
+&gt;= 15 ?    F   F   F   T   T   T   T
+                       ^
+                       first True: index 3</div>
+<p>The answers are a block of F followed by a block of T. They never switch back. A condition with this shape is called <strong>monotonic</strong>: once it becomes true, it stays true.</p>
+<p>Look at any position:</p>
+<ul>
+<li>If the answer there is <strong>T</strong>, the first T is at this position or to its left. Everything to the right can be discarded.</li>
+<li>If the answer there is <strong>F</strong>, the first T is strictly to the right. This position and everything to its left can be discarded.</li>
+</ul>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">Binary search finds the border between a block of False and a block of True.</span> A sorted list is only the most common way to get such a border. If you can describe your problem as F F F T T T, you can binary search it, even if there is no list.</p></div>
+<h2 id="template">The template</h2>
+<div class="codewrap"><pre><code class="py">def first_true(lo, hi, condition):
+    """Smallest x in lo..hi-1 where condition(x) is True. Returns hi if there is none."""
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if condition(mid):
+            hi = mid            # mid might be the answer: keep it as the upper end
+        else:
+            lo = mid + 1        # mid is not the answer: skip past it
+    return lo</code></pre></div>
+<p>On the list above, <code>first_true(0, 7, ...)</code> runs like this:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>value</th><th>value &gt;= 15?</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>7</td><td>3</td><td>15</td><td>True</td><td>hi = 3</td></tr>
+<tr><td>0</td><td>3</td><td>1</td><td>8</td><td>False</td><td>lo = 2</td></tr>
+<tr><td>2</td><td>3</td><td>2</td><td>8</td><td>False</td><td>lo = 3</td></tr>
+<tr><td>3</td><td>3</td><td></td><td></td><td></td><td>loop ends, return 3</td></tr>
+</tbody>
+</table></div>
+<p>The range is <strong>half-open</strong>: <code>lo</code> is included, <code>hi</code> is not. This is Python&#39;s own convention in <code>range(lo, hi)</code>. So for a list you start with <code>lo = 0</code> and <code>hi = len(nums)</code>.</p>
+<h2 id="correct">Why it is correct</h2>
+<p>On Day 4 you met the word <strong>invariant</strong>: a statement that is true every time around the loop. This loop has one with two halves.</p>
+<div class="ex">[ F  F  F  F | ?  ?  ?  ?  ? | T  T  T  T ]
+              ^               ^
+              lo              hi
+
+Everything before lo is False.
+Everything from hi onwards is True (or is past the end of the range).</div>
+<ul>
+<li><strong>It is true at the start.</strong> Nothing is before <code>lo</code> or from <code>hi</code> onwards yet.</li>
+<li><strong>Each step keeps it true.</strong> If <code>mid</code> is True, everything after <code>mid</code> is True as well, so we may set <code>hi = mid</code>. If <code>mid</code> is False, everything before it is False as well, so we may set <code>lo = mid + 1</code>.</li>
+<li><strong>At the end it gives the answer.</strong> When <code>lo == hi</code> there are no question marks left. So <code>lo</code> is the first True.</li>
+</ul>
+<p><strong>Why the loop always ends.</strong> While <code>lo &lt; hi</code>, rounding down means <code>lo &lt;= mid &lt; hi</code>. Setting <code>hi = mid</code> makes <code>hi</code> strictly smaller. Setting <code>lo = mid + 1</code> makes <code>lo</code> strictly bigger.</p>
+<details class="check"><summary><b>Check yourself.</b> The list has 7 items and none of them is at least 100. What does the template return for the condition &quot;value &gt;= 100&quot;, and what must your code do about it?</summary><div class="d-body"><p>Every answer is False, so <code>lo</code> moves right until it equals <code>hi</code>, which is 7. That is not a valid index. Before you read <code>nums[lo]</code>, you must check <code>lo &lt; len(nums)</code>.</p></div></details>
+<h2 id="bugs">The bugs this template avoids</h2>
+<p>Here is a loop that looks reasonable and never finishes:</p>
+<div class="codewrap"><pre><code class="py">while lo &lt; hi:
+    mid = (lo + hi) // 2
+    if nums[mid] &gt;= target:
+        hi = mid
+    else:
+        lo = mid            # wrong: mid can equal lo, so nothing changes</code></pre></div>
+<p>Take <code>lo = 3, hi = 4</code>. Then <code>mid = 3</code>. If the condition is False, <code>lo</code> becomes 3 again, and the loop repeats forever. We already know <code>mid</code> is False, so skip it: <code>lo = mid + 1</code>.</p>
+<p>You will also see binary searches that start with <code>hi = len(nums) - 1</code> and loop <code>while lo &lt;= hi</code>. That style includes <code>hi</code> in the range. It is also correct, with its own matching updates. <span class="insight">The bugs come from mixing the two styles, so choose one and never change it.</span> This course uses the half-open style everywhere.</p>
+<h2 id="conditions">Turning a question into a condition</h2>
+<p>With the template fixed, the real work is choosing the condition. These cover most sorted lists.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Question</th><th>How to answer it with &quot;first True&quot;</th></tr>
+</thead>
+<tbody>
+<tr><td>First position with a value &gt;= x</td><td>condition <code>nums[i] &gt;= x</code></td></tr>
+<tr><td>First position with a value &gt; x</td><td>condition <code>nums[i] &gt; x</code></td></tr>
+<tr><td>Is x present?</td><td>first <code>nums[i] &gt;= x</code>, then check that the value there equals x</td></tr>
+<tr><td>Last position with a value &lt;= x</td><td>first <code>nums[i] &gt; x</code>, minus 1</td></tr>
+<tr><td>How many times does x occur?</td><td>(first <code>&gt; x</code>) minus (first <code>&gt;= x</code>)</td></tr>
+</tbody>
+</table></div>
+<p>The fourth row shows a useful trick: the <strong>last False</strong> sits directly before the first True, so subtract 1.</p>
+<p>Python has the first two rows built in, in the <code>bisect</code> module:</p>
+<div class="codewrap"><pre><code class="py">from bisect import bisect_left, bisect_right
+
+nums = [3, 8, 8, 15, 21, 30, 42]
+print(bisect_left(nums, 8))     # 1: first position with a value &gt;= 8
+print(bisect_right(nums, 8))    # 3: first position with a value &gt; 8
+print(bisect_right(nums, 8) - bisect_left(nums, 8))     # 2: how many 8s</code></pre></div>
+<p>Know these for real work. When binary search is the point of the question, the interviewer will expect you to write the loop.</p>
+<h2 id="rotated">Rotated arrays</h2>
+<p>Take a sorted list, cut it somewhere, and swap the two parts. That is a <strong>rotated</strong> sorted list.</p>
+<div class="ex">sorted     [2, 6, 8, 12, 15, 19]
+rotated    [12, 15, 19, 2, 6, 8]
+            ----------  -------
+            high part   low part</div>
+<p>The list as a whole is not sorted, but there is still a border to search for. Compare every value with the <strong>last</strong> value, 8:</p>
+<div class="ex">index      0   1   2   3   4   5
+value    [12, 15, 19,  2,  6,  8]
+&lt;= 8 ?     F   F   F   T   T   T</div>
+<p>The first True is the smallest item in the list. If the list was not rotated, the first True is index 0, which is also right.</p>
+<p>There is a second fact that helps: <span class="insight">cut a rotated list anywhere, and at least one of the two pieces is properly sorted.</span> Both facts assume that all values are different.</p>
+<h2 id="answer">Binary search on the answer</h2>
+<p>Sometimes there is no list to search. Instead, the <strong>answer</strong> is a number in a known range, and it is easy to check whether a given number is good enough.</p>
+<p>A small example. Find the largest whole number whose square is at most 30. Look at the condition &quot;x × x is more than 30&quot;:</p>
+<div class="ex">x            0   1   2   3   4   5   6   7   8  ...
+x * x        0   1   4   9  16  25  36  49  64  ...
+&gt; 30 ?       F   F   F   F   F   F   T   T   T  ...</div>
+<p>The first True is 6, so the last False is 5, and that is the answer.</p>
+<div class="codewrap"><pre><code class="py">def whole_square_root(n):
+    lo, hi = 0, n + 1           # possible values of x are 0..n
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if mid * mid &gt; n:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo - 1               # the last x whose square is not too big</code></pre></div>
+<p>This is known as <strong>binary search on the answer</strong>. The recipe has three steps:</p>
+<ol>
+<li><strong>Find the range.</strong> What is the smallest answer that could possibly be right, and the largest?</li>
+<li><strong>Write the check.</strong> Given one candidate answer, is it good enough? This is usually a simple loop over the input.</li>
+<li><strong>Confirm the shape.</strong> If a candidate is good enough, is every larger one also good enough? If you cannot say why, binary search is not allowed.</li>
+</ol>
+<p>The cost is (cost of one check) × log₂(size of the range).</p>
+<h2 id="recognise">When it works, and how to recognise it</h2>
+<p>It works when the condition switches once. It does not work when the answers can go back and forth, such as T F F T. Look for these signals in the problem statement:</p>
+<ul>
+<li>The input is <strong>sorted</strong>, or sorted and then rotated.</li>
+<li>The required time is <strong>O(log n)</strong>.</li>
+<li>You are asked for the <strong>smallest</strong> value that is enough, or the <strong>largest</strong> value that is still allowed: minimum speed, minimum capacity, maximum distance.</li>
+</ul>
+<details class="check"><summary><b>Check yourself.</b> You are asked for the smallest number of delivery vans that can finish a set of jobs in one day. Why might binary search on the answer work here?</summary><div class="d-body"><p>If k vans can finish in time, then k + 1 vans can too: the extra van can simply do nothing. So the answers for k = 1, 2, 3 and so on are F F F T T T, and we want the first True.</p></div></details>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-binary-search">Binary Search</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d8-w1" data-key="d8-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/binary-search/" target="_blank" rel="noopener">LeetCode 704</a></p><p><strong>The problem.</strong> <code>nums</code> is a list of different whole numbers in increasing order. Return the position of <code>target</code>, or -1 if it is not in the list. The solution must run in O(log n) time.</p>
+<div class="ex">nums = [-4, 1, 3, 7, 9, 14, 20, 31], target = 14   -&gt;  5
+nums = [-4, 1, 3, 7, 9, 14, 20, 31], target = 8    -&gt;  -1
+nums = [6], target = 6                             -&gt;  0</div>
+<p>The list has between 1 and 10,000 numbers.</p>
+<h3>Step 1: clarify</h3>
+<p>The list is sorted in increasing order and all values are different: repeat both facts aloud. A missing value gives -1.</p>
+<h3>Step 2: examples</h3>
+<p>Target 8 is the interesting one: it is missing, but lies between values that exist. Also try a target larger than everything, such as 40, because the search will run off the right end.</p>
+<h3>Step 3: brute force</h3>
+<p>Walk along the list and compare each value: O(n) time, O(1) space.</p>
+<h3>Step 4: optimise</h3>
+<p>The list is sorted, so the condition <code>nums[i] &gt;= target</code> has the shape F F F T T T. Find the first True. If <code>target</code> is in the list, it must be exactly there: everything before that position is smaller than <code>target</code>.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def search(nums, target):
+    lo, hi = 0, len(nums)
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if nums[mid] &gt;= target:
+            hi = mid
+        else:
+            lo = mid + 1
+    if lo &lt; len(nums) and nums[lo] == target:
+        return lo
+    return -1</code></pre></div>
+<h3>Step 6: test</h3>
+<p>Trace target 14.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>nums[mid]</th><th>nums[mid] &gt;= 14?</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>8</td><td>4</td><td>9</td><td>False</td><td>lo = 5</td></tr>
+<tr><td>5</td><td>8</td><td>6</td><td>20</td><td>True</td><td>hi = 6</td></tr>
+<tr><td>5</td><td>6</td><td>5</td><td>14</td><td>True</td><td>hi = 5</td></tr>
+</tbody>
+</table></div>
+<p>The loop ends with <code>lo = 5</code>. <code>nums[5]</code> is 14, so return 5.</p>
+<p>Target 8 is missing. The search ends with <code>lo = 4</code>, where the value is 9 and not 8, so return -1.</p>
+<p>Edge cases:</p>
+<ul>
+<li><strong>Target 40:</strong> every condition is False, <code>lo</code> ends at 8, the length check fails, return -1.</li>
+<li><strong>Empty list:</strong> <code>lo</code> and <code>hi</code> are both 0, the loop does not run, return -1.</li>
+</ul>
+<h3>Step 7: analyse</h3>
+<p>The range halves on every step: <strong>O(log n) time, O(1) space</strong>. For 10,000 numbers that is at most 14 steps.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;The list is sorted, so &#39;value at least target&#39; is false for a while and then true. I&#39;ll binary search for the first true position with a half-open range. If the target exists, it has to be there, so I do one check at the end. Each step halves the range, so it&#39;s O(log n) time and constant space.&quot;</p></div><div class="notes"><label for="note-d8-w1">My notes: what did I miss?</label><textarea id="note-d8-w1" data-note="d8-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-search-insert-position">Search Insert Position</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d8-w2" data-key="d8-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/search-insert-position/" target="_blank" rel="noopener">LeetCode 35</a></p><p><strong>The problem.</strong> <code>nums</code> is a list of different whole numbers in increasing order. If <code>target</code> is in the list, return its position. If it is not, return the position where it should be inserted to keep the list sorted. Aim for O(log n) time.</p>
+<div class="ex">nums = [4, 9, 15, 22], target = 15   -&gt;  2
+nums = [4, 9, 15, 22], target = 10   -&gt;  2    (between 9 and 15)
+nums = [4, 9, 15, 22], target = 30   -&gt;  4    (after everything)
+nums = [4, 9, 15, 22], target = 1    -&gt;  0</div>
+<p>The list has between 1 and 10,000 numbers.</p>
+<h3>Step 1: clarify</h3>
+<p>Do I insert the value? No, only report the position. It can be <code>len(nums)</code>, one past the last valid index, when the target is bigger than everything.</p>
+<h3>Step 2: examples</h3>
+<p>Targets 15 and 10 both give 2, for different reasons: 15 is found at index 2, and 10 would push the 15 at index 2 one place to the right.</p>
+<h3>Step 3: brute force</h3>
+<p>Walk from the left and stop at the first value that is not smaller than the target. O(n) time.</p>
+<div class="codewrap"><pre><code class="py">def searchInsert(nums, target):
+    for i in range(len(nums)):
+        if nums[i] &gt;= target:
+            return i
+    return len(nums)</code></pre></div>
+<p>This stops at the <strong>first position where <code>nums[i] &gt;= target</code></strong>.</p>
+<h3>Step 4: optimise</h3>
+<p>The insertion point is the number of values smaller than the target. Those values fill the positions before the border, so the border itself is the answer, found or not.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def searchInsert(nums, target):
+    lo, hi = 0, len(nums)
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if nums[mid] &gt;= target:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo</code></pre></div>
+<p>There is no length check at the end. Here <code>lo == len(nums)</code> is a valid answer: insert at the end.</p>
+<h3>Step 6: test</h3>
+<p>Trace target 10.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>nums[mid]</th><th>nums[mid] &gt;= 10?</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>4</td><td>2</td><td>15</td><td>True</td><td>hi = 2</td></tr>
+<tr><td>0</td><td>2</td><td>1</td><td>9</td><td>False</td><td>lo = 2</td></tr>
+</tbody>
+</table></div>
+<p>Return 2.</p>
+<p>For target 30, every condition is False and <code>lo</code> ends at 4, so return 4.</p>
+<h3>Step 7: analyse</h3>
+<p><strong>O(log n) time, O(1) space.</strong></p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;The insertion point is the first index whose value is at least the target. If the target is present, that index holds it. If not, that is where it belongs. So it&#39;s a binary search for the first true.&quot;</p></div><div class="notes"><label for="note-d8-w2">My notes: what did I miss?</label><textarea id="note-d8-w2" data-note="d8-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>The loop stays the same in every problem below. Before you write any code, decide two things: the range, and the condition.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-first-bad-version">First Bad Version</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d8-p1" data-key="d8-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: first True on a range of numbers · <a href="https://leetcode.com/problems/first-bad-version/" target="_blank" rel="noopener">LeetCode 278</a></p><p><strong>The problem.</strong> A product has versions numbered 1 to <code>n</code>. At some point a version was broken, and every version after it is broken too. You can call <code>isBadVersion(v)</code>, which returns True or False. Return the number of the first bad version, using as few calls as you can. At least one version is bad.</p>
+<div class="ex">n = 10, versions 7, 8, 9, 10 are bad   -&gt;  7
+n = 1, version 1 is bad                -&gt;  1</div>
+<p><code>n</code> can be over 2,000,000,000. <code>isBadVersion</code> is already written for you.</p>
+<p><strong>Before you code</strong>: write the results of <code>isBadVersion</code> for versions 1 to 10 in a row. What does the row look like?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The row is F F F F F F T T T T. You want the first True.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The versions start at 1, so <code>lo = 1</code>. The problem promises that at least one version is bad. What does that tell you about version <code>n</code>, and does <code>hi</code> have to be <code>n + 1</code>?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> Test version 1, then 2, then 3, until one is bad.</p>
+<p><strong>Key idea.</strong> Every version after a bad one is bad, so this is the first True on the range 1 to n. Version <code>n</code> must be bad, since at least one is bad and badness continues to the end. So we can start with <code>hi = n</code>. If every version before <code>n</code> is good, the loop ends at <code>n</code>, which is right.</p>
+<div class="codewrap"><pre><code class="py">def firstBadVersion(n):
+    lo, hi = 1, n
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if isBadVersion(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo</code></pre></div>
+<p><strong>Why it works.</strong> Everything before <code>lo</code> is known to be good, and everything from <code>hi</code> onwards is known to be bad. When they meet, <code>lo</code> is the first bad version.</p>
+<p><strong>Trace</strong> with n = 10 and first bad version 7.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>isBadVersion(mid)</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>10</td><td>5</td><td>False</td><td>lo = 6</td></tr>
+<tr><td>6</td><td>10</td><td>8</td><td>True</td><td>hi = 8</td></tr>
+<tr><td>6</td><td>8</td><td>7</td><td>True</td><td>hi = 7</td></tr>
+<tr><td>6</td><td>7</td><td>6</td><td>False</td><td>lo = 7</td></tr>
+</tbody>
+</table></div>
+<p>Return 7 after four calls.</p>
+<p><strong>Complexity.</strong> O(log n) calls, O(1) space. For two billion versions that is at most 31 calls.</p>
+<p><strong>Common mistakes.</strong> Setting <code>hi = mid - 1</code> when <code>mid</code> is bad, which throws away <code>mid</code> even though it may be the first bad one.</p>
+<p><strong>Follow-up.</strong> &quot;In Java or C++, what is wrong with <code>(lo + hi) / 2</code>?&quot; With fixed-size integers the sum can be too large to store, which gives a negative number. The fix is <code>lo + (hi - lo) / 2</code>.</p></div></details><div class="notes"><label for="note-d8-p1">My notes: what did I miss?</label><textarea id="note-d8-p1" data-note="d8-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-find-first-and-last-position-of-element-in-sorted-array">Find First and Last Position of Element in Sorted Array</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d8-p2" data-key="d8-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: two searches with the same template · <a href="https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/" target="_blank" rel="noopener">LeetCode 34</a></p><p><strong>The problem.</strong> <code>nums</code> is sorted in non-decreasing order, so values may repeat. Return <code>[first, last]</code>, the first and last positions of <code>target</code>. If it is not present, return <code>[-1, -1]</code>. The solution must run in O(log n) time.</p>
+<div class="ex">nums = [2, 4, 4, 4, 7, 9], target = 4   -&gt;  [1, 3]
+nums = [2, 4, 4, 4, 7, 9], target = 7   -&gt;  [4, 4]
+nums = [2, 4, 4, 4, 7, 9], target = 5   -&gt;  [-1, -1]
+nums = [], target = 1                   -&gt;  [-1, -1]</div>
+<p><strong>Before you code</strong>: a tempting plan is to find any copy of the target, then walk left and right to find the ends. What does that cost on a list of 100,000 equal values?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The last position is the item just before something. Which border comes directly after the last copy of the target?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Search for the first value <strong>greater than</strong> the target and subtract 1. Since the values are whole numbers, &quot;greater than 4&quot; is the same as &quot;at least 5&quot;, so one helper function can do both searches.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Two borders are needed: where the copies start and where they end.</p>
+<p><strong>Brute force.</strong> Scan the list and note the first and last match: O(n) time. Walking outwards from one copy is also O(n) when most of the list is the target.</p>
+<p><strong>Key idea.</strong> Draw both conditions for target 4:</p>
+<div class="ex">index       0  1  2  3  4  5
+value      [2, 4, 4, 4, 7, 9]
+&gt;= 4 ?      F  T  T  T  T  T      first True: 1
+&gt;= 5 ?      F  F  F  F  T  T      first True: 4, so the last 4 is at 3</div>
+<div class="codewrap"><pre><code class="py">def searchRange(nums, target):
+    def first_at_least(x):
+        lo, hi = 0, len(nums)
+        while lo &lt; hi:
+            mid = (lo + hi) // 2
+            if nums[mid] &gt;= x:
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo
+
+    start = first_at_least(target)
+    if start == len(nums) or nums[start] != target:
+        return [-1, -1]
+    return [start, first_at_least(target + 1) - 1]</code></pre></div>
+<p><strong>Why it works.</strong> Everything from <code>start</code> up to the first value of at least <code>target + 1</code> equals the target, because the list is sorted. So the position before that second border is the last copy.</p>
+<p><strong>Trace</strong> the second search, <code>first_at_least(5)</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>nums[mid]</th><th>nums[mid] &gt;= 5?</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>6</td><td>3</td><td>4</td><td>False</td><td>lo = 4</td></tr>
+<tr><td>4</td><td>6</td><td>5</td><td>9</td><td>True</td><td>hi = 5</td></tr>
+<tr><td>4</td><td>5</td><td>4</td><td>7</td><td>True</td><td>hi = 4</td></tr>
+</tbody>
+</table></div>
+<p>It returns 4, so the last copy is at 3. Answer: <code>[1, 3]</code>.</p>
+<p><strong>Complexity.</strong> Two binary searches: O(log n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Reading <code>nums[start]</code> when <code>start</code> equals the length, for example when the list is empty.</p>
+<p><strong>Follow-up.</strong> &quot;How many times does the target occur?&quot; The second border minus the first border.</p></div></details><div class="notes"><label for="note-d8-p2">My notes: what did I miss?</label><textarea id="note-d8-p2" data-note="d8-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-find-minimum-in-rotated-sorted-array">Find Minimum in Rotated Sorted Array</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d8-p3" data-key="d8-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: rotated list, compare with the last value · <a href="https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/" target="_blank" rel="noopener">LeetCode 153</a></p><p><strong>The problem.</strong> A list of different whole numbers was sorted in increasing order and then rotated: some number of items (possibly zero) was moved from the front to the back. Return the smallest value, in O(log n) time.</p>
+<div class="ex">[12, 15, 19, 2, 6, 8]   -&gt;  2
+[3, 5, 9]               -&gt;  3     (not rotated)
+[9, 3]                  -&gt;  3</div>
+<p><strong>Before you code</strong>: find a yes or no question about a single item that is False for the whole high part and True for the whole low part.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Which items are bigger than the last item, and which are not?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Use the condition <code>nums[i] &lt;= nums[-1]</code>. The first True is the smallest item. Check that it also works when the list is not rotated.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The smallest value sits at the one place where the values drop.</p>
+<p><strong>Brute force.</strong> <code>min(nums)</code>: O(n) time.</p>
+<p><strong>Key idea.</strong> Call the last value <code>last</code>. Every item in the low part is at most <code>last</code>, and every item in the high part is bigger. So <code>nums[i] &lt;= last</code> gives F F F T T T, and the first True is where the low part begins.</p>
+<div class="codewrap"><pre><code class="py">def findMin(nums):
+    last = nums[-1]
+    lo, hi = 0, len(nums) - 1       # the last position is always True, so it can be hi
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if nums[mid] &lt;= last:
+            hi = mid
+        else:
+            lo = mid + 1
+    return nums[lo]</code></pre></div>
+<p><strong>Why it works.</strong> The condition is always True at the last position, so a first True exists, the loop ends on a valid index, and no length check is needed.</p>
+<p><strong>Trace</strong> <code>[12, 15, 19, 2, 6, 8]</code>, with <code>last = 8</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>nums[mid]</th><th>nums[mid] &lt;= 8?</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>5</td><td>2</td><td>19</td><td>False</td><td>lo = 3</td></tr>
+<tr><td>3</td><td>5</td><td>4</td><td>6</td><td>True</td><td>hi = 4</td></tr>
+<tr><td>3</td><td>4</td><td>3</td><td>2</td><td>True</td><td>hi = 3</td></tr>
+</tbody>
+</table></div>
+<p>Return <code>nums[3]</code>, which is 2.</p>
+<p><strong>Complexity.</strong> O(log n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Comparing with the first value and breaking on an unrotated list.</p>
+<p><strong>Follow-up.</strong> &quot;What if values can repeat?&quot; In <code>[2, 2, 2, 0, 2]</code> and <code>[2, 0, 2, 2, 2]</code> the middle and last values are the same, but the smallest value is on different sides. One comparison can no longer choose a side, and the worst case becomes O(n) (LeetCode 154).</p></div></details><div class="notes"><label for="note-d8-p3">My notes: what did I miss?</label><textarea id="note-d8-p3" data-note="d8-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-search-in-rotated-sorted-array">Search in Rotated Sorted Array</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d8-p4" data-key="d8-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: rotated list, find the sorted piece · <a href="https://leetcode.com/problems/search-in-rotated-sorted-array/" target="_blank" rel="noopener">LeetCode 33</a></p><p><strong>The problem.</strong> The same kind of rotated list, with all values different. Return the position of <code>target</code>, or -1 if it is not there. Aim for O(log n) time.</p>
+<div class="ex">nums = [12, 15, 19, 2, 6, 8], target = 6    -&gt;  4
+nums = [12, 15, 19, 2, 6, 8], target = 15   -&gt;  1
+nums = [12, 15, 19, 2, 6, 8], target = 7    -&gt;  -1</div>
+<p><strong>Before you code</strong>: you already have a function that finds the border between the two parts. What could you do once you know it?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Once you know where the smallest item is, you have two ordinary sorted lists. If <code>target &lt;= nums[-1]</code>, only the low part can contain it. Otherwise only the high part can. Run the plain template on that part.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>To do it in one loop: at each step, one of the two halves around <code>mid</code> is properly sorted.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> <code>nums.index(target)</code> or a loop: O(n).</p>
+<p><strong>First solution: two simple searches.</strong> Find the border, then search the correct part. This uses <code>first_true</code> from the lesson, so include it when you submit.</p>
+<div class="codewrap"><pre><code class="py">def search(nums, target):
+    n = len(nums)
+    start = first_true(0, n, lambda i: nums[i] &lt;= nums[-1])     # where the low part begins
+    if target &lt;= nums[-1]:
+        pos = first_true(start, n, lambda i: nums[i] &gt;= target)
+    else:
+        pos = first_true(0, start, lambda i: nums[i] &gt;= target)
+    if pos &lt; n and nums[pos] == target:
+        return pos
+    return -1</code></pre></div>
+<p>This is a complete answer, and two searches in a row are still O(log n).</p>
+<p><strong>Second solution: one loop.</strong> This is not a plain first True, so it tests for the target inside the loop. The range and updates stay half-open.</p>
+<div class="codewrap"><pre><code class="py">def search(nums, target):
+    lo, hi = 0, len(nums)
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[lo] &lt;= nums[mid]:                       # lo..mid is sorted
+            if nums[lo] &lt;= target &lt; nums[mid]:
+                hi = mid
+            else:
+                lo = mid + 1
+        else:                                           # mid..hi-1 is sorted
+            if nums[mid] &lt; target &lt;= nums[hi - 1]:
+                lo = mid + 1
+            else:
+                hi = mid
+    return -1</code></pre></div>
+<p><strong>Why it works.</strong> The single drop is in at most one of the two halves, so the other half is sorted. Its two end values tell you whether the target could be inside. If it could, go there. If not, go to the other half.</p>
+<p><strong>Trace</strong> the one-loop version with target 6.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>nums[mid]</th><th>sorted half</th><th>target inside it?</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>6</td><td>3</td><td>2</td><td>right: 2 to 8</td><td>yes</td><td>lo = 4</td></tr>
+<tr><td>4</td><td>6</td><td>5</td><td>8</td><td>left: 6 to 8</td><td>yes</td><td>hi = 5</td></tr>
+<tr><td>4</td><td>5</td><td>4</td><td>6</td><td></td><td></td><td>found, return 4</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(log n) time, O(1) space for both versions.</p>
+<p><strong>Common mistakes.</strong> Writing <code>nums[lo] &lt; nums[mid]</code> without the equals sign. When two items are left, <code>lo</code> and <code>mid</code> are the same position. On <code>[3, 1]</code> with target 1, the strict version goes into the wrong half.</p>
+<p><strong>Follow-up.</strong> &quot;What if values can repeat?&quot; When the ends and the middle are all equal, you cannot tell which half is sorted, so the worst case becomes O(n) (LeetCode 81).</p></div></details><div class="notes"><label for="note-d8-p4">My notes: what did I miss?</label><textarea id="note-d8-p4" data-note="d8-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-search-a-2d-matrix">Search a 2D Matrix</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d8-p5" data-key="d8-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: a grid treated as one sorted list · <a href="https://leetcode.com/problems/search-a-2d-matrix/" target="_blank" rel="noopener">LeetCode 74</a></p><p><strong>The problem.</strong> A grid of whole numbers has two properties: each row is sorted from left to right, and the first number of each row is bigger than the last number of the row above. Return whether <code>target</code> is in the grid. Aim for O(log(rows × columns)).</p>
+<div class="ex">grid = [[ 2,  5,  8],
+        [11, 14, 17],
+        [20, 26, 30],
+        [33, 41, 50]]
+
+target = 26  -&gt;  True
+target = 12  -&gt;  False</div>
+<p><strong>Before you code</strong>: read the grid row by row, like a page of text. What do you notice about the numbers?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Read that way, the grid is one sorted list: 2, 5, 8, 11, 14, 17, and so on.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>With <code>cols</code> columns, item <code>i</code> is in row <code>i // cols</code> and column <code>i % cols</code>. Search positions 0 to rows × cols with the plain template.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The second property is what joins the rows into a single sorted order.</p>
+<p><strong>Brute force.</strong> Look at every cell: O(rows × cols).</p>
+<p><strong>Key idea.</strong> Imagine the rows laid end to end and numbered from 0. Position 7 with 3 columns is row 7 // 3 = 2, column 7 % 3 = 1. That cell holds 26.</p>
+<div class="codewrap"><pre><code class="py">def searchMatrix(matrix, target):
+    rows, cols = len(matrix), len(matrix[0])
+    lo, hi = 0, rows * cols
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if matrix[mid // cols][mid % cols] &gt;= target:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo &lt; rows * cols and matrix[lo // cols][lo % cols] == target</code></pre></div>
+<p><strong>Why it works.</strong> In reading order the values are sorted, so <code>value &gt;= target</code> is F F F T T T.</p>
+<p><strong>Trace</strong> target 26.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>row, column</th><th>value</th><th>value &gt;= 26?</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>12</td><td>6</td><td>2, 0</td><td>20</td><td>False</td><td>lo = 7</td></tr>
+<tr><td>7</td><td>12</td><td>9</td><td>3, 0</td><td>33</td><td>True</td><td>hi = 9</td></tr>
+<tr><td>7</td><td>9</td><td>8</td><td>2, 2</td><td>30</td><td>True</td><td>hi = 8</td></tr>
+<tr><td>7</td><td>8</td><td>7</td><td>2, 1</td><td>26</td><td>True</td><td>hi = 7</td></tr>
+</tbody>
+</table></div>
+<p><code>lo</code> is 7, the cell holds 26, return True.</p>
+<p><strong>Complexity.</strong> O(log(rows × cols)) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Dividing by the number of rows. Both <code>//</code> and <code>%</code> use the number of <strong>columns</strong>, because that is the length of one row.</p>
+<p><strong>Follow-up.</strong> &quot;What if each row and each column is sorted, but rows overlap?&quot; Then the grid is not one sorted list (LeetCode 240). Start in the top right corner. If the value is too big, its whole column can be discarded. If it is too small, its whole row can be. That is O(rows + cols).</p></div></details><div class="notes"><label for="note-d8-p5">My notes: what did I miss?</label><textarea id="note-d8-p5" data-note="d8-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-koko-eating-bananas">Koko Eating Bananas</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d8-p6" data-key="d8-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: binary search on the answer · <a href="https://leetcode.com/problems/koko-eating-bananas/" target="_blank" rel="noopener">LeetCode 875</a></p><p><strong>The problem.</strong> There are several piles of bananas, and <code>piles[i]</code> is the size of pile <code>i</code>. Koko eats at a fixed speed of <code>k</code> bananas per hour. Each hour she chooses one pile and eats up to <code>k</code> bananas from it. If the pile has fewer than <code>k</code> left, she finishes it and eats nothing more during that hour. The guards return in <code>h</code> hours. Return the smallest whole number <code>k</code> that lets her finish every pile in time.</p>
+<div class="ex">piles = [4, 9, 12, 5], h = 8   -&gt;  5
+piles = [4, 9, 12, 5], h = 4   -&gt;  12    (one hour per pile)
+piles = [10], h = 3            -&gt;  4</div>
+<p>There are up to 10,000 piles, each with up to 1,000,000,000 bananas, and <code>h</code> is at least the number of piles.</p>
+<p><strong>Before you code</strong>: suppose someone tells you <code>k = 6</code>. How would you check whether that is fast enough?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>A pile of size <code>p</code> takes <code>p / k</code> hours, rounded <strong>up</strong>, because a partly used hour still counts. Add that up over all piles and compare with <code>h</code>.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>If speed 6 is enough, is speed 7 also enough? What does that say about the row of answers for k = 1, 2, 3, and so on?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Binary search the speed. The slowest useful speed is 1. A speed equal to the largest pile finishes every pile in one hour, so there is no reason to go faster. Find the first speed where the total is at most <code>h</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> &quot;The <strong>smallest</strong> speed that is <strong>enough</strong>&quot; is the signal for binary search on the answer.</p>
+<p><strong>Brute force.</strong> Try k = 1, 2, 3 and so on until the total time fits.</p>
+<p><strong>Key idea.</strong> Here are the hours needed for <code>[4, 9, 12, 5]</code> at each speed:</p>
+<div class="ex">speed k       1   2   3   4   5   6   7   8   9  10  11  12
+hours        30  16  11   9   7   6   6   6   5   5   5   4
+&lt;= 8 ?        F   F   F   F   T   T   T   T   T   T   T   T</div>
+<p><span class="insight">Going faster never makes any pile take longer, so once a speed is enough, every higher speed is enough.</span> Say this argument aloud: it is what makes binary search legal here.</p>
+<div class="codewrap"><pre><code class="py">def minEatingSpeed(piles, h):
+    lo, hi = 1, max(piles)              # max(piles) always works, because h &gt;= number of piles
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        hours = sum((p + mid - 1) // mid for p in piles)
+        if hours &lt;= h:
+            hi = mid                    # fast enough: try slower
+        else:
+            lo = mid + 1                # too slow
+    return lo</code></pre></div>
+<p><code>(p + mid - 1) // mid</code> divides and rounds up using whole numbers only. For p = 9 and mid = 5: (9 + 4) // 5 = 2.</p>
+<p><strong>Why it works.</strong> Every speed below <code>lo</code> is too slow, and <code>hi</code> is always fast enough. When they meet, <code>lo</code> is the smallest speed that is enough.</p>
+<p><strong>Trace</strong> <code>[4, 9, 12, 5]</code> with h = 8.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>hours per pile</th><th>total</th><th>total &lt;= 8?</th><th>update</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>12</td><td>6</td><td>1, 2, 2, 1</td><td>6</td><td>True</td><td>hi = 6</td></tr>
+<tr><td>1</td><td>6</td><td>3</td><td>2, 3, 4, 2</td><td>11</td><td>False</td><td>lo = 4</td></tr>
+<tr><td>4</td><td>6</td><td>5</td><td>1, 2, 3, 1</td><td>7</td><td>True</td><td>hi = 5</td></tr>
+<tr><td>4</td><td>5</td><td>4</td><td>1, 3, 3, 2</td><td>9</td><td>False</td><td>lo = 5</td></tr>
+</tbody>
+</table></div>
+<p>Return 5.</p>
+<p><strong>Complexity.</strong> With n piles and a largest pile of M: O(n log M) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Rounding down the hours for each pile. Adding all piles together and dividing once, which would let Koko eat from two piles in the same hour. Starting <code>lo</code> at 0, which can lead to division by zero.</p>
+<p><strong>Follow-up.</strong> &quot;A ship must carry packages, in order, within D days. What is the smallest capacity?&quot; (LeetCode 1011). Same structure: the range is from the heaviest package to the total weight, and the check fills one day at a time.</p></div></details><div class="notes"><label for="note-d8-p6">My notes: what did I miss?</label><textarea id="note-d8-p6" data-note="d8-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Binary search finds the <strong>first True</strong> in a row of answers shaped F F F T T T.</li>
+<li>The template: <code>while lo &lt; hi</code>, <code>mid = (lo + hi) // 2</code>, True means <code>hi = mid</code>, False means <code>lo = mid + 1</code>, return <code>lo</code>.</li>
+<li>The range is half-open. Everything before <code>lo</code> is False. Everything from <code>hi</code> onwards is True.</li>
+<li><code>lo</code> can end one past the last index. Check before you read from the list, unless you know that a True exists.</li>
+<li>For the smallest value that is enough, search the range of answers and check one candidate at a time.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Range searched</th><th>Condition for True</th></tr>
+</thead>
+<tbody>
+<tr><td>Binary Search</td><td>positions</td><td><code>nums[i] &gt;= target</code>, then check</td></tr>
+<tr><td>Search Insert Position</td><td>positions, end included</td><td><code>nums[i] &gt;= target</code></td></tr>
+<tr><td>First Bad Version</td><td>versions 1 to n</td><td><code>isBadVersion(v)</code></td></tr>
+<tr><td>First and Last Position</td><td>positions, twice</td><td><code>&gt;= target</code> and <code>&gt;= target + 1</code></td></tr>
+<tr><td>Find Minimum in Rotated</td><td>positions</td><td><code>nums[i] &lt;= nums[-1]</code></td></tr>
+<tr><td>Search in Rotated</td><td>positions</td><td>find the border, then the plain search</td></tr>
+<tr><td>Search a 2D Matrix</td><td>cells in reading order</td><td><code>value &gt;= target</code></td></tr>
+<tr><td>Koko Eating Bananas</td><td>speeds 1 to M</td><td>total hours &lt;= h</td></tr>
+</tbody>
+</table></div>
+<p>All run in O(log n) time except Koko Eating Bananas, which is O(n log M).</p>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>What does it mean for a condition to be monotonic, and why does binary search need it?</summary><div class="d-body"><p>Once it becomes True it stays True. Because of that, one test at <code>mid</code> tells you about a whole side: a False rules out everything before it, and a True means nothing after it can be the first True.</p></div></details>
+<details class="q"><summary>Why does the template use <code>lo = mid + 1</code> but <code>hi = mid</code>?</summary><div class="d-body"><p>When the condition is False at <code>mid</code>, <code>mid</code> cannot be the answer, so we skip it. When it is True, <code>mid</code> might be the first True, so it must stay possible.</p></div></details>
+<details class="q"><summary>Prove that the loop <code>while lo &lt; hi</code> with these updates always ends.</summary><div class="d-body"><p>Rounding down gives <code>lo &lt;= mid &lt; hi</code>. So <code>hi = mid</code> makes <code>hi</code> smaller and <code>lo = mid + 1</code> makes <code>lo</code> bigger.</p></div></details>
+<details class="q"><summary>How do you find the last position holding <code>x</code> in a sorted list with repeats?</summary><div class="d-body"><p>Find the first position with a value greater than <code>x</code> and subtract 1. Then check that this position is valid and really holds <code>x</code>.</p></div></details>
+<details class="q"><summary>In Search Insert Position, why must <code>hi</code> start at <code>len(nums)</code>?</summary><div class="d-body"><p>The position after the last item is a possible answer, and the template can only return positions up to <code>hi</code>.</p></div></details>
+<details class="q"><summary>In a rotated list of different values, how do you find the smallest item in O(log n)?</summary><div class="d-body"><p>Search for the first item that is less than or equal to the last item.</p></div></details>
+<details class="q"><summary>What three things do you need before you can binary search on the answer?</summary><div class="d-body"><p>A range that must contain the answer, a check that tests one candidate, and a reason why the check switches from False to True only once.</p></div></details>
+<details class="q"><summary>In Koko Eating Bananas, why is <code>max(piles)</code> a safe upper end for the range?</summary><div class="d-body"><p>At that speed every pile takes exactly one hour, and <code>h</code> is at least the number of piles, so it is always fast enough.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write the template from memory three times today, at different hours. Include the invariant as a comment.</li>
+<li>Re-code Binary Search and Koko Eating Bananas from a blank file. For Koko, say aloud why the condition switches only once.</li>
+<li>Add to your mistake log.</li>
+<li>Tomorrow: linked lists, where there are no positions to jump to, and the skill is moving pointers in the right order.</li>
+</ol>

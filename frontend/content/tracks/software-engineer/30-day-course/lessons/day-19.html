@@ -1,0 +1,621 @@
+<header class="hero"><p class="kicker">Week 3 · Day 19 of 30</p><h1>Dynamic programming II: grids, two strings and knapsack</h1><p class="lead">Extend the five-step method from yesterday to problems whose state needs two numbers. Learn to fill a table by hand, read the code off it, and shrink it to one row.</p></header><p>Yesterday every state was described by one number: the stair you stand on, the house you have reached, the amount left to pay. Today one number is not enough. A robot on a grid has a row and a column. Comparing two strings needs a position in each. Choosing items for a bag needs to know which items you have considered and how much room is left.</p>
+<p>The method does not change: the same five steps work, and the table gains a second side. If yesterday felt shaky, redo House Robber from a blank file first, because today builds directly on it.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Unique Paths</td><td>Medium</td><td>LeetCode 62</td></tr><tr><td>Example 2</td><td>Longest Common Subsequence</td><td>Medium</td><td>LeetCode 1143</td></tr><tr><td>Problem 1</td><td>Minimum Path Sum</td><td>Medium</td><td>LeetCode 64</td></tr><tr><td>Problem 2</td><td>Edit Distance</td><td>Medium</td><td>LeetCode 72</td></tr><tr><td>Problem 3</td><td>Partition Equal Subset Sum</td><td>Medium</td><td>LeetCode 416</td></tr><tr><td>Problem 4</td><td>Coin Change II</td><td>Medium</td><td>LeetCode 518</td></tr><tr><td>Problem 5</td><td>Longest Palindromic Substring</td><td>Medium</td><td>LeetCode 5</td></tr><tr><td>Problem 6</td><td>Target Sum</td><td>Medium</td><td>LeetCode 494</td></tr></table></div>
+<h2 id="five-steps">The same five steps, with two indices</h2>
+<p>Here are the five steps from Day 18, with what changes today.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Step</th><th>Question it answers</th><th>What is new today</th></tr>
+</thead>
+<tbody>
+<tr><td>1. State</td><td>What does one table cell mean, in one sentence?</td><td>The sentence mentions two things, <code>i</code> and <code>j</code></td></tr>
+<tr><td>2. Recurrence</td><td>How do I get this cell from smaller cells?</td><td>There are usually two or three neighbours to choose from</td></tr>
+<tr><td>3. Base cases</td><td>Which cells do I know without calculating?</td><td>A whole first row and a whole first column</td></tr>
+<tr><td>4. Order</td><td>In what order do I fill the cells, so that everything I need is ready?</td><td>Usually row by row, left to right</td></tr>
+<tr><td>5. Answer</td><td>Which cell holds the final answer?</td><td>Often the last corner, but not always</td></tr>
+</tbody>
+</table></div>
+<p><span class="insight">If you cannot say what <code>dp[i][j]</code> means in one plain sentence, do not write any code yet.</span></p>
+<p>Today&#39;s problems fall into three families: grids, two strings and knapsacks. Each has its own standard sentence for step 1.</p>
+<h2 id="grid">Family 1: grids</h2>
+<p>You start in the top-left cell of a grid and may only move right or down. How many different routes lead to each cell?</p>
+<p>Think about the <strong>last move</strong>. You can arrive at a cell in only two ways: from the cell above, or from the cell on the left. No route does both, because a route has exactly one last move. So the counts add up.</p>
+<div class="ex">            dp[r-1][c]
+                |
+                v
+dp[r][c-1] --&gt; dp[r][c]        dp[r][c] = dp[r-1][c] + dp[r][c-1]</div>
+<p>&quot;What was the last move?&quot; is the best question to ask in any DP problem. It splits all the possible solutions into a few groups, and each group is a smaller version of the same problem.</p>
+<p><code>dp[r][c]</code> is the number of routes from the start to cell (r, c). The first worked example codes this. If some cells are walls, a wall cannot be reached, so its count is 0 and everything else stays the same.</p>
+<p>Build the table with <code>[[0] * cols for _ in range(rows)]</code>, which makes a new list per row. The shorter <code>[[0] * cols] * rows</code> refers to one row many times, so writing to one changes them all.</p>
+<details class="check"><summary><b>Check yourself.</b> This works because moves only go right and down. What breaks if the robot may also move up and left?</summary><div class="d-body"><p>The order (step 4). A cell would depend on its neighbours while they depend on it, so nothing is ready first. The grid becomes a graph with cycles: use BFS for fewest steps or Dijkstra for weighted steps (Days 15 and 16).</p></div></details>
+<h2 id="two-strings">Family 2: two strings</h2>
+<p>Many problems compare two strings: how much do they share, or how many edits separate them? The standard state looks at a <strong>prefix</strong> of each. A prefix is the first few characters: the prefixes of <code>&quot;cat&quot;</code> are <code>&quot;&quot;</code>, <code>&quot;c&quot;</code>, <code>&quot;ca&quot;</code> and <code>&quot;cat&quot;</code>.</p>
+<p><code>dp[i][j]</code> is the answer for the first <code>i</code> characters of <code>a</code> and the first <code>j</code> characters of <code>b</code>. There are <code>len(a) + 1</code> prefixes of <code>a</code>, because the empty one counts, so the table has one extra row and one extra column. Those hold the base cases: comparing with an empty string is always easy.</p>
+<p>To fill a cell, look at the last character of each prefix. Three smaller cells are available.</p>
+<div class="ex">                 j-1            j
+         +--------------+--------------+
+   i-1   | drop the     | drop the     |
+         | last of both | last of a    |
+         +--------------+--------------+
+   i     | drop the     |  dp[i][j]    |
+         | last of b    |              |
+         +--------------+--------------+</div>
+<p>Almost every two-string problem has this shape: <strong>if the last characters match, use the diagonal cell; if not, choose among the neighbours.</strong> Only the details differ.</p>
+<div class="note warn"><p class="lbl">The off-by-one that catches everybody</p><p><code>dp[i][j]</code> is about the first <code>i</code> characters, so the last of them is <code>a[i - 1]</code>, not <code>a[i]</code>. Table index <code>i</code> is a length. String index <code>i - 1</code> is a position. Write <code>a[i - 1]</code> and <code>b[j - 1]</code> every time.</p></div>
+<h2 id="by-hand">Fill a table by hand</h2>
+<p>If you can fill a small table yourself, you know the recurrence. If you cannot, code will not help.</p>
+<p>Question: how long is the longest sequence of characters that appears, in order, in both strings? Gaps are allowed. Use <code>&quot;cat&quot;</code> and <code>&quot;cart&quot;</code>. The rule, which the second worked example explains, is: if the last characters match, take the diagonal plus 1; otherwise take the larger of the cell above and the cell on the left.</p>
+<p>The first row and column are the base cases: an empty string shares nothing with anything. Fill the rest row by row.</p>
+<div class="ex">            ""   c   a   r   t
+       ""    0   0   0   0   0
+       c     0   1   1   1   1
+       a     0   1   2   2   2
+       t     0   1   2   2   3</div>
+<p>Check three cells yourself.</p>
+<ul>
+<li>Row <code>c</code>, column <code>c</code>: a match, so the diagonal 0 plus 1 gives 1.</li>
+<li>Row <code>a</code>, column <code>r</code>: no match. Above is 1 and left is 2, so take 2. This cell says that <code>&quot;ca&quot;</code> and <code>&quot;car&quot;</code> share 2 characters. True.</li>
+<li>Row <code>t</code>, column <code>t</code>: a match, so the diagonal 2 plus 1 gives 3. That is the answer.</li>
+</ul>
+<p>Every cell is a true statement about two small strings, so you can check it by eye. That is how you find mistakes.</p>
+<h2 id="knapsack">Family 3: knapsack</h2>
+<p>You have a bag that can carry a limited weight, and a list of items, each with a weight and a value. Which items give the most value? This is the <strong>knapsack problem</strong>. (&quot;Knapsack&quot; is an old word for a backpack.) It comes in two versions:</p>
+<ul>
+<li><strong>0/1 knapsack:</strong> each item can be used at most once. Take it (1) or leave it (0).</li>
+<li><strong>Unbounded knapsack:</strong> each item can be used as many times as you like. Coin Change on Day 18 was this version, since you had an endless supply of each coin.</li>
+</ul>
+<p>Start with 0/1. The state is <code>dp[i][c]</code> = the best value using only the first <code>i</code> items with capacity <code>c</code>. For the last item, with weight <code>w</code> and value <code>v</code>:</p>
+<ul>
+<li><strong>Leave it:</strong> <code>dp[i-1][c]</code>, whatever the earlier items could do.</li>
+<li><strong>Take it</strong>, if it fits: gain <code>v</code> and leave <code>c - w</code> room for the <em>earlier</em> items, so <code>dp[i-1][c-w] + v</code>.</li>
+</ul>
+<div class="codewrap"><pre><code class="py">def knapsack_01(weights, values, capacity):
+    n = len(weights)
+    dp = [[0] * (capacity + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w, v = weights[i - 1], values[i - 1]
+        for c in range(capacity + 1):
+            dp[i][c] = dp[i - 1][c]                         # leave item i
+            if c &gt;= w:
+                dp[i][c] = max(dp[i][c], dp[i - 1][c - w] + v)   # take item i
+    return dp[n][capacity]</code></pre></div>
+<p>With weights <code>[1, 3, 4]</code>, values <code>[15, 20, 30]</code> and capacity 4:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Items allowed</th><th>c = 0</th><th>c = 1</th><th>c = 2</th><th>c = 3</th><th>c = 4</th></tr>
+</thead>
+<tbody>
+<tr><td>none</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>weight 1 (value 15)</td><td>0</td><td>15</td><td>15</td><td>15</td><td>15</td></tr>
+<tr><td>+ weight 3 (value 20)</td><td>0</td><td>15</td><td>15</td><td>20</td><td>35</td></tr>
+<tr><td>+ weight 4 (value 30)</td><td>0</td><td>15</td><td>15</td><td>20</td><td>35</td></tr>
+</tbody>
+</table></div>
+<p>The 35 is <code>20 + dp[c = 1]</code> from the row above, which is <code>20 + 15</code>. Taking the weight-4 item alone gives only 30, so the last row does not improve on it.</p>
+<h2 id="one-row">Reducing to one row</h2>
+<p>A cell uses only the current row and the row above. So one row, overwritten again and again, is enough. For a grid with 1,000 rows, that is 1,000 times less memory.</p>
+<div class="codewrap"><pre><code class="py">def routes_one_row(rows, cols):
+    dp = [1] * cols                         # the first row: one way to reach each cell
+    for r in range(1, rows):
+        for c in range(1, cols):
+            dp[c] = dp[c] + dp[c - 1]       # old dp[c] is "above", dp[c - 1] is "left"
+    return dp[-1]</code></pre></div>
+<p>The old <code>dp[c]</code> still holds the value from the row above, and <code>dp[c - 1]</code> has just been updated for the current row. <span class="insight">For every cell you read, ask: is this the old row or the new row, and which one do I need?</span></p>
+<p>Do this only after the full table works. In an interview, write the two-dimensional version, test it, then offer the reduction.</p>
+<h2 id="direction">Why the loop direction matters</h2>
+<p>Now reduce the knapsack to one row.</p>
+<ul>
+<li>In <strong>0/1 knapsack</strong>, taking an item reads <code>dp[i-1][c-w]</code>: the <strong>old</strong> row, from before this item was available.</li>
+<li>In <strong>unbounded knapsack</strong>, it reads <code>dp[i][c-w]</code>: the <strong>new</strong> row, where this item may already have been used.</li>
+</ul>
+<p>The cell <code>c - w</code> is to the left of <code>c</code>. Filling from <strong>right to left</strong>, the cells on the left are still old. Filling from <strong>left to right</strong>, they are already new. The direction of the loop chooses the version of the problem.</p>
+<div class="codewrap"><pre><code class="py">def knapsack_01_row(weights, values, capacity):
+    dp = [0] * (capacity + 1)
+    for w, v in zip(weights, values):
+        for c in range(capacity, w - 1, -1):        # right to left: each item once
+            dp[c] = max(dp[c], dp[c - w] + v)
+    return dp[capacity]
+
+def knapsack_unbounded(weights, values, capacity):
+    dp = [0] * (capacity + 1)
+    for w, v in zip(weights, values):
+        for c in range(w, capacity + 1):            # left to right: reuse allowed
+            dp[c] = max(dp[c], dp[c - w] + v)
+    return dp[capacity]</code></pre></div>
+<p>Watch the first item only, weight 1 and value 15, starting from <code>[0, 0, 0, 0, 0]</code>.</p>
+<div class="ex">right to left:  c=4 reads dp[3]=0 -&gt; 15   c=3 reads dp[2]=0 -&gt; 15   ...
+                row becomes [0, 15, 15, 15, 15]     used at most once
+
+left to right:  c=1 reads dp[0]=0 -&gt; 15   c=2 reads dp[1]=15 -&gt; 30  ...
+                row becomes [0, 15, 30, 45, 60]     used up to four times</div>
+<div class="note"><p class="lbl">Key idea</p><p>Each item once: loop the total <strong>downwards</strong>. Each item any number of times: loop the total <strong>upwards</strong>. If you forget which is which, trace one item by hand as above. It takes twenty seconds.</p></div>
+<h2 id="recognise">When to use it, and when not</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>Signal in the problem</th><th>Family</th><th>Usual cost</th></tr>
+</thead>
+<tbody>
+<tr><td>A grid, moves only right and down, count or minimise</td><td>Grid</td><td>O(rows × cols)</td></tr>
+<tr><td>Two strings; &quot;common&quot;, &quot;convert one into the other&quot;, &quot;match&quot;</td><td>Two strings</td><td>O(m × n)</td></tr>
+<tr><td>Pick some items so that a total is reached or not exceeded</td><td>Knapsack</td><td>O(items × total)</td></tr>
+<tr><td>A stretch <code>i..j</code> of one string, such as a palindrome</td><td>Interval of one string</td><td>O(n²) cells</td></tr>
+</tbody>
+</table></div>
+<p>Two warnings. Knapsack cost depends on the <strong>size of the numbers</strong>, not only on how many there are. A total of 10,000 is fine; a total of a billion makes the table too big.</p>
+<p>And if you must <strong>list</strong> all the solutions, DP will not make it cheap. That is backtracking (Day 17). DP gives one fact about all solutions: how many, the best, or whether any exists.</p>
+<details class="check"><summary><b>Check yourself.</b> &quot;Given two words of up to 500 letters, find the smallest number of letters to delete, in total, so that they become equal.&quot; Which family, and what is the state?</summary><div class="d-body"><p>Two strings. <code>dp[i][j]</code> = the fewest deletions that make the first <code>i</code> letters of one equal to the first <code>j</code> of the other. If the last letters match, take the diagonal at no cost. If not, 1 + the smaller of above and left.</p></div></details>
+<h2 id="worked">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-unique-paths">Unique Paths</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d19-w1" data-key="d19-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: grid, count by the last move · <a href="https://leetcode.com/problems/unique-paths/" target="_blank" rel="noopener">LeetCode 62</a></p><p><strong>The problem.</strong> A robot stands in the top-left cell of a grid with <code>m</code> rows and <code>n</code> columns. It wants to reach the bottom-right cell and can move only one cell right or one cell down at a time. How many different routes are there?</p>
+<div class="ex">m = 3, n = 4   -&gt;  10
+m = 2, n = 2   -&gt;  2      (right then down, or down then right)
+m = 1, n = 5   -&gt;  1      (straight along the row)</div>
+<p>Both <code>m</code> and <code>n</code> are between 1 and 100.</p>
+<h3>Step 1: clarify</h3>
+<p>Are there walls? No. What about a 1 by 1 grid? The robot is already there, which is one route: do nothing.</p>
+<h3>Step 2: examples</h3>
+<p>For 2 rows and 3 columns, write the routes as letters: <code>RRD</code>, <code>RDR</code>, <code>DRR</code>. Three.</p>
+<h3>Step 3: brute force</h3>
+<p>Try both moves from every cell with recursion.</p>
+<div class="codewrap"><pre><code class="py">def uniquePaths(m, n):
+    if m == 1 or n == 1:
+        return 1                            # a single row or column: only one way
+    return uniquePaths(m - 1, n) + uniquePaths(m, n - 1)</code></pre></div>
+<p>Correct, but the calls grow with the number of routes, and a 100 by 100 grid has more than 10⁵⁰.</p>
+<h3>Step 4: optimise</h3>
+<p>The recursion asks about the same grid size again and again: there are only <code>m × n</code> different questions. That is the sign for DP. The five steps:</p>
+<ol>
+<li><strong>State.</strong> <code>dp[r][c]</code> = the number of routes from the start to cell (r, c).</li>
+<li><strong>Recurrence.</strong> The last move came from above or from the left: <code>dp[r][c] = dp[r-1][c] + dp[r][c-1]</code>.</li>
+<li><strong>Base cases.</strong> Every cell in the first row and the first column has 1 route, because there is only one direction to go.</li>
+<li><strong>Order.</strong> Row by row, left to right, so the cell above and the cell on the left are ready.</li>
+<li><strong>Answer.</strong> <code>dp[m-1][n-1]</code>.</li>
+</ol>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def uniquePaths(m, n):
+    dp = [[1] * n for _ in range(m)]        # first row and first column stay 1
+    for r in range(1, m):
+        for c in range(1, n):
+            dp[r][c] = dp[r - 1][c] + dp[r][c - 1]
+    return dp[m - 1][n - 1]</code></pre></div>
+<p>Reduced to one row, this is exactly <code>routes_one_row</code> from the lesson above.</p>
+<h3>Step 6: test</h3>
+<p>Trace <code>m = 3</code>, <code>n = 4</code> with the one-row version.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>After row</th><th>dp</th></tr>
+</thead>
+<tbody>
+<tr><td>0 (base)</td><td>[1, 1, 1, 1]</td></tr>
+<tr><td>1</td><td>[1, 2, 3, 4]</td></tr>
+<tr><td>2</td><td>[1, 3, 6, 10]</td></tr>
+</tbody>
+</table></div>
+<p>The answer is 10. Edge cases: <code>m = 1</code> never enters the outer loop and <code>n = 1</code> never enters the inner loop, so both return 1.</p>
+<h3>Step 7: analyse</h3>
+<p>O(m × n) time. O(m × n) space for the table, or O(n) with one row.</p>
+<p>There is also a formula: a route has <code>m + n - 2</code> moves and <code>m - 1</code> of them go down, so the answer is the number of ways to choose which. Mention it, but show the DP, because the formula fails as soon as one cell is blocked.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;The last move into a cell comes from above or from the left, and no route does both, so the number of routes is the sum of the two. The first row and column are all ones. I fill row by row, which is m times n time, and since each cell needs only the previous row I can keep a single row.&quot;</p></div><div class="notes"><label for="note-d19-w1">My notes: what did I miss?</label><textarea id="note-d19-w1" data-note="d19-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-longest-common-subsequence">Longest Common Subsequence</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d19-w2" data-key="d19-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: two strings, match or drop one character · <a href="https://leetcode.com/problems/longest-common-subsequence/" target="_blank" rel="noopener">LeetCode 1143</a></p><p><strong>The problem.</strong> A <strong>subsequence</strong> of a string is what remains after deleting some characters, possibly none, without changing the order of the rest. Return the length of the longest subsequence that two strings <code>text1</code> and <code>text2</code> have in common, or 0 if they share nothing.</p>
+<div class="ex">"plane", "panel"   -&gt;  4     ("pane")
+"cat",   "cart"    -&gt;  3     ("cat")
+"sky",   "moon"    -&gt;  0</div>
+<p>Each string has up to 1,000 lowercase letters.</p>
+<h3>Step 1: clarify</h3>
+<p>Do the characters have to be next to each other? No, that would be a substring. Do you want the length or the text? The length.</p>
+<h3>Step 2: examples</h3>
+<p>For <code>&quot;plane&quot;</code> and <code>&quot;panel&quot;</code>: <code>p</code>, <code>a</code>, <code>n</code>, <code>e</code> appear in both in that order. The <code>l</code> cannot be added, because it comes second in one word and last in the other.</p>
+<h3>Step 3: brute force</h3>
+<p>Generate all 2ⁿ subsequences of <code>text1</code> and test each against <code>text2</code>. Hopeless for 1,000 letters.</p>
+<h3>Step 4: optimise</h3>
+<p>Look at the last characters of the two strings.</p>
+<ul>
+<li><strong>They match.</strong> Then some best answer uses this pair, so match them and solve the rest: 1 + the answer for both strings without their last character.</li>
+<li><strong>They do not match.</strong> Then at least one of the two is not used in the answer. Drop one or the other, and keep the better result.</li>
+</ul>
+<p>Now the five steps:</p>
+<ol>
+<li><strong>State.</strong> <code>dp[i][j]</code> = the length of the longest common subsequence of the first <code>i</code> characters of <code>text1</code> and the first <code>j</code> of <code>text2</code>.</li>
+<li><strong>Recurrence.</strong> On a match, <code>dp[i-1][j-1] + 1</code>. Otherwise <code>max(dp[i-1][j], dp[i][j-1])</code>.</li>
+<li><strong>Base cases.</strong> Row 0 and column 0 are all 0: an empty string shares nothing.</li>
+<li><strong>Order.</strong> Row by row, left to right.</li>
+<li><strong>Answer.</strong> <code>dp[m][n]</code>, the two whole strings.</li>
+</ol>
+<p>Why is matching safe when the last characters are equal? Take any best answer. If it uses neither of them, adding the pair would make it longer. If it pairs one with an earlier copy, move that pairing to the last character; the order still holds.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def longestCommonSubsequence(text1, text2):
+    m, n = len(text1), len(text2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]      # one extra row and column of zeros
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if text1[i - 1] == text2[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[m][n]</code></pre></div>
+<p>With two rows instead of the full table:</p>
+<div class="codewrap"><pre><code class="py">def longestCommonSubsequence(text1, text2):
+    previous = [0] * (len(text2) + 1)
+    for ch in text1:
+        current = [0]                               # column 0 is always 0
+        for j in range(1, len(text2) + 1):
+            if ch == text2[j - 1]:
+                current.append(previous[j - 1] + 1)
+            else:
+                current.append(max(previous[j], current[j - 1]))
+        previous = current
+    return previous[-1]</code></pre></div>
+<p>Two rows are easier to get right than one here, because the diagonal value would be overwritten just before you need it.</p>
+<h3>Step 6: test</h3>
+<p>The full table for <code>&quot;plane&quot;</code> (rows) and <code>&quot;panel&quot;</code> (columns):</p>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>&quot;&quot;</th><th>p</th><th>a</th><th>n</th><th>e</th><th>l</th></tr>
+</thead>
+<tbody>
+<tr><td>&quot;&quot;</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>p</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>l</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>a</td><td>0</td><td>1</td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>n</td><td>0</td><td>1</td><td>2</td><td>3</td><td>3</td><td>3</td></tr>
+<tr><td>e</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p>The corner is 4. Row <code>l</code>, column <code>l</code> is 2 because <code>&quot;pl&quot;</code> and <code>&quot;panel&quot;</code> share <code>&quot;pl&quot;</code>: true, even though the final answer does not use it.</p>
+<p>Edge case: strings with nothing in common never take the match branch, so everything stays 0.</p>
+<h3>Step 7: analyse</h3>
+<p>O(m × n) time: about a million cells for two strings of 1,000. O(m × n) space for the table, or O(n) with two rows.</p>
+<p>To recover the text, keep the full table and walk back from the corner: on a match take the character and go diagonally, otherwise move to the larger neighbour.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;ll let dp of i, j be the longest common subsequence of the first i characters of one string and the first j of the other. If the last characters match, I take the diagonal plus one. If not, one of them is unused, so I take the better of dropping either. That&#39;s m times n time, and I can cut the space to two rows.&quot;</p></div><div class="notes"><label for="note-d19-w2">My notes: what did I miss?</label><textarea id="note-d19-w2" data-note="d19-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>For each one, write the five steps on paper before any code, and fill a small table by hand.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-minimum-path-sum">Minimum Path Sum</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d19-p1" data-key="d19-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: grid, best over the last move · <a href="https://leetcode.com/problems/minimum-path-sum/" target="_blank" rel="noopener">LeetCode 64</a></p><p><strong>The problem.</strong> Each cell of a grid holds a number that is zero or more: the cost of stepping on it. Start in the top-left cell, move only right or down, and finish in the bottom-right cell. Return the smallest possible total cost. The start and end cells count.</p>
+<div class="ex">[[1, 2, 8],
+ [4, 9, 7],        -&gt;  8      (1, 4, 1, 1, 1: down the left side, then along the bottom)
+ [1, 1, 1]]
+
+[[3, 5, 2]]        -&gt;  10     (only one route)</div>
+<p>The grid is at most 200 by 200.</p>
+<p>Before you code: always stepping to the cheaper neighbour sounds sensible. What total does it give on the first example?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p><code>dp[r][c]</code> = the cell&#39;s own cost + the smaller of <code>dp[r-1][c]</code> and <code>dp[r][c-1]</code>.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The first row can be reached only from the left, and the first column only from above. So each is a running total. They are not all ones, and they are not all zeros.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Unique Paths, with &quot;add the two&quot; replaced by &quot;take the smaller, then add my own cost&quot;.</p>
+<p>Always stepping to the cheaper neighbour goes 1, 2, 8, 7, 1 = 19 on the first example, because the cheap 2 leads to expensive cells. The best total is 8. A choice that looks best now can be bad later.</p>
+<p><strong>Brute force.</strong> Try every route by recursion: exponential.</p>
+<p><strong>Key idea, and why it works.</strong> Whatever the last move was, the route before it must be the cheapest route to that earlier cell. If not, you could swap in the cheaper one and improve the total.</p>
+<div class="codewrap"><pre><code class="py">def minPathSum(grid):
+    rows, cols = len(grid), len(grid[0])
+    dp = [[0] * cols for _ in range(rows)]
+    for r in range(rows):
+        for c in range(cols):
+            if r == 0 and c == 0:
+                best_before = 0                         # the start: nothing came before
+            elif r == 0:
+                best_before = dp[r][c - 1]              # top row: only from the left
+            elif c == 0:
+                best_before = dp[r - 1][c]              # left column: only from above
+            else:
+                best_before = min(dp[r - 1][c], dp[r][c - 1])
+            dp[r][c] = grid[r][c] + best_before
+    return dp[-1][-1]</code></pre></div>
+<p>One row is enough here too, as in Unique Paths.</p>
+<p><strong>Trace</strong> of the table for the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Row</th><th>c = 0</th><th>c = 1</th><th>c = 2</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>1</td><td>1 + 2 = 3</td><td>3 + 8 = 11</td></tr>
+<tr><td>1</td><td>1 + 4 = 5</td><td>9 + min(3, 5) = 12</td><td>7 + min(11, 12) = 18</td></tr>
+<tr><td>2</td><td>5 + 1 = 6</td><td>1 + min(12, 6) = 7</td><td>1 + min(18, 7) = 8</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(rows × cols) time. O(rows × cols) space, or O(cols) with one row.</p>
+<p><strong>Common mistakes.</strong> Leaving the first row and column at zero, so that <code>min</code> picks a border that does not exist. Using the greedy step. Forgetting to count the start cell.</p>
+<p><strong>Follow-up.</strong> &quot;What if you can move in all four directions?&quot; There is no filling order. Use Dijkstra&#39;s algorithm from Day 16.</p></div></details><div class="notes"><label for="note-d19-p1">My notes: what did I miss?</label><textarea id="note-d19-p1" data-note="d19-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-edit-distance">Edit Distance</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d19-p2" data-key="d19-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: two strings, three possible edits · <a href="https://leetcode.com/problems/edit-distance/" target="_blank" rel="noopener">LeetCode 72</a></p><p><strong>The problem.</strong> You can edit a word in three ways: insert one character, delete one character, or replace one character with another. Return the smallest number of edits that turns <code>word1</code> into <code>word2</code>.</p>
+<div class="ex">"plan", "pane"    -&gt;  2     (delete l, then insert e at the end)
+"lake", "fakes"   -&gt;  2     (replace l with f, insert s)
+"",     "abc"     -&gt;  3     (insert three characters)</div>
+<p>Each word has up to 500 letters.</p>
+<p>Before you code: how many edits turn the first <code>i</code> letters of a word into the empty string? That is your first column.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Use the standard two-string state: <code>dp[i][j]</code> = the fewest edits that turn the first <code>i</code> characters of <code>word1</code> into the first <code>j</code> characters of <code>word2</code>. If the last characters are equal, do you need to pay anything?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>If they differ, the last edit is one of three. Each one leads to one of the three neighbours: above, left, or diagonal. Work out which is which.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Delete the last of <code>word1</code>: <code>dp[i-1][j]</code>. Insert the last of <code>word2</code>: <code>dp[i][j-1]</code>. Replace: <code>dp[i-1][j-1]</code>. Take the smallest and add 1. The base row is 0, 1, 2, ..., n, and the base column is 0, 1, 2, ..., m.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This number is called the <strong>edit distance</strong>, or Levenshtein distance. Spelling correction uses it to find the nearest word.</p>
+<p><strong>Brute force.</strong> Try all three edits at each mismatch by recursion: exponential.</p>
+<p><strong>Key idea.</strong> Compare the last characters of the two prefixes. If they are <strong>equal</strong>, there is nothing to pay: take the diagonal. If they are <strong>different</strong>, pay 1 for one of these.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Edit</th><th>What remains to be solved</th><th>Cell</th></tr>
+</thead>
+<tbody>
+<tr><td>Delete the last character of <code>word1</code></td><td>first i − 1 into first j</td><td>above</td></tr>
+<tr><td>Insert the last character of <code>word2</code></td><td>first i into first j − 1</td><td>left</td></tr>
+<tr><td>Replace one with the other</td><td>first i − 1 into first j − 1</td><td>diagonal</td></tr>
+</tbody>
+</table></div>
+<p>Insert is the odd one. The new character deals with the last character of <code>word2</code>, but none of <code>word1</code> has been used. So <code>i</code> stays and <code>j</code> drops by one.</p>
+<div class="codewrap"><pre><code class="py">def minDistance(word1, word2):
+    m, n = len(word1), len(word2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1):
+        dp[i][0] = i                        # delete all i characters
+    for j in range(n + 1):
+        dp[0][j] = j                        # insert all j characters
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if word1[i - 1] == word2[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(dp[i - 1][j],        # delete
+                                   dp[i][j - 1],        # insert
+                                   dp[i - 1][j - 1])    # replace
+    return dp[m][n]</code></pre></div>
+<p><strong>Why it works.</strong> The edits can be arranged from left to right, so some best plan deals with the last characters at the end. The code tries all three ways to do that, and each leaves a smaller problem.</p>
+<p><strong>Trace</strong> <code>&quot;plan&quot;</code> (rows) into <code>&quot;pane&quot;</code> (columns).</p>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>&quot;&quot;</th><th>p</th><th>a</th><th>n</th><th>e</th></tr>
+</thead>
+<tbody>
+<tr><td>&quot;&quot;</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+<tr><td>p</td><td>1</td><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><td>l</td><td>2</td><td>1</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><td>a</td><td>3</td><td>2</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><td>n</td><td>4</td><td>3</td><td>2</td><td>1</td><td>2</td></tr>
+</tbody>
+</table></div>
+<p>Walk back from the 2 in the corner: insert <code>e</code> (left), match <code>n</code>, match <code>a</code>, delete <code>l</code> (above), match <code>p</code>. Two edits.</p>
+<p><strong>Complexity.</strong> O(m × n) time and space, or O(n) space with two rows.</p>
+<p><strong>Common mistakes.</strong> Leaving the base row and column at zero, as in Longest Common Subsequence. Adding 1 even when the characters match. Mixing up <code>i</code> and <code>i - 1</code>.</p>
+<p><strong>Follow-up.</strong> &quot;What if a replacement costs 2?&quot; Give each option its own cost before taking the minimum.</p></div></details><div class="notes"><label for="note-d19-p2">My notes: what did I miss?</label><textarea id="note-d19-p2" data-note="d19-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-partition-equal-subset-sum">Partition Equal Subset Sum</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d19-p3" data-key="d19-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: 0/1 knapsack, can a total be reached · <a href="https://leetcode.com/problems/partition-equal-subset-sum/" target="_blank" rel="noopener">LeetCode 416</a></p><p><strong>The problem.</strong> Given a list of positive whole numbers, decide whether you can split all of them into two groups with equal sums. Return <code>True</code> or <code>False</code>.</p>
+<div class="ex">[3, 1, 4, 2, 2]   -&gt;  True      (4 + 2 and 3 + 1 + 2, both 6)
+[2, 2, 5]         -&gt;  False     (the total is 9, which is odd)
+[2, 2, 2, 8]      -&gt;  False     (the total is 14, but no group makes 7)</div>
+<p>There are up to 200 numbers, each at most 100.</p>
+<p>Before you code: if one group has the right sum, do you need to check the other one?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Both groups must add up to half of the total. So the question becomes: can you choose some of the numbers so that they add up to exactly <code>total / 2</code>? When is that impossible at once?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Each number is used or not used: 0/1 knapsack. Let <code>dp[t]</code> be <code>True</code> if some of the numbers seen so far add up to exactly <code>t</code>. At the start only <code>dp[0]</code> is <code>True</code>.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>For each number <code>x</code>, <code>dp[t]</code> becomes true if <code>dp[t - x]</code> was true <strong>before</strong> <code>x</code> was available. In which direction must you loop over <code>t</code>?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> If the total is odd, no split exists. Otherwise find one group that adds up to half; the rest makes the other half.</p>
+<p><strong>Brute force.</strong> Try every group: 2ⁿ of them, impossible for 200 numbers.</p>
+<p><strong>Key idea.</strong> Many groups have the same sum, and only the sum matters. The total is at most 20,000, so there are at most 10,000 sums to track.</p>
+<ol>
+<li><strong>State.</strong> <code>dp[t]</code> = can some of the numbers seen so far add up to exactly <code>t</code>?</li>
+<li><strong>Recurrence.</strong> <code>dp[t] = dp[t] or dp[t - x]</code>: leave <code>x</code>, or take it.</li>
+<li><strong>Base case.</strong> <code>dp[0] = True</code>, the empty group.</li>
+<li><strong>Order.</strong> One number at a time, <code>t</code> from high to low.</li>
+<li><strong>Answer.</strong> <code>dp[total // 2]</code>.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def canPartition(nums):
+    total = sum(nums)
+    if total % 2 == 1:
+        return False
+    half = total // 2
+    dp = [False] * (half + 1)
+    dp[0] = True
+    for x in nums:
+        for t in range(half, x - 1, -1):        # downwards: use each number once
+            dp[t] = dp[t] or dp[t - x]
+    return dp[half]</code></pre></div>
+<p><strong>Why it works.</strong> When <code>t</code> goes down, <code>dp[t - x]</code> has not been touched in this round, so it describes groups without <code>x</code>. An upward loop fails on <code>[1, 5]</code>: half is 3, and it would use the 1 three times and report <code>True</code>.</p>
+<p><strong>Trace</strong> <code>[3, 1, 4, 2, 2]</code>, half = 6.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Number</th><th>Sums that can be reached (up to 6)</th></tr>
+</thead>
+<tbody>
+<tr><td>start</td><td>0</td></tr>
+<tr><td>3</td><td>0, 3</td></tr>
+<tr><td>1</td><td>0, 1, 3, 4</td></tr>
+<tr><td>4</td><td>0, 1, 3, 4, 5</td></tr>
+<tr><td>2</td><td>0, 1, 2, 3, 4, 5, 6</td></tr>
+<tr><td>2</td><td>0, 1, 2, 3, 4, 5, 6</td></tr>
+</tbody>
+</table></div>
+<p>6 is reachable, so the answer is <code>True</code>.</p>
+<p><strong>Complexity.</strong> O(n × half) time, about 200 × 10,000 = 2 million steps. O(half) space.</p>
+<p><strong>Common mistakes.</strong> Looping upwards. Forgetting the odd check. Splitting greedily, giving the next largest number to the smaller group: <code>[3, 3, 2, 2, 2]</code> splits into 3 + 3 and 2 + 2 + 2, but greedy ends with 7 and 5.</p>
+<p><strong>Follow-up.</strong> &quot;Make the difference between the groups as small as possible.&quot; Fill the same table and take the largest reachable <code>t</code>. The difference is <code>total - 2 * t</code>.</p></div></details><div class="notes"><label for="note-d19-p3">My notes: what did I miss?</label><textarea id="note-d19-p3" data-note="d19-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-coin-change-ii">Coin Change II</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d19-p4" data-key="d19-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: unbounded knapsack, count combinations · <a href="https://leetcode.com/problems/coin-change-ii/" target="_blank" rel="noopener">LeetCode 518</a></p><p><strong>The problem.</strong> You have an unlimited supply of coins of each value in <code>coins</code>, all different. Return how many different <strong>combinations</strong> of coins add up to <code>amount</code>. The order does not matter: 1 + 3 and 3 + 1 are the same combination.</p>
+<div class="ex">amount = 6, coins = [1, 3, 4]   -&gt;  4     (1+1+1+1+1+1, 3+1+1+1, 3+3, 4+1+1)
+amount = 5, coins = [2, 4]      -&gt;  0
+amount = 0, coins = [7]         -&gt;  1     (take no coins)</div>
+<p>The amount is at most 5,000 and there are at most 300 coins. LeetCode&#39;s function is <code>change(amount, coins)</code>.</p>
+<p>Before you code: Day 18&#39;s Coin Change asked for the fewest coins. This one asks for the number of ways. Which word in the recurrence changes?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Let <code>ways[t]</code> be the number of combinations that make <code>t</code>. Counting replaces <code>min</code> with addition. What is <code>ways[0]</code>?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>If you loop over amounts on the outside and coins on the inside, you count 1 + 3 and 3 + 1 separately. How can you make sure that each combination is built in only one order?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Put the coins in the outer loop. First allow only coin 1, then also coin 3, then also coin 4. Every combination is then built in one fixed order. Reuse is allowed, so loop the amount upwards.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Unlimited coins: unbounded knapsack. We count, and order does not matter.</p>
+<p><strong>Brute force.</strong> Backtracking as in Combination Sum on Day 17. The time grows with the number of combinations, which can be enormous.</p>
+<p><strong>Key idea.</strong> Add one coin type at a time. Let <code>ways[i][t]</code> be the number of combinations that make <code>t</code> with the first <code>i</code> coin types. Either you use no coin of type <code>i</code>, or you use at least one: remove it, and type <code>i</code> is still available.</p>
+<p><code>ways[i][t] = ways[i-1][t] + ways[i][t - coin]</code></p>
+<p>The second term reads the <strong>current</strong> row, so in one row the loop goes upwards.</p>
+<div class="codewrap"><pre><code class="py">def change(amount, coins):
+    ways = [0] * (amount + 1)
+    ways[0] = 1                                 # one way to make 0: take nothing
+    for coin in coins:                          # coins outside: count combinations
+        for t in range(coin, amount + 1):       # upwards: the coin can be reused
+            ways[t] += ways[t - coin]
+    return ways[amount]</code></pre></div>
+<p><strong>Why it works.</strong> Coins are always added in the order of the list, so 3 + 1 and 1 + 3 are both built as &quot;1, then 3&quot; and counted once.</p>
+<p><span class="insight">Coins in the outer loop count combinations; amounts in the outer loop count ordered sequences.</span> With the loops swapped, the first example gives 9 instead of 4. That solves a different problem, Combination Sum IV (LeetCode 377).</p>
+<p><strong>Trace</strong> <code>amount = 6</code>, <code>coins = [1, 3, 4]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Coins allowed</th><th>t = 0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr>
+</thead>
+<tbody>
+<tr><td>none</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>1, 3</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td><td>3</td></tr>
+<tr><td>1, 3, 4</td><td>1</td><td>1</td><td>1</td><td>2</td><td>3</td><td>3</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p>The last 4 is 3 (without coin 4) + <code>ways[2]</code> = 1 (one coin 4, then 2 more).</p>
+<p><strong>Complexity.</strong> O(number of coins × amount) time, O(amount) space.</p>
+<p><strong>Common mistakes.</strong> Swapping the loops. Starting with <code>ways[0] = 0</code>, which makes every answer 0. Looping downwards, which allows each coin only once.</p>
+<p><strong>Follow-up.</strong> &quot;What if there is only one coin of each type?&quot; Loop the amount downwards. Nothing else changes.</p></div></details><div class="notes"><label for="note-d19-p4">My notes: what did I miss?</label><textarea id="note-d19-p4" data-note="d19-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-longest-palindromic-substring">Longest Palindromic Substring</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d19-p5" data-key="d19-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: palindromes in one string, centres or a table · <a href="https://leetcode.com/problems/longest-palindromic-substring/" target="_blank" rel="noopener">LeetCode 5</a></p><p><strong>The problem.</strong> Return the longest contiguous part of <code>s</code> that reads the same forwards and backwards. If several have the same length, any of them is accepted.</p>
+<div class="ex">"noonday"   -&gt;  "noon"
+"banana"    -&gt;  "anana"
+"xyz"       -&gt;  "x"       ("y" and "z" are accepted too)</div>
+<p>The string has up to 1,000 characters.</p>
+<p>Before you code: if <code>&quot;noon&quot;</code> is a palindrome, what does that tell you about <code>&quot;oo&quot;</code>?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Remove the two ends of a palindrome and the rest is still one. So go the other way: choose a centre and expand to both sides while the two characters match. How many possible centres does a string of length n have?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>There are 2n − 1 centres: each character (odd lengths) and each gap between two neighbours (even lengths). Write a helper <code>expand(left, right)</code>, and call it with <code>(i, i)</code> and <code>(i, i + 1)</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Contiguous, so it is a substring and not a subsequence. Lengths can be odd (<code>&quot;anana&quot;</code>) or even (<code>&quot;noon&quot;</code>).</p>
+<p><strong>Brute force.</strong> About n²/2 substrings, each taking up to n steps to check: O(n³), too slow for 1,000 characters.</p>
+<p><strong>Find the waste.</strong> Checking <code>&quot;noon&quot;</code> compares the inner <code>&quot;oo&quot;</code> again. There are two ways to avoid that.</p>
+<p><strong>Solution 1: a table.</strong> This is DP over a stretch of one string.</p>
+<ol>
+<li><strong>State.</strong> <code>pal[i][j]</code> = is <code>s[i..j]</code>, including both ends, a palindrome?</li>
+<li><strong>Recurrence.</strong> <code>s[i] == s[j]</code> and the inside <code>pal[i+1][j-1]</code> is a palindrome.</li>
+<li><strong>Base cases.</strong> Lengths 1 and 2 have no inside to check, or an empty one.</li>
+<li><strong>Order.</strong> The cell needs row <code>i + 1</code>, so go through <code>i</code> <strong>from the bottom up</strong>.</li>
+<li><strong>Answer.</strong> The longest true cell. Here the answer is not in a corner.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def longestPalindrome(s):
+    n = len(s)
+    pal = [[False] * n for _ in range(n)]
+    start, length = 0, 1
+    for i in range(n - 1, -1, -1):              # bottom up: row i + 1 is ready
+        for j in range(i, n):
+            if s[i] == s[j] and (j - i &lt; 2 or pal[i + 1][j - 1]):
+                pal[i][j] = True
+                if j - i + 1 &gt; length:
+                    start, length = i, j - i + 1
+    return s[start:start + length]</code></pre></div>
+<p>O(n²) time and space.</p>
+<p><strong>Solution 2: expand around each centre.</strong> The same idea with no table. Write this one in an interview.</p>
+<div class="codewrap"><pre><code class="py">def longestPalindrome(s):
+    def expand(left, right):
+        while left &gt;= 0 and right &lt; len(s) and s[left] == s[right]:
+            left -= 1
+            right += 1
+        return left + 1, right                  # the loop went one step too far on each side
+
+    best_start, best_end = 0, 0
+    for i in range(len(s)):
+        for start, end in (expand(i, i), expand(i, i + 1)):     # odd, then even
+            if end - start &gt; best_end - best_start:
+                best_start, best_end = start, end
+    return s[best_start:best_end]</code></pre></div>
+<p><strong>Why it works.</strong> Every palindrome has exactly one centre, and we try them all. From a fixed centre, the first mismatch ends the search: anything wider would contain that mismatch.</p>
+<p>The loop stops when <code>left</code> and <code>right</code> no longer match, so the palindrome lies strictly between them: the slice <code>s[left + 1:right]</code>.</p>
+<p><strong>Trace</strong> <code>&quot;noonday&quot;</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>odd centre finds</th><th>even centre finds</th><th>best</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>&quot;n&quot;</td><td>&quot;&quot;</td><td>&quot;n&quot;</td></tr>
+<tr><td>1</td><td>&quot;o&quot;</td><td>&quot;noon&quot;</td><td>&quot;noon&quot;</td></tr>
+<tr><td>2</td><td>&quot;o&quot;</td><td>&quot;&quot;</td><td>&quot;noon&quot;</td></tr>
+<tr><td>3</td><td>&quot;n&quot;</td><td>&quot;&quot;</td><td>&quot;noon&quot;</td></tr>
+<tr><td>4, 5, 6</td><td>&quot;d&quot;, &quot;a&quot;, &quot;y&quot;</td><td>&quot;&quot; each time</td><td>&quot;noon&quot;</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> 2n − 1 centres, each expanding at most n/2 steps: O(n²) time, O(1) extra space.</p>
+<p><strong>Common mistakes.</strong> Forgetting even lengths, so that <code>&quot;noon&quot;</code> gives <code>&quot;n&quot;</code>. Filling the table from the top down, which reads cells that are not ready.</p>
+<p><strong>Follow-up.</strong> &quot;Count all the palindromic substrings&quot; (LeetCode 647): add 1 for every successful step of the expansion.</p></div></details><div class="notes"><label for="note-d19-p5">My notes: what did I miss?</label><textarea id="note-d19-p5" data-note="d19-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-target-sum">Target Sum</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d19-p6" data-key="d19-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: turn it into a 0/1 knapsack · <a href="https://leetcode.com/problems/target-sum/" target="_blank" rel="noopener">LeetCode 494</a></p><p><strong>The problem.</strong> Put a plus or a minus sign in front of every number in <code>nums</code>, then add everything up. Return how many ways of choosing the signs give exactly <code>target</code>. The numbers are zero or more.</p>
+<div class="ex">nums = [1, 2, 1, 2], target = 2   -&gt;  3
+    +1 +2 +1 -2,   +1 -2 +1 +2,   -1 +2 -1 +2
+
+nums = [5], target = 3            -&gt;  0
+nums = [0, 4], target = 4         -&gt;  2     (+0 and -0 count as different ways)</div>
+<p>There are at most 20 numbers and their sum is at most 1,000. LeetCode&#39;s function is <code>findTargetSumWays(nums, target)</code>.</p>
+<p>Before you code: with 20 numbers, how many ways are there to choose the signs? Is trying them all possible?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Trying all the signs is 2²⁰, about a million. That can pass, so start there. Then notice that different choices often reach the same running total. What is the state?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>After each number, keep a dictionary from running total to the number of ways to reach it. Each number turns every total <code>t</code> into <code>t + x</code> and <code>t - x</code>.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>To reach a knapsack, let P be the sum of the numbers with a plus and N the sum of those with a minus. P − N = target and P + N = total. What must P be?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Every number gets a sign, so nothing is left out.</p>
+<p><strong>Brute force.</strong> Try both signs for each number by recursion: O(2ⁿ), about a million leaves for 20 numbers.</p>
+<p><strong>Find the waste.</strong> The past matters only through the running total, which lies between −1,000 and 1,000. Count the ways per total:</p>
+<div class="codewrap"><pre><code class="py">def findTargetSumWays(nums, target):
+    ways = {0: 1}                               # running total -&gt; number of ways
+    for x in nums:
+        following = {}
+        for total, count in ways.items():
+            following[total + x] = following.get(total + x, 0) + count
+            following[total - x] = following.get(total - x, 0) + count
+        ways = following
+    return ways.get(target, 0)</code></pre></div>
+<p>This is already a good answer, and it is easy to explain.</p>
+<p><strong>Key idea for the knapsack.</strong> With P and N as in the last hint:</p>
+<div class="ex">P - N = target
+P + N = total          add the two lines:   2 × P = total + target</div>
+<p>So P must be <code>(total + target) / 2</code>, and the question becomes: <strong>how many groups of numbers add up to P?</strong> That is Partition Equal Subset Sum with counting. If <code>total + target</code> is odd, or the target is further from zero than the total, there is no way.</p>
+<div class="codewrap"><pre><code class="py">def findTargetSumWays(nums, target):
+    total = sum(nums)
+    if abs(target) &gt; total or (total + target) % 2 == 1:
+        return 0
+    goal = (total + target) // 2
+    ways = [0] * (goal + 1)
+    ways[0] = 1
+    for x in nums:
+        for t in range(goal, x - 1, -1):        # downwards: each number once
+            ways[t] += ways[t - x]
+    return ways[goal]</code></pre></div>
+<p><strong>Trace</strong> <code>[1, 2, 1, 2]</code>, target 2. The total is 6, so the goal is (6 + 2) / 2 = 4.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Number</th><th>ways[0..4]</th></tr>
+</thead>
+<tbody>
+<tr><td>start</td><td>[1, 0, 0, 0, 0]</td></tr>
+<tr><td>1</td><td>[1, 1, 0, 0, 0]</td></tr>
+<tr><td>2</td><td>[1, 1, 1, 1, 0]</td></tr>
+<tr><td>1</td><td>[1, 2, 2, 2, 1]</td></tr>
+<tr><td>2</td><td>[1, 2, 3, 4, 3]</td></tr>
+</tbody>
+</table></div>
+<p><code>ways[4]</code> = 3: the two 1s with either 2, or both 2s.</p>
+<p><strong>Why zeros work.</strong> For <code>x = 0</code> the loop does <code>ways[t] += ways[t]</code>, which doubles every count, as +0 and −0 require.</p>
+<p><strong>Complexity.</strong> O(n × goal) time and O(goal) space.</p>
+<p><strong>Common mistakes.</strong> Forgetting the <code>abs(target) &gt; total</code> check, which can make <code>goal</code> negative. Changing a dictionary while looping over it: build a new one.</p>
+<p><strong>Follow-up.</strong> &quot;What if you may also leave a number out?&quot; The dictionary version gains a third option, <code>total</code> itself. The knapsack trick no longer applies, because P + N is not fixed.</p></div></details><div class="notes"><label for="note-d19-p6">My notes: what did I miss?</label><textarea id="note-d19-p6" data-note="d19-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>The five steps are the same with two indices: state, recurrence, base cases, order, answer.</li>
+<li>To find the recurrence, ask what the <strong>last</strong> move, character or item was.</li>
+<li>Two strings: <code>dp[i][j]</code> is about the first <code>i</code> and first <code>j</code> characters. Use one extra row and column, and read <code>a[i - 1]</code>.</li>
+<li>Knapsack: loop the total downwards when each item is used once, and upwards when items can be reused.</li>
+<li>To count combinations, put the items in the outer loop.</li>
+<li>Write the full table first. Reduce it to one or two rows only when it works.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Recurrence in words</th><th>Time</th></tr>
+</thead>
+<tbody>
+<tr><td>Unique Paths</td><td>above + left</td><td>O(mn)</td></tr>
+<tr><td>Longest Common Subsequence</td><td>match: diagonal + 1; else the better of above and left</td><td>O(mn)</td></tr>
+<tr><td>Minimum Path Sum</td><td>own cost + smaller of above and left</td><td>O(mn)</td></tr>
+<tr><td>Edit Distance</td><td>match: diagonal; else 1 + smallest of three</td><td>O(mn)</td></tr>
+<tr><td>Partition Equal Subset Sum</td><td>leave it or take it, downwards</td><td>O(n × half)</td></tr>
+<tr><td>Coin Change II</td><td>add ways[t − coin], upwards, coins outside</td><td>O(coins × amount)</td></tr>
+<tr><td>Longest Palindromic Substring</td><td>ends match and the inside is a palindrome</td><td>O(n²)</td></tr>
+<tr><td>Target Sum</td><td>like Partition, but counting</td><td>O(n × goal)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>What are the five steps, and which one should you write first?</summary><div class="d-body"><p>State, recurrence, base cases, order, answer. Write the state first, as one plain sentence.</p></div></details>
+<details class="q"><summary>Why does a two-string table have one extra row and one extra column?</summary><div class="d-body"><p>They stand for the empty prefix. Comparing with an empty string gives the base cases, and it means the main loop never reads outside the table.</p></div></details>
+<details class="q"><summary>In Longest Common Subsequence, what do you do when the last characters do not match?</summary><div class="d-body"><p>At least one of them is unused, so take the larger of the cell above (drop one) and the cell on the left (drop the other).</p></div></details>
+<details class="q"><summary>In Edit Distance, which neighbour stands for inserting a character, and why?</summary><div class="d-body"><p>The left one, <code>dp[i][j-1]</code>. After the insert, the last character of the second word is dealt with, but none of the first word has been used.</p></div></details>
+<details class="q"><summary>In a one-row 0/1 knapsack, why must the total go downwards?</summary><div class="d-body"><p><code>dp[t - x]</code> must still describe groups without the current item. Going downwards, the cells on the left have not been updated yet. Going upwards, they have, and the item could be used twice.</p></div></details>
+<details class="q"><summary>How do you count combinations rather than ordered sequences of coins?</summary><div class="d-body"><p>Put the coins in the outer loop and the amounts in the inner loop. Each combination is then built in one fixed order.</p></div></details>
+<details class="q"><summary>A list has 50 numbers, each up to a billion, and you must decide whether some of them reach a given total. Is the knapsack table a good idea?</summary><div class="d-body"><p>No. The table has one cell for every possible total, which can be billions. The cost depends on the size of the numbers. You need another approach, such as splitting the list into two halves.</p></div></details>
+<details class="q"><summary>In the palindrome table, why is <code>i</code> filled from the bottom up?</summary><div class="d-body"><p><code>pal[i][j]</code> depends on <code>pal[i+1][j-1]</code>, which is in the row below. That row has to be finished first.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Fill the Edit Distance table for <code>&quot;lake&quot;</code> and <code>&quot;fakes&quot;</code> by hand. The corner should be 2.</li>
+<li>Re-code Longest Common Subsequence and Partition Equal Subset Sum from a blank file.</li>
+<li>Say out loud, without looking, why the two knapsack loops go in different directions.</li>
+<li>Add to your mistake log. For each miss, note which of the five steps went wrong.</li>
+<li>Tomorrow: greedy algorithms and intervals. DP compares every choice. Greedy makes one choice and never looks back, and the lesson is about knowing when that is allowed.</li>
+</ol>

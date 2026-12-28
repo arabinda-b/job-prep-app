@@ -1,0 +1,408 @@
+<header class="hero"><p class="kicker">Week 2 · Day 14 of 30</p><h1>Week 2 review and second mock interview</h1><p class="lead">Recall two weeks of techniques without looking, practise choosing between them when nobody names one, and sit your second timed 45-minute mock interview.</p></header><p>There is no new technique today. You know about twice as many tools as on Day 7, and more tools means more ways to pick the wrong one. Today you practise <strong>choosing</strong>.</p>
+<p>Week 1 was mostly about arrays. Week 2 added binary search, linked lists, stacks, queues, heaps and trees. Each structure makes one operation cheap, so knowing which operation your problem repeats usually tells you which one you need.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Problem 1</td><td>Backspace String Compare</td><td>Easy</td><td>LeetCode 844</td></tr><tr><td>Problem 2</td><td>Palindrome Linked List</td><td>Easy</td><td>LeetCode 234</td></tr><tr><td>Problem 3</td><td>Find Peak Element</td><td>Medium</td><td>LeetCode 162</td></tr><tr><td>Problem 4</td><td>Sort Characters By Frequency</td><td>Medium</td><td>LeetCode 451</td></tr><tr><td>Mock A</td><td>Symmetric Tree</td><td>Easy</td><td>LeetCode 101</td></tr><tr><td>Mock B</td><td>Car Fleet</td><td>Medium</td><td>LeetCode 853</td></tr></table></div>
+<div class="tbl"><table>
+<thead>
+<tr><th>Block</th><th>What</th><th>Time</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Compare your mistake log with last week&#39;s, and redo two problems from it</td><td>35 min</td></tr>
+<tr><td>2</td><td>Weeks 1 and 2 on one page, then the pattern-spotting drill</td><td>35 min</td></tr>
+<tr><td>3</td><td>Mixed practice (four problems, no pattern given)</td><td>50 min</td></tr>
+<tr><td>4</td><td>Mock interview 2, timed</td><td>45 min</td></tr>
+<tr><td>5</td><td>Score yourself, compare with mock 1, and plan week 3</td><td>15 min</td></tr>
+</tbody>
+</table></div>
+<p>If you have less time, do blocks 2 and 4 today and the mixed practice over the next two days.</p>
+<h2 id="review">Start with your mistake log</h2>
+<p>On Day 7 you sorted your mistakes into three kinds: you did not <strong>recognise</strong> the pattern, you knew it but could not <strong>code</strong> it, or you had a <strong>bug or edge case</strong>. Do the same for this week&#39;s entries, and then ask one more question: has the main kind changed?</p>
+<p>Moving from recognition to coding is normal progress. The same kind twice means that last week&#39;s cure was not enough: make it a daily task.</p>
+<p>Week 2 also has its own typical bugs. Check which of these are in your log.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Topic</th><th>The typical bug</th><th>A quick protection</th></tr>
+</thead>
+<tbody>
+<tr><td>Binary search (Day 8)</td><td>The loop never ends, or misses the last element</td><td>Test by hand on lists of 1 and 2 elements</td></tr>
+<tr><td>Linked lists (Day 9)</td><td>A link is overwritten before it is saved</td><td>Draw the arrows; save <code>next</code> first</td></tr>
+<tr><td>Stacks (Day 10)</td><td>Popping from an empty stack</td><td>Say what an empty stack means in this problem</td></tr>
+<tr><td>Heaps (Day 11)</td><td>Forgetting that Python&#39;s heap gives the smallest</td><td>Say out loud what is on top, and why</td></tr>
+<tr><td>Trees (Days 12, 13)</td><td>Reading <code>.val</code> of <code>None</code></td><td>Write the empty case first</td></tr>
+</tbody>
+</table></div>
+<p><strong>Do this now:</strong> choose two problems from days 8 to 13 that you solved only with help. Re-code each from a blank file, for 15 minutes at most. <span class="insight">If you can only recognise a solution, you do not know it yet. You know it when you can produce it.</span></p>
+<h2 id="sheet">Weeks 1 and 2 on one page</h2>
+<p>Cover the third column. Read the signals and say the core move out loud.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Technique</th><th>Signals in the problem</th><th>Core move</th><th>Typical cost</th><th>Day</th></tr>
+</thead>
+<tbody>
+<tr><td>Running state</td><td>&quot;Best so far&quot;</td><td>Carry a few variables along one pass</td><td>O(n), O(1)</td><td>1, 2</td></tr>
+<tr><td>Read and write pointers</td><td>&quot;In place&quot;, &quot;remove&quot;</td><td>Copy the keepers to <code>write</code></td><td>O(n), O(1)</td><td>2</td></tr>
+<tr><td>Hash set or map</td><td>&quot;Seen before&quot;, &quot;count&quot;, &quot;group&quot;</td><td>Replace an inner search with a lookup</td><td>O(n), O(n)</td><td>3</td></tr>
+<tr><td>Two pointers</td><td>Sorted input, pairs</td><td>Discard the end that cannot help</td><td>O(n), O(1)</td><td>4</td></tr>
+<tr><td>Sliding window</td><td>&quot;Longest&quot; or &quot;shortest&quot; contiguous part</td><td>Grow right, shrink left</td><td>O(n)</td><td>5</td></tr>
+<tr><td>Prefix sums</td><td>Range sums, &quot;subarrays with sum k&quot;</td><td>Subtract two running totals</td><td>O(n), O(n)</td><td>6</td></tr>
+<tr><td>Kadane</td><td>Largest sum of a contiguous part</td><td>Extend or start again</td><td>O(n), O(1)</td><td>6</td></tr>
+<tr><td>Binary search</td><td>Sorted input, &quot;first position where&quot;</td><td>Ask a yes/no question, drop half</td><td>O(log n)</td><td>8</td></tr>
+<tr><td>Binary search on the answer</td><td>&quot;Smallest speed or size that is enough&quot;</td><td>Guess an answer, check it, drop half of the guesses</td><td>O(n log range)</td><td>8</td></tr>
+<tr><td>Fast and slow pointers</td><td>Middle, cycle</td><td>One pointer moves twice as fast</td><td>O(n), O(1)</td><td>9</td></tr>
+<tr><td>Relinking a list</td><td>&quot;Reverse&quot;, &quot;merge&quot;, &quot;reorder&quot;</td><td>Save <code>next</code>, then change the link</td><td>O(n), O(1)</td><td>9</td></tr>
+<tr><td>Stack</td><td>Nesting, matching, &quot;undo the last one&quot;</td><td>The newest open item is handled first</td><td>O(n), O(n)</td><td>10</td></tr>
+<tr><td>Monotonic stack</td><td>&quot;Next larger&quot;, &quot;first smaller to the left&quot;</td><td>Pop everything the new element settles</td><td>O(n), O(n)</td><td>10</td></tr>
+<tr><td>Heap</td><td>&quot;K largest&quot;, repeated &quot;take the smallest&quot;</td><td>Keep only the candidates in a heap</td><td>O(n log k)</td><td>11</td></tr>
+<tr><td>Tree recursion</td><td>Heights, paths, comparing subtrees</td><td>Say what one subtree returns, combine</td><td>O(n), O(h)</td><td>12</td></tr>
+<tr><td>Level order</td><td>&quot;Each level&quot;, &quot;nearest&quot;</td><td>Queue, read its length first</td><td>O(n), O(n)</td><td>12</td></tr>
+<tr><td>Binary search tree</td><td>Ordered tree, &quot;k-th smallest&quot;</td><td>Follow one side, or walk inorder</td><td>O(h) or O(n)</td><td>13</td></tr>
+<tr><td>Trie</td><td>Many words, prefixes</td><td>One node per letter</td><td>O(length)</td><td>13</td></tr>
+</tbody>
+</table></div>
+<h3>Questions to ask a new problem</h3>
+<p>Keep the five questions from Day 7: the constraint, the search inside a loop, sorted input, a contiguous stretch, and &quot;in place&quot;. Now add four.</p>
+<ol>
+<li><strong>Can I ask a yes/no question whose answer changes only once?</strong> For example no, no, no, yes, yes. Binary search finds the change, even when no list is given. (Day 8.)</li>
+<li><strong>Does the newest unfinished thing have to be handled first?</strong> Then it is a stack. If each element waits for a larger or smaller one, keep the stack in order. (Day 10.)</li>
+<li><strong>Do I need the smallest or largest again and again, while the data changes?</strong> Heap. If you need it only once, sort or scan. (Day 11.)</li>
+<li><strong>Is it a tree?</strong> Levels: queue. Heights, paths or comparisons: recursion, starting with the sentence &quot;one call returns ...&quot;. Ordered values: use the order to skip a side. (Days 12 and 13.)</li>
+</ol>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">Name the operation that your brute force repeats, then pick the structure that makes this operation cheap.</span> Repeated lookup: hash map. Repeated minimum: heap. Most recent item: stack. Lookup in sorted data: binary search.</p></div>
+<h2 id="drill">Pattern-spotting drill</h2>
+<p>Do not solve these. For each one, name the technique and one reason, out loud, in under 30 seconds. Then open the answer. Both weeks are mixed.</p>
+<details class="check"><summary><b>Check yourself.</b> You have a list of chapter lengths and 30 days. Chapters are read in order and never split. What is the smallest daily page limit that lets you finish in time?</summary><div class="d-body"><p><strong>Binary search on the answer.</strong> If a limit of 40 pages is enough, 41 is enough too, so the answers go no, no, yes, yes. Guess a limit and count the days it needs.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> For every building in a row, find the first taller building to its left.</summary><div class="d-body"><p><strong>Monotonic stack.</strong> &quot;First taller&quot; is the signal. Shorter buildings behind a taller one can be dropped.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Numbers arrive one at a time, millions of them. At any moment, show the ten largest so far.</summary><div class="d-body"><p><strong>Heap of size 10</strong>, with the smallest of the ten on top. A new number only has to beat the top.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> The longest contiguous part of a list of zeros and ones that contains at most three zeros.</summary><div class="d-body"><p><strong>Sliding window</strong>, longest form. The state is the number of zeros in the window. A window with four zeros cannot be repaired by growing.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Each web page forwards to at most one other page. Starting from one page, do you go round forever? Use O(1) memory.</summary><div class="d-body"><p><strong>Fast and slow pointers.</strong> Pages with one outgoing link are a linked list, and the question is whether it has a cycle.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> For every folder on a disk, compute its total size, including all folders inside it.</summary><div class="d-body"><p><strong>Tree recursion, postorder.</strong> One call returns the total size of a folder. The parent needs its children&#39;s totals first.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Count the contiguous stretches of a list whose total is exactly zero. Values can be negative.</summary><div class="d-body"><p><strong>Running total with a hash map.</strong> Two equal running totals enclose a stretch that sums to zero. Negative values rule out a sliding window.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Ten log files are each sorted by time. Produce one sorted file.</summary><div class="d-body"><p><strong>Heap with one entry per file.</strong> The next line is always the smallest of the ten front lines. This is the merge of k sorted lists.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> While somebody types, show whether any product name begins with the typed letters.</summary><div class="d-body"><p><strong>Trie.</strong> Each letter typed is one step down. A hash set can only answer questions about complete names.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> A sorted list has a million entries. How many of them are equal to 42?</summary><div class="d-body"><p><strong>Two binary searches</strong>: the first position with a value of at least 42, and the first position with a value above 42. Subtract.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> Print an organisation chart row by row: the director, then everyone who reports to the director, and so on.</summary><div class="d-body"><p><strong>Level order with a queue.</strong> &quot;Row by row&quot; means levels.</p></div></details>
+<details class="check"><summary><b>Check yourself.</b> In a binary search tree, are there two values that add up to a target?</summary><div class="d-body"><p><strong>Inorder, then two pointers.</strong> Inorder gives a sorted list, and pairs in a sorted list are Day 4.</p></div></details>
+<p>Count your score. Ten or more is strong. With eight or fewer, repeat the drill tomorrow and the day after, and write down the <strong>signal word</strong> that you missed each time.</p>
+<h2 id="mixed">Mixed practice</h2>
+<p>Four problems, with no technique named. Give each one 12 minutes. Before you write any code, say one sentence: &quot;The brute force repeats ..., so I need ...&quot;.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-backspace-string-compare">Backspace String Compare</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d14-p1" data-key="d14-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/backspace-string-compare/" target="_blank" rel="noopener">LeetCode 844</a></p><p><strong>The problem.</strong> Two strings were typed into an editor. The character <code>#</code> means &quot;backspace&quot;: it deletes the character before it, or does nothing if the text is empty. Return whether both strings give the same final text.</p>
+<div class="ex">s = "xy#z",  t = "xw#z"    -&gt;  True     (both give "xz")
+s = "ab##",  t = "#c#"     -&gt;  True     (both give an empty text)
+s = "a#c",   t = "b"       -&gt;  False    ("c" and "b")</div>
+<p>Each string has 1 to 200 characters. Follow-up: can you do it in O(n) time and O(1) extra space?</p>
+<p><strong>Before you code</strong>: which character does a <code>#</code> delete, the oldest one that is left or the newest?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>A <code>#</code> always removes the most recent character that is still there. Which structure gives you the most recent item?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Build the final text of each string with a list: append a normal character, pop on <code>#</code> if there is something to pop. Then compare the two lists.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>For O(1) space, read from the <strong>end</strong>. Coming from the right, you meet a <code>#</code> before the character that it deletes. So you can count how many characters to skip.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Which technique?</strong> &quot;Delete the newest&quot; is last in, first out: a stack.</p>
+<p><strong>Brute force.</strong> Cut out the first <code>#</code> and the character before it, and start again. Every cut copies the string: O(n²).</p>
+<p><strong>First solution: a stack.</strong></p>
+<div class="codewrap"><pre><code class="py">def backspaceCompare(s, t):
+    def typed(text):
+        kept = []
+        for ch in text:
+            if ch != "#":
+                kept.append(ch)
+            elif kept:                   # backspace on an empty text does nothing
+                kept.pop()
+        return kept
+
+    return typed(s) == typed(t)</code></pre></div>
+<p>O(n + m) time and O(n + m) space. Write this one first.</p>
+<p><strong>Second solution: O(1) space.</strong> From the left, you cannot know whether a character will be deleted later. From the right you can. Use one index in each string, and move each to its next character that survives.</p>
+<div class="codewrap"><pre><code class="py">def backspaceCompare(s, t):
+    def next_kept(text, i):              # index of the next surviving character, or -1
+        skip = 0
+        while i &gt;= 0:
+            if text[i] == "#":
+                skip += 1
+            elif skip &gt; 0:
+                skip -= 1                # this character was deleted
+            else:
+                return i
+            i -= 1
+        return -1
+
+    i, j = len(s) - 1, len(t) - 1
+    while True:
+        i = next_kept(s, i)
+        j = next_kept(t, j)
+        if i &lt; 0 or j &lt; 0:
+            return i == j                # equal only if both have run out
+        if s[i] != t[j]:
+            return False
+        i -= 1
+        j -= 1</code></pre></div>
+<p><strong>Why it works.</strong> The two final texts are equal if they match character by character from the end and finish together.</p>
+<p><strong>Trace</strong> the second version on <code>xy#z</code> and <code>xw#z</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i (char)</th><th>j (char)</th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>3 (z)</td><td>3 (z)</td><td>match, move both</td></tr>
+<tr><td>0 (x)</td><td>0 (x)</td><td>y and w were skipped; match, move both</td></tr>
+<tr><td>−1</td><td>−1</td><td>both have run out: True</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Both indices only move left: O(n + m) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Popping from an empty list. Replacing the <code>while</code> in <code>next_kept</code> by a single check, which fails on <code>ab##</code>.</p></div></details><div class="notes"><label for="note-d14-p1">My notes: what did I miss?</label><textarea id="note-d14-p1" data-note="d14-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-palindrome-linked-list">Palindrome Linked List</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d14-p2" data-key="d14-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/palindrome-linked-list/" target="_blank" rel="noopener">LeetCode 234</a></p><p><strong>The problem.</strong> Return whether the values of a singly linked list read the same forwards and backwards.</p>
+<div class="ex">3 -&gt; 7 -&gt; 5 -&gt; 7 -&gt; 3    -&gt;  True
+3 -&gt; 7 -&gt; 7 -&gt; 3         -&gt;  True
+3 -&gt; 7                   -&gt;  False</div>
+<p>There are 1 to 100,000 nodes. Follow-up: O(n) time and O(1) extra space.</p>
+<p><strong>Before you code</strong>: with a normal list you would compare from both ends. Why is this not possible here?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Copy the values into a Python list and compare it with its reverse. That needs O(n) extra space. Which part of the list would have to run backwards to avoid the copy?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Only the second half. You need two steps that you have already written on Day 9: find the middle, and reverse a list.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Which technique?</strong> Fast and slow pointers, and then reversal. A palindrome compares the front with the back, but a singly linked list cannot be walked backwards.</p>
+<p><strong>First solution.</strong> Copy the values into a list and compare it with its reverse: O(n) time, O(n) space.</p>
+<p><strong>Second solution: reverse the second half.</strong></p>
+<div class="codewrap"><pre><code class="py">def isPalindrome(head):
+    slow = fast = head
+    while fast and fast.next:            # slow stops in the middle
+        slow = slow.next
+        fast = fast.next.next
+
+    reversed_half = None
+    while slow:                          # reverse from the middle to the end
+        following = slow.next
+        slow.next = reversed_half
+        reversed_half = slow
+        slow = following
+
+    while reversed_half:                 # compare the two halves
+        if head.val != reversed_half.val:
+            return False
+        head = head.next
+        reversed_half = reversed_half.next
+    return True</code></pre></div>
+<p><strong>Why it works.</strong> After the reversal, one pointer walks from the front towards the middle, and the other from the back towards the middle. They meet exactly the pairs that a palindrome must match. With an odd length the middle node is compared with itself, which does no harm.</p>
+<p><strong>Trace</strong> <code>3, 7, 5, 7, 3</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>step</th><th>state</th></tr>
+</thead>
+<tbody>
+<tr><td>find the middle</td><td>slow stops at 5</td></tr>
+<tr><td>reverse from 5</td><td>reversed half: 3, 7, 5</td></tr>
+<tr><td>compare</td><td>3 with 3, 7 with 7, 5 with 5: True</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Writing <code>while fast.next and fast.next.next</code> without knowing where <code>slow</code> then stops for an even length. Losing the rest of the list because <code>next</code> was not saved.</p>
+<p><strong>Follow-up.</strong> &quot;Should your function change its input?&quot; Mention this before you are asked, and offer to reverse the second half again before returning.</p></div></details><div class="notes"><label for="note-d14-p2">My notes: what did I miss?</label><textarea id="note-d14-p2" data-note="d14-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-find-peak-element">Find Peak Element</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d14-p3" data-key="d14-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/find-peak-element/" target="_blank" rel="noopener">LeetCode 162</a></p><p><strong>The problem.</strong> In a list of numbers, a <strong>peak</strong> is an element that is larger than its neighbours. Next-door values are never equal, and you may imagine negative infinity before the first and after the last element. Return the index of any peak, in O(log n) time.</p>
+<div class="ex">[2, 5, 9, 6, 3, 4]    -&gt;  2 or 5    (9 is a peak; 4 is one too)
+[1, 2, 3]             -&gt;  2         (the last element has only one real neighbour)
+[8]                   -&gt;  0</div>
+<p>There are 1 to 1,000 elements.</p>
+<p><strong>Before you code</strong>: the list is not sorted, but O(log n) means that you must throw away half each time. What can you learn from one element and its right neighbour?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Stand at <code>mid</code> and look at <code>mid + 1</code>. If the right one is larger, you are walking uphill. What must happen somewhere on the right, given that after the end everything is negative infinity?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Uphill means that a peak exists to the right of <code>mid</code>. Downhill means that a peak exists at <code>mid</code> or to its left. Keep that half.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Which technique?</strong> O(log n) means binary search. It needs no sorted list. <span class="insight">Binary search needs only a test that tells you which half is certain to contain an answer.</span></p>
+<p><strong>Brute force.</strong> Walk from the left and return the first element that is larger than the next one, or the last element: O(n).</p>
+<p><strong>Key idea.</strong> Compare <code>nums[mid]</code> with <code>nums[mid + 1]</code>, and always go uphill.</p>
+<div class="codewrap"><pre><code class="py">def findPeakElement(nums):
+    lo, hi = 0, len(nums) - 1
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if nums[mid] &lt; nums[mid + 1]:
+            lo = mid + 1                 # uphill: a peak is to the right
+        else:
+            hi = mid                     # downhill: mid itself may be the peak
+    return lo</code></pre></div>
+<p><strong>Why it works.</strong> Suppose we are going uphill at <code>mid</code>. Follow the values to the right. Either they start to fall at some point, and the element before the fall is a peak, or they rise until the end, and the last element is a peak. So the right half always contains one. The downhill case is the mirror image.</p>
+<p><strong>Trace</strong> <code>[2, 5, 9, 6, 3, 4]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>lo</th><th>hi</th><th>mid</th><th>comparison</th><th>move</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>5</td><td>2</td><td>9 &gt; 6</td><td>hi = 2</td></tr>
+<tr><td>0</td><td>2</td><td>1</td><td>5 &lt; 9</td><td>lo = 2</td></tr>
+<tr><td>2</td><td>2</td><td></td><td>loop ends</td><td>return 2</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(log n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Setting <code>hi = mid - 1</code>, which can throw away the peak itself. Worrying about <code>mid + 1</code> going past the end: while <code>lo &lt; hi</code>, <code>mid</code> is always smaller than <code>hi</code>, so it cannot happen.</p>
+<p><strong>Follow-up.</strong> &quot;Find the <strong>highest</strong> peak.&quot; That needs O(n), because the discarded half may contain a higher one.</p></div></details><div class="notes"><label for="note-d14-p3">My notes: what did I miss?</label><textarea id="note-d14-p3" data-note="d14-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-sort-characters-by-frequency">Sort Characters By Frequency</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d14-p4" data-key="d14-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/sort-characters-by-frequency/" target="_blank" rel="noopener">LeetCode 451</a></p><p><strong>The problem.</strong> Rearrange the characters of a string so that the most frequent character comes first, then the next most frequent, and so on. Equal characters must stand together. If two characters are equally frequent, either may come first.</p>
+<div class="ex">"banana"    -&gt;  "aaannb"
+"eelAe"     -&gt;  "eeelA" or "eeeAl"    (A and a are different characters)</div>
+<p>The string has up to 500,000 characters: letters and digits.</p>
+<p><strong>Before you code</strong>: you need two facts about each character. Which are they, and in which order do you use them?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>First find out how often each character appears. That is Day 3. Then you need the characters in order of that count.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Sort the characters by their count, largest first, and write each one as many times as it appears. Sorting the few <strong>different</strong> characters is cheap, even for a long string.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>No count can be larger than the length of the string. So you could put each character into a list at the index of its count, and not sort at all.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Which technique?</strong> Counting with a hash map, and then an order: sorting, a heap, or buckets.</p>
+<p><strong>Brute force.</strong> Sort all n characters by <code>s.count(ch)</code>, which reads the whole string each time: O(n²).</p>
+<p><strong>First solution: count, then sort the different characters.</strong></p>
+<div class="codewrap"><pre><code class="py">from collections import Counter
+
+def frequencySort(s):
+    count = Counter(s)
+    order = sorted(count, key=count.get, reverse=True)
+    return "".join(ch * count[ch] for ch in order)</code></pre></div>
+<p>With k different characters this is O(n + k log k). There are at most 62 letters and digits, so the sort hardly matters. This is the answer to give.</p>
+<p><strong>Second solution: buckets instead of sorting.</strong> The place in the list is the count.</p>
+<div class="codewrap"><pre><code class="py">from collections import Counter
+
+def frequencySort(s):
+    buckets = [[] for _ in range(len(s) + 1)]    # index = how often it appears
+    for ch, times in Counter(s).items():
+        buckets[times].append(ch)
+    parts = []
+    for times in range(len(s), 0, -1):           # most frequent first
+        for ch in buckets[times]:
+            parts.append(ch * times)
+    return "".join(parts)</code></pre></div>
+<p><strong>Why it works.</strong> Every count is between 1 and n, so walking the buckets from n down to 1 visits the characters in order of frequency.</p>
+<p><strong>Trace</strong> <code>&quot;banana&quot;</code> with buckets.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>times</th><th>bucket</th><th>added to the result</th></tr>
+</thead>
+<tbody>
+<tr><td>6, 5, 4</td><td>empty</td><td></td></tr>
+<tr><td>3</td><td>a</td><td>aaa</td></tr>
+<tr><td>2</td><td>n</td><td>nn</td></tr>
+<tr><td>1</td><td>b</td><td>b</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time and O(n) space for the bucket version.</p>
+<p><strong>Common mistakes.</strong> Sorting the whole string only by count: with <code>&quot;abab&quot;</code>, equal counts can leave <code>a</code> and <code>b</code> mixed.</p>
+<p><strong>Follow-up.</strong> &quot;Only the three most frequent characters.&quot; Now a heap of size 3 fits, as in the top-k problems of Day 11.</p></div></details><div class="notes"><label for="note-d14-p4">My notes: what did I miss?</label><textarea id="note-d14-p4" data-note="d14-p4"></textarea><div class="saved"></div></div></section>
+<h2 id="mock">Mock interview 2</h2>
+<p>The rules are the same as on Day 7.</p>
+<ul>
+<li>A plain editor, no autocomplete, and <strong>do not run your code</strong>.</li>
+<li>A visible 45-minute timer, and a recording of your voice.</li>
+<li>Talk the whole time. Read the problem statement and nothing else until the timer ends.</li>
+</ul>
+<p>This time, add two things.</p>
+<p><strong>1. State the plan before you code.</strong> One sentence for the idea, one for the cost: &quot;I will ... because ... That is O(...) time and O(...) space.&quot; Then ask, &quot;Shall I code this?&quot;</p>
+<p><strong>2. Protect the four minutes for testing.</strong> Most people skip testing when time is short, and that is when bugs are most likely.</p>
+<p>The time budget is the one from Day 7, 22 minutes for each problem: 3 to clarify, 5 for the approach, 10 for code, 4 for testing and cost.</p>
+<p>If you are stuck for three minutes, say what you have tried, and go through the questions above. If the first problem takes more than 25 minutes, move on.</p>
+<p>Start the timer now.</p>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Mock A</span><h2 id="s-symmetric-tree">Symmetric Tree</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d14-p5" data-key="d14-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/symmetric-tree/" target="_blank" rel="noopener">LeetCode 101</a></p><p><strong>The problem.</strong> Return whether a binary tree is a mirror image of itself around its centre.</p>
+<div class="ex">        3
+      /   \
+     6     6           -&gt;  True
+    / \   / \
+   1   8 8   1
+
+      3
+     / \
+    6   6              -&gt;  False
+     \   \
+      8   8</div>
+<p>There are 1 to 1,000 nodes.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the mock: in the first tree, which node must be equal to the 1 on the far left? Which one must be equal to the 8 next to it?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Compare two nodes at a time. If <code>a</code> and <code>b</code> are mirror images, then the <strong>left</strong> child of <code>a</code> must mirror the <strong>right</strong> child of <code>b</code>, and the right child of <code>a</code> must mirror the left child of <code>b</code>.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Pattern: tree recursion on two nodes at once.</strong> It is Same Tree from Day 12 with the sides crossed.</p>
+<p><strong>Brute force.</strong> Make a mirrored copy of the tree and compare it with the original. O(n) time, but O(n) space for the copy.</p>
+<p><strong>Key idea.</strong> One call answers: &quot;are the subtrees of <code>a</code> and <code>b</code> mirror images of each other?&quot;</p>
+<div class="codewrap"><pre><code class="py">def isSymmetric(root):
+    def mirror(a, b):
+        if a is None and b is None:
+            return True
+        if a is None or b is None:
+            return False
+        return (a.val == b.val
+                and mirror(a.left, b.right)      # the outer pair
+                and mirror(a.right, b.left))     # the inner pair
+
+    return root is None or mirror(root.left, root.right)</code></pre></div>
+<p><strong>Why it works.</strong> Every node on the left has exactly one partner on the right: the one you reach with the same steps, but with left and right exchanged. The two arguments always take opposite steps, so they always stand on partners.</p>
+<p><strong>Trace</strong> the second tree.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>a</th><th>b</th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>6 (left)</td><td>6 (right)</td><td>values match, check the outer pair</td></tr>
+<tr><td>None</td><td>8</td><td>one is missing: False</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(h) space.</p>
+<p><strong>Common mistakes.</strong> Checking that every node has two equal children, which is a different question. Checking that each level is a palindrome while ignoring missing children: in the second tree the levels are 3, then 6 6, then 8 8, and that looks symmetric.</p>
+<p><strong>Follow-up.</strong> &quot;Without recursion.&quot; Use a queue of pairs.</p>
+<p><strong>Scoring note.</strong> The important moment is defining a function with <strong>two</strong> nodes.</p></div></details><div class="notes"><label for="note-d14-p5">My notes: what did I miss?</label><textarea id="note-d14-p5" data-note="d14-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Mock B</span><h2 id="s-car-fleet">Car Fleet</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d14-p6" data-key="d14-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · <a href="https://leetcode.com/problems/car-fleet/" target="_blank" rel="noopener">LeetCode 853</a></p><p><strong>The problem.</strong> Cars drive along a one-lane road towards the same destination, <code>target</code> kilometres from the start. Car <code>i</code> starts at <code>position[i]</code> and drives at <code>speed[i]</code>. No car can overtake. A faster car that catches up with a slower one stays right behind it and drives at its speed. Cars that drive together are one <strong>fleet</strong>, and a single car is a fleet too. If a car catches up exactly at the destination, it still counts as part of that fleet. Return how many fleets arrive.</p>
+<div class="ex">target = 20, position = [8, 0, 12, 4], speed = [4, 5, 2, 2]    -&gt;  2
+target = 10, position = [6], speed = [3]                       -&gt;  1</div>
+<p>There are up to 100,000 cars. All starting positions are different.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After the mock: in which order should you look at the cars? A car can only be slowed down by the cars <strong>in front</strong> of it.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Sort by position, closest to the destination first. For each car, compute the time it would need if the road were empty: <code>(target - position) / speed</code>.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Compare that time with the time of the fleet directly in front. If the car needs the same time or less, it catches up. If it needs more, it never does, and starts a new fleet.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Pattern: sort, then walk from the front with a running maximum.</strong> It is often taught as a stack problem. The stack holds the arrival time of each fleet.</p>
+<p><strong>Brute force.</strong> Simulate the drive in small time steps and merge cars when they meet. It is slow, and the meeting times fall between the steps.</p>
+<p><strong>Find the waste.</strong> It does not matter <strong>where</strong> cars meet, only <strong>whether</strong> they do. That depends on one number per car: its arrival time on an empty road.</p>
+<p>For the first example, sorted from the front:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>position</th><th>speed</th><th>time alone</th><th>fleet in front arrives at</th><th>decision</th></tr>
+</thead>
+<tbody>
+<tr><td>12</td><td>2</td><td>4.0</td><td>none</td><td>new fleet (1)</td></tr>
+<tr><td>8</td><td>4</td><td>3.0</td><td>4.0</td><td>catches up, joins</td></tr>
+<tr><td>4</td><td>2</td><td>8.0</td><td>4.0</td><td>too slow, new fleet (2)</td></tr>
+<tr><td>0</td><td>5</td><td>4.0</td><td>8.0</td><td>catches up, joins</td></tr>
+</tbody>
+</table></div>
+<div class="codewrap"><pre><code class="py">def carFleet(target, position, speed):
+    cars = sorted(zip(position, speed), reverse=True)    # closest to the target first
+    fleets = []                                          # arrival time of each fleet
+    for start, v in cars:
+        time = (target - start) / v
+        if not fleets or time &gt; fleets[-1]:
+            fleets.append(time)                          # it never catches the fleet in front
+    return len(fleets)</code></pre></div>
+<p><strong>Why it works.</strong> A car that would arrive earlier than the fleet in front, or at the same time, must meet it on the way. From then on it arrives at the fleet&#39;s time, so it adds nothing new. A car that needs longer never catches up, and it becomes the slowest thing on the road for everybody behind it. So the car behind needs to be compared only with the <strong>last</strong> fleet.</p>
+<p><strong>Complexity.</strong> Sorting costs O(n log n), and the walk is O(n). Total O(n log n) time, O(n) space. Only the last time is ever read, so one variable and a counter can replace the list.</p>
+<p><strong>Common mistakes.</strong> Sorting from the back. Using <code>&gt;=</code> instead of <code>&gt;</code>, which gets the tie at the destination wrong. Comparing speeds instead of arrival times: a faster car may simply start too far behind.</p>
+<p><strong>Scoring note.</strong> Two ideas are needed: sort by position, and turn position and speed into one time. Finding one of them alone is real progress.</p></div></details><div class="notes"><label for="note-d14-p6">My notes: what did I miss?</label><textarea id="note-d14-p6" data-note="d14-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="score">Score yourself and plan week 3</h2>
+<p>Use the same scale as on Day 7. Listen to five minutes of your recording before you decide on the third row.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Area</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+</thead>
+<tbody>
+<tr><td>Problem solving</td><td>No working approach</td><td>Brute force only, or needed the hints</td><td>The good idea, with small stumbles</td><td>The good idea, justified without being asked</td></tr>
+<tr><td>Coding</td><td>Unfinished</td><td>Works after fixing several bugs</td><td>Clean, small slips caught on your own</td><td>Clean and correct at the first attempt</td></tr>
+<tr><td>Communication</td><td>Long silences</td><td>Explained only at the end</td><td>Thought out loud most of the time</td><td>Stated the plan first, then narrated</td></tr>
+<tr><td>Testing</td><td>None</td><td>Only the given example</td><td>An example and an edge case</td><td>Found your own bug by tracing</td></tr>
+</tbody>
+</table></div>
+<p>A hiring bar is roughly a 3 in every area. Write the four numbers next to those from mock 1.</p>
+<p>Choose <strong>one</strong> daily habit for your lowest area.</p>
+<ul>
+<li><strong>Problem solving</strong>: name the technique in writing before you code.</li>
+<li><strong>Coding</strong>: write one template from memory each morning.</li>
+<li><strong>Communication</strong>: record one problem a day and listen to it.</li>
+<li><strong>Testing</strong>: draw a trace table before opening any solution.</li>
+</ul>
+<p>If every number went down, do not worry: the topics are harder than last week&#39;s. Compare again after mock 3 on Day 21.</p>
+<h3>What is coming in week 3</h3>
+<p>Week 3 is about problems where you have to explore. <strong>Graphs</strong> (Days 15 and 16) are trees without the promise that there is only one way to reach each node. <strong>Backtracking</strong> (Day 17) uses recursion to try every choice and undo it. <strong>Dynamic programming</strong> (Days 18 and 19) is recursion that remembers its answers. <strong>Greedy algorithms and intervals</strong> (Day 20) and <strong>bit tricks</strong> (Day 21) complete the week, together with your third mock.</p>
+<p>Almost all of it rests on the recursion recipe from Day 12. If one thing deserves an extra hour, it is that.</p>
+<h2 id="quiz">Self-quiz</h2>
+<p>Questions from both weeks, mixed.</p>
+<details class="q"><summary>What does binary search really need, if not a sorted list?</summary><div class="d-body"><p>A test that tells you which half is certain to contain an answer. Find Peak Element works on an unsorted list for this reason.</p></div></details>
+<details class="q"><summary>How do you find the middle of a linked list in one pass?</summary><div class="d-body"><p>Move one pointer one step at a time and another two steps at a time. When the fast one reaches the end, the slow one is in the middle.</p></div></details>
+<details class="q"><summary>You need the k largest of n values. Why is the heap a min-heap?</summary><div class="d-body"><p>The smallest of the k kept values is the one to compare with and to throw out. A min-heap has it on top. The cost is O(n log k).</p></div></details>
+<details class="q"><summary>What is a monotonic stack, and which words in a problem suggest it?</summary><div class="d-body"><p>A stack whose values are kept in increasing or decreasing order by popping before each push. &quot;Next larger&quot;, &quot;next smaller&quot; and &quot;first taller to the left&quot; suggest it.</p></div></details>
+<details class="q"><summary>What is the first sentence you write for a tree recursion?</summary><div class="d-body"><p>&quot;One call returns ... for the subtree of this node.&quot; The empty case and the combine step follow from it.</p></div></details>
+<details class="q"><summary>You must find an exact value many times, and order does not matter. Hash map or balanced BST?</summary><div class="d-body"><p>Hash map: O(1) on average instead of O(log n). The tree is better only when you need order, such as the next larger value.</p></div></details>
+<details class="q"><summary>In Car Fleet, why is it enough to compare a car with the last fleet only?</summary><div class="d-body"><p>That fleet arrives later than all the fleets in front of it. A car that does not catch it cannot catch any other one.</p></div></details>
+<details class="q"><summary>Subarrays with sum k, with negative numbers. Why does a sliding window fail, and what works?</summary><div class="d-body"><p>With negative numbers, growing the window can lower the sum, so there is no safe moment to shrink. A running total with a hash map of earlier totals works.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write your lowest area and your one daily habit at the top of your mistake log.</li>
+<li>If a mock problem was not finished, re-code it tomorrow morning from a blank file.</li>
+<li>Write the queue template for level order from memory. Tomorrow needs it at once.</li>
+<li>Rest. Tomorrow: graphs, where the main new question is &quot;have I been here before?&quot;</li>
+</ol>

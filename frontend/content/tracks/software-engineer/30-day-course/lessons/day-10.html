@@ -1,0 +1,534 @@
+<header class="hero"><p class="kicker">Week 2 · Day 10 of 30</p><h1>Stacks and queues</h1><p class="lead">Use a stack to remember what is still open, a queue to process things in order of arrival, and a monotonic stack to answer &quot;what is the next bigger value?&quot; in a single pass.</p></header><p>A linked list let you change the middle cheaply, if you could reach it. Today&#39;s structures go the other way: they allow you to touch <strong>only the ends</strong>. That sounds like a loss, but it makes them simple, fast and easy to reason about.</p>
+<p>The basic structures take ten minutes to learn. Most of today is about one powerful use of them, the monotonic stack, which turns a whole family of O(n²) questions into O(n).</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Valid Parentheses</td><td>Easy</td><td>LeetCode 20</td></tr><tr><td>Example 2</td><td>Daily Temperatures</td><td>Medium</td><td>LeetCode 739</td></tr><tr><td>Problem 1</td><td>Min Stack</td><td>Medium</td><td>LeetCode 155</td></tr><tr><td>Problem 2</td><td>Implement Queue using Stacks</td><td>Easy</td><td>LeetCode 232</td></tr><tr><td>Problem 3</td><td>Evaluate Reverse Polish Notation</td><td>Medium</td><td>LeetCode 150</td></tr><tr><td>Problem 4</td><td>Next Greater Element I</td><td>Easy</td><td>LeetCode 496</td></tr><tr><td>Problem 5</td><td>Sliding Window Maximum</td><td>Hard</td><td>LeetCode 239</td></tr><tr><td>Problem 6</td><td>Largest Rectangle in Histogram</td><td>Hard</td><td>LeetCode 84</td></tr></table></div>
+<h2 id="idea">Stack and queue</h2>
+<p>A <strong>stack</strong> works like a pile of plates. You add to the top and you take from the top. The last item in is the first item out, which is shortened to <strong>LIFO</strong>.</p>
+<p>A <strong>queue</strong> works like a line at a shop. You join at the back and leave from the front. The first item in is the first item out: <strong>FIFO</strong>.</p>
+<div class="ex">stack                               queue
+
+push 1, push 2, push 3              add 1, add 2, add 3
+
+[1, 2, 3]  &lt;- top                   front -&gt;  [1, 2, 3]  &lt;- back
+pop gives 3                         remove gives 1</div>
+<p>Adding to a stack is called a <strong>push</strong>, and removing is a <strong>pop</strong>. Looking at the top without removing it is a <strong>peek</strong>.</p>
+<h2 id="python">In Python</h2>
+<p>A normal list is a good stack:</p>
+<div class="codewrap"><pre><code class="py">stack = []
+stack.append(4)         # push
+stack.append(9)
+print(stack[-1])        # peek: 9
+print(stack.pop())      # pop: 9
+print(len(stack))       # 1</code></pre></div>
+<p>A normal list is a <strong>bad</strong> queue. <code>nums.pop(0)</code> removes the first item, and then every other item must shift one place to the left. That is O(n) for each removal. Use <code>deque</code> from the standard library:</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+queue = deque()
+queue.append(4)         # join at the back
+queue.append(9)
+print(queue[0])         # look at the front: 4
+print(queue.popleft())  # leave from the front: 4</code></pre></div>
+<p>The name is short for &quot;double-ended queue&quot;, and it is pronounced &quot;deck&quot;. It is fast at both ends.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Operation</th><th>list</th><th>deque</th></tr>
+</thead>
+<tbody>
+<tr><td><code>append(x)</code>, <code>pop()</code> at the right end</td><td>O(1) on average</td><td>O(1)</td></tr>
+<tr><td><code>pop(0)</code> or <code>popleft()</code></td><td><strong>O(n)</strong></td><td>O(1)</td></tr>
+<tr><td><code>insert(0, x)</code> or <code>appendleft(x)</code></td><td><strong>O(n)</strong></td><td>O(1)</td></tr>
+<tr><td>Read <code>d[0]</code> or <code>d[-1]</code></td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>Read an item in the middle</td><td>O(1)</td><td>O(n)</td></tr>
+</tbody>
+</table></div>
+<p><span class="insight">Never use <code>pop(0)</code> on a list as a queue: it silently turns an O(n) solution into O(n²).</span> You will need <code>deque</code> again for breadth-first search on Days 12 and 15.</p>
+<p>One danger applies to both: popping or peeking at an empty one raises an error. So the check comes first, as in <code>while stack and stack[-1] &lt; x</code>.</p>
+<details class="check"><summary><b>Check yourself.</b> A loop removes all items from a list of 100,000 with <code>pop(0)</code>. Roughly how many moves of items is that?</summary><div class="d-body"><p>The first removal shifts 99,999 items, the next 99,998, and so on. The total is about n² / 2, which is 5 billion. With <code>popleft()</code> on a deque it is 100,000 operations.</p></div></details>
+<h2 id="when">What a stack is for</h2>
+<p>Use a stack when <strong>the most recent unfinished thing must be dealt with first</strong>. Common cases:</p>
+<ul>
+<li><strong>Nesting.</strong> Brackets, HTML tags, folders inside folders. The last one opened is the first one to close.</li>
+<li><strong>Undo and history.</strong> The last action is undone first.</li>
+<li><strong>Function calls.</strong> Python keeps running functions on a stack. This is why recursion uses memory, and why any recursive solution can be rewritten with your own stack.</li>
+<li><strong>Items waiting for an answer.</strong> This is the monotonic stack, next.</li>
+</ul>
+<h2 id="mono">The monotonic stack</h2>
+<p>The question: for each number in a list, how far away is the <strong>next bigger</strong> number to its right?</p>
+<div class="ex">nums      [5, 3, 4, 8, 2]
+distance  [3, 1, 1, 0, 0]       0 means there is none</div>
+<p>The direct way scans to the right from each position. That is O(n²).</p>
+<p>Now think of each number as <strong>waiting</strong> for something bigger. Read the list from left to right, and keep the waiting positions on a stack. When a new number arrives, it is the answer for every waiting number that is smaller than it. Those numbers can leave.</p>
+<div class="codewrap"><pre><code class="py">def distance_to_bigger(nums):
+    answer = [0] * len(nums)
+    waiting = []                                    # positions still without an answer
+    for i, x in enumerate(nums):
+        while waiting and nums[waiting[-1]] &lt; x:
+            j = waiting.pop()                       # x is the first bigger number after j
+            answer[j] = i - j
+        waiting.append(i)
+    return answer</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>x</th><th>popped (value)</th><th>waiting values after</th><th>answer</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>5</td><td>none</td><td>5</td><td>[0, 0, 0, 0, 0]</td></tr>
+<tr><td>1</td><td>3</td><td>none</td><td>5, 3</td><td>[0, 0, 0, 0, 0]</td></tr>
+<tr><td>2</td><td>4</td><td>3</td><td>5, 4</td><td>[0, 1, 0, 0, 0]</td></tr>
+<tr><td>3</td><td>8</td><td>4, then 5</td><td>8</td><td>[3, 1, 1, 0, 0]</td></tr>
+<tr><td>4</td><td>2</td><td>none</td><td>8, 2</td><td>[3, 1, 1, 0, 0]</td></tr>
+</tbody>
+</table></div>
+<p><strong>Why looking only at the top is enough.</strong> Read the &quot;waiting values&quot; column. From bottom to top the values never increase. A smaller number can sit on a bigger one, but a bigger number removes every smaller one before it is added. So the top is the smallest waiting value. If <code>x</code> does not beat the top, it beats nothing below. A stack kept in order like this is called <strong>monotonic</strong>.</p>
+<p><strong>Why the answer is the first bigger number.</strong> Position <code>j</code> is popped by the first <code>x</code> that beats it, because every later number is compared as soon as it arrives.</p>
+<h3>Why it is O(n) with a loop inside a loop {#why-on}</h3>
+<p>The <code>while</code> loop can pop many items in one round, so it looks like O(n²). Count the total instead. Each position is pushed <strong>exactly once</strong> and popped <strong>at most once</strong>. So over the whole run there are at most n pushes and n pops. <span class="insight">One round can be expensive, but all rounds together do at most 2n stack operations, so the total is O(n).</span> This is the same argument as for the left edge of the window on Day 5.</p>
+<h3>Choosing the direction</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>You want</th><th>Pop while the top is</th><th>Stack from bottom to top</th></tr>
+</thead>
+<tbody>
+<tr><td>Next bigger to the right</td><td>smaller than x</td><td>decreasing</td></tr>
+<tr><td>Next smaller to the right</td><td>bigger than x</td><td>increasing</td></tr>
+</tbody>
+</table></div>
+<p>Do not memorise this table. Ask: &quot;which waiting items does the new value answer?&quot; Those are the ones to pop.</p>
+<details class="check"><summary><b>Check yourself.</b> The list is <code>[9, 7, 5, 3]</code>. How many pops happen, and what is on the stack at the end?</summary><div class="d-body"><p>None. No number is beaten by a later one, so all four positions are still waiting at the end and keep the answer 0. This is the worst case for memory: the stack holds n items, so the extra space is O(n).</p></div></details>
+<h2 id="deque">The monotonic deque</h2>
+<p>Now the question changes: what is the biggest value <strong>in the last k items</strong>? Old items expire, so you must remove from the front as well as from the back. That needs a deque.</p>
+<p>The rule is easy to remember as a sentence: <strong>if a newer item is at least as big as you, you can never be the maximum again</strong>, because it is at least as good and it stays longer. So a new item removes smaller items from the back, and expired items leave from the front. The current maximum is always at the front. You will write this in problem 5.</p>
+<h2 id="recognise">How to recognise these questions</h2>
+<ul>
+<li>Matching pairs, nesting, &quot;undo the last one&quot;: a plain <strong>stack</strong>.</li>
+<li>&quot;Next greater&quot;, &quot;previous smaller&quot;, &quot;how long until&quot;, or &quot;how far can this extend before something stops it&quot;: a <strong>monotonic stack</strong>.</li>
+<li>&quot;In order of arrival&quot;, or &quot;level by level&quot;: a <strong>queue</strong>.</li>
+<li>&quot;Maximum or minimum of every window of size k&quot;: a <strong>monotonic deque</strong>.</li>
+</ul>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-valid-parentheses">Valid Parentheses</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d10-w1" data-key="d10-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/valid-parentheses/" target="_blank" rel="noopener">LeetCode 20</a></p><p><strong>The problem.</strong> <code>s</code> contains only the six characters <code>()[]{}</code>. Return whether the brackets are matched correctly: every opening bracket is closed by the same type, and in the right order.</p>
+<div class="ex">"([]{})"   -&gt;  True
+"([)]"     -&gt;  False    (the pairs cross)
+"(("       -&gt;  False    (never closed)
+"]"        -&gt;  False    (never opened)</div>
+<p>The string has between 1 and 10,000 characters.</p>
+<h3>Step 1: clarify</h3>
+<p>Only brackets, no other characters? Yes, by the statement. An odd length can never match, which is a quick early exit but not needed.</p>
+<h3>Step 2: examples</h3>
+<p><code>&quot;([)]&quot;</code> is the important example. It has one of each bracket, so <strong>counting</strong> is not enough. The order matters.</p>
+<h3>Step 3: brute force</h3>
+<p>A correct string always contains a pair with nothing between its brackets, such as <code>[]</code>. Remove such pairs again and again. If everything disappears, the string was valid.</p>
+<div class="codewrap"><pre><code class="py">def isValid(s):
+    before = None
+    while s != before:
+        before = s
+        s = s.replace("()", "").replace("[]", "").replace("{}", "")
+    return s == ""</code></pre></div>
+<p>Each pass is O(n), and deep nesting can need n / 2 passes: O(n²).</p>
+<h3>Step 4: optimise</h3>
+<p>Read from left to right. When a closing bracket arrives, which opening bracket must it match? The <strong>most recent one that is still open</strong>. &quot;Most recent first&quot; is a stack.</p>
+<ul>
+<li>Opening bracket: push it.</li>
+<li>Closing bracket: the top must be its partner. If it is, pop it. If not, or if the stack is empty, fail.</li>
+<li>At the end: the stack must be empty.</li>
+</ul>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def isValid(s):
+    partner = {")": "(", "]": "[", "}": "{"}
+    still_open = []
+    for ch in s:
+        if ch in partner:                                       # a closing bracket
+            if not still_open or still_open[-1] != partner[ch]:
+                return False
+            still_open.pop()
+        else:
+            still_open.append(ch)
+    return not still_open</code></pre></div>
+<p>The dictionary goes from closing to opening, because the closing bracket is the one that asks the question.</p>
+<h3>Step 6: test</h3>
+<p>Trace <code>&quot;([)]&quot;</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>character</th><th>top before</th><th>action</th><th>stack after</th></tr>
+</thead>
+<tbody>
+<tr><td>(</td><td>(empty)</td><td>push</td><td>(</td></tr>
+<tr><td>[</td><td>(</td><td>push</td><td>( [</td></tr>
+<tr><td>)</td><td>[</td><td>needs (, found [</td><td>return False</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: <code>&quot;]&quot;</code> finds an empty stack and fails. <code>&quot;((&quot;</code> never fails inside the loop, but the stack is not empty at the end, so the result is False. These two cases are the two checks that people forget.</p>
+<h3>Step 7: analyse</h3>
+<p>One pass with O(1) work per character: <strong>O(n) time, O(n) space</strong> for the stack.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;A closing bracket has to match the most recent bracket that&#39;s still open, so I&#39;ll use a stack. I push opening brackets, and for each closing one I check and pop the top. It&#39;s valid if nothing mismatches and the stack is empty at the end.&quot;</p></div><div class="notes"><label for="note-d10-w1">My notes: what did I miss?</label><textarea id="note-d10-w1" data-note="d10-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-daily-temperatures">Daily Temperatures</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d10-w2" data-key="d10-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/daily-temperatures/" target="_blank" rel="noopener">LeetCode 739</a></p><p><strong>The problem.</strong> <code>temperatures[i]</code> is the temperature on day <code>i</code>. For each day, return how many days you must wait until a warmer day. If there is no warmer day later, the answer is 0.</p>
+<div class="ex">[61, 64, 60, 59, 63, 70, 68]   -&gt;  [1, 4, 2, 1, 1, 0, 0]
+[50, 50]                       -&gt;  [0, 0]     (equal is not warmer)</div>
+<p>There are up to 100,000 days.</p>
+<h3>Step 1: clarify</h3>
+<p>Is the same temperature warmer? No, strictly warmer. Do I return the number of days or the position? The number of days.</p>
+<h3>Step 2: examples</h3>
+<p>Day 1 (64) has to look past 60, 59 and 63 before it finds 70 at day 5. So it waits 4 days.</p>
+<h3>Step 3: brute force</h3>
+<p>For each day, scan forward until a warmer day.</p>
+<div class="codewrap"><pre><code class="py">def dailyTemperatures(temperatures):
+    n = len(temperatures)
+    answer = [0] * n
+    for i in range(n):
+        for j in range(i + 1, n):
+            if temperatures[j] &gt; temperatures[i]:
+                answer[i] = j - i
+                break
+    return answer</code></pre></div>
+<p>O(n²) in the worst case, when temperatures only fall. For 100,000 days that is about 5 billion comparisons.</p>
+<h3>Step 4: optimise</h3>
+<p><strong>Find the waste.</strong> Days 1, 2 and 3 all scan forward over day 4 separately. Turn the question around: when day 4 arrives, which earlier days does it answer?</p>
+<p>This is &quot;distance to the next bigger value&quot;, so we use the monotonic stack from the lesson. The days on the stack are the ones still waiting for a warmer day.</p>
+<p>Store <strong>positions</strong> and not temperatures. The answer is a distance, and from a position you can always look up the temperature.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def dailyTemperatures(temperatures):
+    answer = [0] * len(temperatures)
+    waiting = []                            # days without an answer, coolest on top
+    for day, temp in enumerate(temperatures):
+        while waiting and temperatures[waiting[-1]] &lt; temp:
+            earlier = waiting.pop()
+            answer[earlier] = day - earlier
+        waiting.append(day)
+    return answer</code></pre></div>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>day</th><th>temp</th><th>days popped</th><th>waiting days after (temps)</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>61</td><td>none</td><td>0 (61)</td></tr>
+<tr><td>1</td><td>64</td><td>0</td><td>1 (64)</td></tr>
+<tr><td>2</td><td>60</td><td>none</td><td>1, 2 (64, 60)</td></tr>
+<tr><td>3</td><td>59</td><td>none</td><td>1, 2, 3 (64, 60, 59)</td></tr>
+<tr><td>4</td><td>63</td><td>3, 2</td><td>1, 4 (64, 63)</td></tr>
+<tr><td>5</td><td>70</td><td>4, 1</td><td>5 (70)</td></tr>
+<tr><td>6</td><td>68</td><td>none</td><td>5, 6 (70, 68)</td></tr>
+</tbody>
+</table></div>
+<p>Days 5 and 6 are never popped, so they keep the answer 0 from the start.</p>
+<p>Edge case <code>[50, 50]</code>: the test is <code>&lt;</code>, so an equal temperature does not pop, and both answers are 0.</p>
+<h3>Step 7: analyse</h3>
+<p>Each day is pushed once and popped at most once: <strong>O(n) time, O(n) space</strong>.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;Instead of scanning forward from each day, I keep a stack of days that are still waiting for a warmer one. Their temperatures never increase towards the top. A new day answers every cooler day on top of the stack. Each day is pushed and popped at most once, so it&#39;s linear even with the inner loop.&quot;</p></div><div class="notes"><label for="note-d10-w2">My notes: what did I miss?</label><textarea id="note-d10-w2" data-note="d10-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>For each one, first decide what the items on the stack or queue are <strong>waiting for</strong>.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-min-stack">Min Stack</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d10-p1" data-key="d10-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: store extra information with each item · <a href="https://leetcode.com/problems/min-stack/" target="_blank" rel="noopener">LeetCode 155</a></p><p><strong>The problem.</strong> Design a stack with four operations, each O(1): <code>push(val)</code>, <code>pop()</code>, <code>top()</code> returns the top item, and <code>getMin()</code> returns the smallest item now in the stack. <code>pop</code>, <code>top</code> and <code>getMin</code> are never called on an empty stack.</p>
+<div class="ex">push 6, push 4, push 9     getMin -&gt; 4,  top -&gt; 9
+pop, pop                   getMin -&gt; 6</div>
+<p>There are up to 30,000 calls.</p>
+<p><strong>Before you code</strong>: keep one variable <code>smallest</code>. What goes wrong when the smallest item is popped?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After popping the minimum, you need the <strong>previous</strong> minimum. One variable has forgotten it. What would have to be remembered for each item?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>While an item is in the stack, everything below it is there too. So the minimum of &quot;this item and everything below&quot; never changes. Store it together with the item.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Everything except <code>getMin</code> is a normal stack.</p>
+<p><strong>Brute force.</strong> Compute <code>min(stack)</code> on each call: O(n) per <code>getMin</code>.</p>
+<p><strong>Key idea.</strong> <span class="insight">Store with each item the minimum of the stack at the moment it was pushed.</span> When the item on top is popped, the pair below already holds the correct older minimum.</p>
+<div class="codewrap"><pre><code class="py">class MinStack:
+    def __init__(self):
+        self.items = []                     # pairs: (value, smallest value up to here)
+
+    def push(self, val):
+        smallest = min(val, self.items[-1][1]) if self.items else val
+        self.items.append((val, smallest))
+
+    def pop(self):
+        self.items.pop()
+
+    def top(self):
+        return self.items[-1][0]
+
+    def getMin(self):
+        return self.items[-1][1]</code></pre></div>
+<p><strong>Why it works.</strong> The items below a given item cannot change while that item is in the stack. So the minimum saved with it stays true for its whole life.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>call</th><th>pairs in the stack</th><th>getMin</th></tr>
+</thead>
+<tbody>
+<tr><td>push 6</td><td>(6, 6)</td><td>6</td></tr>
+<tr><td>push 4</td><td>(6, 6), (4, 4)</td><td>4</td></tr>
+<tr><td>push 9</td><td>(6, 6), (4, 4), (9, 4)</td><td>4</td></tr>
+<tr><td>pop</td><td>(6, 6), (4, 4)</td><td>4</td></tr>
+<tr><td>pop</td><td>(6, 6)</td><td>6</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(1) time per operation, O(n) space.</p>
+<p><strong>Common mistakes.</strong> Calling <code>min</code> on an empty stack in the first <code>push</code>. In a version with a separate stack of minimums, skipping a push when the new value <strong>equals</strong> the minimum. Then popping one copy removes the minimum too early.</p>
+<p><strong>Follow-up.</strong> &quot;Can you use less memory?&quot; Keep a second stack that receives a value only if it is less than or equal to the current minimum, and pop from it when that value leaves. The worst case is still O(n).</p></div></details><div class="notes"><label for="note-d10-p1">My notes: what did I miss?</label><textarea id="note-d10-p1" data-note="d10-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-implement-queue-using-stacks">Implement Queue using Stacks</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d10-p2" data-key="d10-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: two stacks, amortised cost · <a href="https://leetcode.com/problems/implement-queue-using-stacks/" target="_blank" rel="noopener">LeetCode 232</a></p><p><strong>The problem.</strong> Build a first in, first out queue using only stacks. Support <code>push(x)</code> (join the back), <code>pop()</code> (remove and return the front), <code>peek()</code> (return the front) and <code>empty()</code>. You may only push, pop, peek at the top, and check for empty. <code>pop</code> and <code>peek</code> are never called on an empty queue.</p>
+<div class="ex">push 1, push 2, peek -&gt; 1, push 3, pop -&gt; 1, pop -&gt; 2, empty -&gt; False</div>
+<p><strong>Before you code</strong>: push 1, 2, 3 onto a stack, then pop them one by one onto a second stack. In which order do they come off the second one?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Moving everything from one stack to another reverses the order. A stack reversed is a queue.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Use an <code>inbox</code> for new items and an <code>outbox</code> for leaving items. Do you need to move items on every call, or only when the outbox is empty?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> A stack gives the newest item first. We need the oldest.</p>
+<p><strong>Brute force.</strong> On each <code>pop</code>, move everything to a second stack, take the top, and move everything back: O(n) for every <code>pop</code>.</p>
+<p><strong>Find the waste.</strong> Moving back is unnecessary. Once the items are in the outbox, they are already in leaving order.</p>
+<div class="codewrap"><pre><code class="py">class MyQueue:
+    def __init__(self):
+        self.inbox = []
+        self.outbox = []
+
+    def push(self, x):
+        self.inbox.append(x)
+
+    def _refill(self):
+        if not self.outbox:                     # only when it is completely empty
+            while self.inbox:
+                self.outbox.append(self.inbox.pop())
+
+    def pop(self):
+        self._refill()
+        return self.outbox.pop()
+
+    def peek(self):
+        self._refill()
+        return self.outbox[-1]
+
+    def empty(self):
+        return not self.inbox and not self.outbox</code></pre></div>
+<p><strong>Why it works.</strong> Everything in the outbox is older than everything in the inbox. The outbox has the oldest item on top. We refill only when it is empty, so newer items can never land on top of older ones.</p>
+<p><strong>Trace.</strong> The top of each stack is on the right.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>call</th><th>inbox</th><th>outbox</th><th>returns</th></tr>
+</thead>
+<tbody>
+<tr><td>push 1, push 2</td><td>[1, 2]</td><td>[]</td><td></td></tr>
+<tr><td>peek</td><td>[]</td><td>[2, 1]</td><td>1</td></tr>
+<tr><td>push 3</td><td>[3]</td><td>[2, 1]</td><td></td></tr>
+<tr><td>pop</td><td>[3]</td><td>[2]</td><td>1</td></tr>
+<tr><td>pop</td><td>[3]</td><td>[]</td><td>2</td></tr>
+<tr><td>empty</td><td>[3]</td><td>[]</td><td>False</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> A single <code>pop</code> can cost O(n). But each item is moved from inbox to outbox only once in its life, so n operations cost O(n) in total. The average cost per operation is O(1). This is called <strong>amortised</strong> O(1).</p>
+<p><strong>Common mistakes.</strong> Refilling when the outbox still has items, which breaks the order. Checking only one of the stacks in <code>empty</code>.</p>
+<p><strong>Follow-up.</strong> &quot;What if no single call may be slow?&quot; Amortised O(1) allows an occasional slow call. A real-time system would use a different structure, such as a linked list with pointers to both ends.</p></div></details><div class="notes"><label for="note-d10-p2">My notes: what did I miss?</label><textarea id="note-d10-p2" data-note="d10-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-evaluate-reverse-polish-notation">Evaluate Reverse Polish Notation</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d10-p3" data-key="d10-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: operands wait on the stack · <a href="https://leetcode.com/problems/evaluate-reverse-polish-notation/" target="_blank" rel="noopener">LeetCode 150</a></p><p><strong>The problem.</strong> In <strong>Reverse Polish Notation</strong>, an operator comes after its two numbers: <code>3 4 +</code> means 3 + 4. No brackets are ever needed. Given a list of string tokens (whole numbers and <code>+ - * /</code>), return the value. Division drops the fraction, towards zero. The expression is always valid.</p>
+<div class="ex">["7", "2", "5", "-", "*", "4", "/"]   -&gt;  -5     (7 * (2 - 5) = -21, then / 4)
+["8", "3", "-"]                       -&gt;  5</div>
+<p>There are up to 10,000 tokens.</p>
+<p><strong>Before you code</strong>: when you reach an operator, which two numbers does it use?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>It uses the two most recent results. &quot;Most recent&quot; suggests a stack of numbers.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Be careful with the order. For <code>8 3 -</code>, the first pop gives 3, which is the <strong>right</strong> side. Also check what <code>-21 // 4</code> gives in Python.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Numbers wait until an operator uses them. The result then waits like any other number.</p>
+<p><strong>Brute force.</strong> Search for the first operator, replace it and the two numbers before it by their result, and repeat. Each replacement shifts the list: O(n²).</p>
+<p><strong>Key idea.</strong> The two values before an operator are the last two unfinished results, so they are the top two items of a stack.</p>
+<div class="codewrap"><pre><code class="py">def evalRPN(tokens):
+    numbers = []
+    for token in tokens:
+        if token in ("+", "-", "*", "/"):
+            right = numbers.pop()               # the most recent number is the right side
+            left = numbers.pop()
+            if token == "+":
+                numbers.append(left + right)
+            elif token == "-":
+                numbers.append(left - right)
+            elif token == "*":
+                numbers.append(left * right)
+            else:
+                numbers.append(int(left / right))   # int() cuts towards zero
+        else:
+            numbers.append(int(token))
+    return numbers[0]</code></pre></div>
+<p><strong>Why it works.</strong> After each token, the stack holds the values of all finished parts that still wait to be used, in order from left to right.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>token</th><th>stack after</th></tr>
+</thead>
+<tbody>
+<tr><td>7</td><td>7</td></tr>
+<tr><td>2</td><td>7, 2</td></tr>
+<tr><td>5</td><td>7, 2, 5</td></tr>
+<tr><td>-</td><td>7, -3</td></tr>
+<tr><td>*</td><td>-21</td></tr>
+<tr><td>4</td><td>-21, 4</td></tr>
+<tr><td>/</td><td>-5</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(n) space.</p>
+<p><strong>Common mistakes.</strong> Swapping <code>left</code> and <code>right</code>, which does no harm for <code>+</code> and <code>*</code> and so hides in weak tests. Using <code>//</code>: in Python <code>-21 // 4</code> is -6, because <code>//</code> rounds down, not towards zero. Testing for numbers with <code>token.isdigit()</code>, which is False for <code>&quot;-3&quot;</code>.</p>
+<p><strong>Follow-up.</strong> &quot;What if the numbers are very large?&quot; <code>left / right</code> produces a float, which is exact only up to about 15 digits. Use <code>abs(left) // abs(right)</code> and then set the sign.</p></div></details><div class="notes"><label for="note-d10-p3">My notes: what did I miss?</label><textarea id="note-d10-p3" data-note="d10-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-next-greater-element-i">Next Greater Element I</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d10-p4" data-key="d10-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: monotonic stack plus a dictionary · <a href="https://leetcode.com/problems/next-greater-element-i/" target="_blank" rel="noopener">LeetCode 496</a></p><p><strong>The problem.</strong> <code>nums2</code> contains different values, and every value of <code>nums1</code> also appears in <code>nums2</code>. For each value of <code>nums1</code>, find where it is in <code>nums2</code> and return the first <strong>bigger</strong> value to the right of it there, or -1 if there is none.</p>
+<div class="ex">nums1 = [2, 3, 5], nums2 = [6, 2, 7, 3, 5, 1]   -&gt;  [7, 5, -1]</div>
+<p>Each list has at most 1,000 values.</p>
+<p><strong>Before you code</strong>: can you answer the question for <strong>all</strong> values of <code>nums2</code> in one pass, and look up the few you need afterwards?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>&quot;Next bigger to the right&quot; is the monotonic stack. Ignore <code>nums1</code> at first.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>All values are different, so a dictionary can map each value to its next bigger value. Fill it when a value is popped. Then answer each value of <code>nums1</code> with one lookup.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> <code>nums1</code> is only a list of questions. The real work is on <code>nums2</code>.</p>
+<p><strong>Brute force.</strong> For each value of <code>nums1</code>, find it in <code>nums2</code> and scan right: O(m × n) for lists of length m and n.</p>
+<p><strong>Key idea.</strong> Separate preparing the answers from looking them up.</p>
+<div class="codewrap"><pre><code class="py">def nextGreaterElement(nums1, nums2):
+    next_bigger = {}
+    waiting = []                                # values without an answer so far
+    for x in nums2:
+        while waiting and waiting[-1] &lt; x:
+            next_bigger[waiting.pop()] = x
+        waiting.append(x)
+    return [next_bigger.get(x, -1) for x in nums1]</code></pre></div>
+<p><strong>Why values and not positions this time?</strong> The question asks for the bigger <strong>value</strong>, not a distance, and no value repeats. So the value itself can be the key.</p>
+<p><strong>Why it works.</strong> A value is popped by the first bigger value after it. Values that are never popped have no bigger value, are not in the dictionary, and <code>get</code> returns -1.</p>
+<p><strong>Trace</strong> <code>nums2</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>x</th><th>popped</th><th>waiting after</th><th>added to the dictionary</th></tr>
+</thead>
+<tbody>
+<tr><td>6</td><td>none</td><td>6</td><td></td></tr>
+<tr><td>2</td><td>none</td><td>6, 2</td><td></td></tr>
+<tr><td>7</td><td>2, 6</td><td>7</td><td>2 to 7, 6 to 7</td></tr>
+<tr><td>3</td><td>none</td><td>7, 3</td><td></td></tr>
+<tr><td>5</td><td>3</td><td>7, 5</td><td>3 to 5</td></tr>
+<tr><td>1</td><td>none</td><td>7, 5, 1</td><td></td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(m + n) time, O(n) space.</p>
+<p><strong>Common mistakes.</strong> Taking the next bigger value from <code>nums1</code> in place of <code>nums2</code>. Using this code when values can repeat: the dictionary would mix up two copies.</p>
+<p><strong>Follow-up.</strong> &quot;What if the list is circular, so that the search continues from the start?&quot; (LeetCode 503). Go through the list twice, using <code>i % n</code> as the position, and store positions on the stack.</p></div></details><div class="notes"><label for="note-d10-p4">My notes: what did I miss?</label><textarea id="note-d10-p4" data-note="d10-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-sliding-window-maximum">Sliding Window Maximum</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d10-p5" data-key="d10-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: monotonic deque · <a href="https://leetcode.com/problems/sliding-window-maximum/" target="_blank" rel="noopener">LeetCode 239</a></p><p><strong>The problem.</strong> A window of size <code>k</code> slides over <code>nums</code> from left to right, one position at a time. Return the maximum of each window.</p>
+<div class="ex">nums = [4, 2, 6, 5, 1, 3, 7], k = 3   -&gt;  [6, 6, 6, 5, 7]
+nums = [9], k = 1                     -&gt;  [9]</div>
+<p><code>nums</code> has up to 100,000 values, and <code>k</code> is between 1 and its length.</p>
+<p><strong>Before you code</strong>: on Day 5 you updated a window sum in O(1). Why does the same trick fail for a maximum?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>When the maximum leaves the window, you need the next best value, and one variable does not know it. You need a short list of <strong>candidates</strong>.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>If 6 enters after 2, can 2 ever be the maximum of a later window? The 2 leaves first and is smaller. So it can be thrown away.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Keep positions in a deque, with values decreasing from front to back. For each new item: remove the front if it has left the window, remove smaller values from the back, then add the new position. The front is the maximum.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> There are n − k + 1 windows, and neighbouring windows share almost everything.</p>
+<p><strong>Brute force.</strong> Take the maximum of each window from scratch: O(n × k).</p>
+<p><strong>Key idea.</strong> An item is useless as soon as a newer item is at least as big. Without the useless items, the rest is in decreasing order, so the maximum is at the front.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def maxSlidingWindow(nums, k):
+    candidates = deque()                        # positions; their values decrease
+    result = []
+    for i, x in enumerate(nums):
+        if candidates and candidates[0] &lt;= i - k:
+            candidates.popleft()                # this one has left the window
+        while candidates and nums[candidates[-1]] &lt;= x:
+            candidates.pop()                    # can never be the maximum again
+        candidates.append(i)
+        if i &gt;= k - 1:                          # the first full window ends at k - 1
+            result.append(nums[candidates[0]])
+    return result</code></pre></div>
+<p><strong>Why it works.</strong> The window&#39;s maximum is never removed from the back, because nothing newer in the window is bigger (if a newer value is equal, that one takes its place). And one <code>popleft</code> per step is enough, since the window moves by one position and only one item can expire.</p>
+<p><strong>Trace</strong> with k = 3.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>x</th><th>removed from front</th><th>removed from back</th><th>candidate values after</th><th>window maximum</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>4</td><td></td><td></td><td>4</td><td></td></tr>
+<tr><td>1</td><td>2</td><td></td><td></td><td>4, 2</td><td></td></tr>
+<tr><td>2</td><td>6</td><td></td><td>2, 4</td><td>6</td><td>6</td></tr>
+<tr><td>3</td><td>5</td><td></td><td></td><td>6, 5</td><td>6</td></tr>
+<tr><td>4</td><td>1</td><td></td><td></td><td>6, 5, 1</td><td>6</td></tr>
+<tr><td>5</td><td>3</td><td>6</td><td>1</td><td>5, 3</td><td>5</td></tr>
+<tr><td>6</td><td>7</td><td>5</td><td>3</td><td>7</td><td>7</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Each position enters once and leaves once: O(n) time. The deque holds at most k positions: O(k) space.</p>
+<p><strong>Common mistakes.</strong> Storing values without positions, so you cannot tell when one has expired. Using a list and <code>pop(0)</code>, which costs O(k) each time. Adding results before the first window is full.</p>
+<p><strong>Follow-up.</strong> &quot;Could you use a heap?&quot; Yes, tomorrow&#39;s structure gives O(n log n): keep (value, position) pairs and discard expired ones when they reach the top. The deque is faster.</p></div></details><div class="notes"><label for="note-d10-p5">My notes: what did I miss?</label><textarea id="note-d10-p5" data-note="d10-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-largest-rectangle-in-histogram">Largest Rectangle in Histogram</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d10-p6" data-key="d10-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: monotonic stack, how far can a bar extend · <a href="https://leetcode.com/problems/largest-rectangle-in-histogram/" target="_blank" rel="noopener">LeetCode 84</a></p><p>This is a stretch problem. If it takes you an hour, that is normal.</p>
+<p><strong>The problem.</strong> <code>heights[i]</code> is the height of a bar of width 1, and the bars stand side by side. Return the area of the largest rectangle that fits completely inside the bars.</p>
+<div class="ex">[3, 1, 4, 5, 2]   -&gt;  8     (height 4 across the bars of height 4 and 5)
+[2, 2, 2]         -&gt;  6</div>
+<div class="ex">         #
+      #  #
+#     #  #
+#     #  #  #
+#  #  #  #  #
+3  1  4  5  2</div>
+<p>There are up to 100,000 bars.</p>
+<p><strong>Before you code</strong>: the best rectangle is exactly as high as one of its bars. So for one bar, ask: how far can a rectangle of <strong>this height</strong> extend to the left and right?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>It extends until the first <strong>lower</strong> bar on each side. &quot;First lower to the right&quot; is a monotonic stack question.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep the bars that can still extend on a stack, with increasing heights. When a lower bar arrives, every higher bar on the stack is stopped. That is the moment to calculate its area.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>When a lower bar removes higher ones, it can itself extend back to where they started. So store pairs (start position, height), and let the new bar take over the start of the last bar it removes.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The area for one bar is its height times the number of neighbouring bars that are at least as high, including itself. Take the best over all bars.</p>
+<p><strong>Brute force.</strong> From each bar, walk left and right until a lower bar stops you: O(n²).</p>
+<div class="codewrap"><pre><code class="py">def largestRectangleArea(heights):
+    best = 0
+    for i, h in enumerate(heights):
+        left = right = i
+        while left &gt; 0 and heights[left - 1] &gt;= h:
+            left -= 1
+        while right &lt; len(heights) - 1 and heights[right + 1] &gt;= h:
+            right += 1
+        best = max(best, h * (right - left + 1))
+    return best</code></pre></div>
+<p><strong>Key idea.</strong> Each bar is waiting for the first lower bar to its right. When that bar arrives, we know where the rectangle ends. The stored start tells us where it begins.</p>
+<div class="codewrap"><pre><code class="py">def largestRectangleArea(heights):
+    best = 0
+    open_bars = []                              # pairs (start, height), heights increasing
+    for i, h in enumerate(heights + [0]):       # the extra 0 closes every bar at the end
+        start = i
+        while open_bars and open_bars[-1][1] &gt;= h:
+            start, height = open_bars.pop()
+            best = max(best, height * (i - start))
+        open_bars.append((start, h))            # h can reach back over the bars it removed
+    return best</code></pre></div>
+<p><strong>Why can the new bar take over the old start?</strong> Everything from that start up to <code>i - 1</code> is at least as high as the bar that was just removed, which is at least as high as <code>h</code>. So a rectangle of height <code>h</code> fits there too.</p>
+<p><strong>Trace</strong> <code>[3, 1, 4, 5, 2]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>h</th><th>closed: height × width</th><th>stack after (start, height)</th><th>best</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>3</td><td></td><td>(0, 3)</td><td>0</td></tr>
+<tr><td>1</td><td>1</td><td>3 × 1 = 3</td><td>(0, 1)</td><td>3</td></tr>
+<tr><td>2</td><td>4</td><td></td><td>(0, 1), (2, 4)</td><td>3</td></tr>
+<tr><td>3</td><td>5</td><td></td><td>(0, 1), (2, 4), (3, 5)</td><td>3</td></tr>
+<tr><td>4</td><td>2</td><td>5 × 1 = 5, then 4 × 2 = 8</td><td>(0, 1), (2, 2)</td><td>8</td></tr>
+<tr><td>5</td><td>0 (extra)</td><td>2 × 3 = 6, then 1 × 5 = 5</td><td>(0, 0)</td><td>8</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Each bar is pushed and popped at most once: O(n) time, O(n) space.</p>
+<p><strong>Common mistakes.</strong> Forgetting the bars that are still on the stack at the end. The extra 0 handles them. Pushing <code>i</code> as the start when bars were removed: in the trace, the bar of height 2 would then seem to begin at position 4, and its area would be 2 and not 6.</p>
+<p><strong>Follow-up.</strong> &quot;Find the largest rectangle of 1s in a grid of 0s and 1s.&quot; (LeetCode 85). Treat each row as the ground, count the 1s above each cell as bar heights, and run this function once per row.</p></div></details><div class="notes"><label for="note-d10-p6">My notes: what did I miss?</label><textarea id="note-d10-p6" data-note="d10-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Stack: last in, first out. Use a list with <code>append</code> and <code>pop</code>.</li>
+<li>Queue: first in, first out. Use <code>deque</code> with <code>append</code> and <code>popleft</code>, never <code>pop(0)</code>.</li>
+<li>A stack fits when the most recent unfinished thing must be handled first.</li>
+<li>A monotonic stack holds items that wait for an answer. A new value answers the top items, and they leave.</li>
+<li>Each item is pushed once and popped at most once, so the total is O(n).</li>
+<li>A monotonic deque also removes expired items from the front.</li>
+<li>Always check that the stack is not empty before you look at its top.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>What is stored</th><th>Time / extra space</th></tr>
+</thead>
+<tbody>
+<tr><td>Valid Parentheses</td><td>brackets still open</td><td>O(n) / O(n)</td></tr>
+<tr><td>Daily Temperatures</td><td>days waiting for a warmer day</td><td>O(n) / O(n)</td></tr>
+<tr><td>Min Stack</td><td>value and minimum so far</td><td>O(1) per call / O(n)</td></tr>
+<tr><td>Implement Queue using Stacks</td><td>inbox and outbox</td><td>amortised O(1) per call / O(n)</td></tr>
+<tr><td>Evaluate Reverse Polish Notation</td><td>results waiting for an operator</td><td>O(n) / O(n)</td></tr>
+<tr><td>Next Greater Element I</td><td>values waiting for a bigger one</td><td>O(m + n) / O(n)</td></tr>
+<tr><td>Sliding Window Maximum</td><td>candidates for the maximum</td><td>O(n) / O(k)</td></tr>
+<tr><td>Largest Rectangle in Histogram</td><td>bars that can still extend</td><td>O(n) / O(n)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why is <code>pop(0)</code> on a Python list slow, and what do you use in its place?</summary><div class="d-body"><p>All remaining items shift one place to the left, which is O(n). Use <code>popleft()</code> on a <code>deque</code>, which is O(1).</p></div></details>
+<details class="q"><summary>Why does counting brackets not solve Valid Parentheses?</summary><div class="d-body"><p>Counts ignore the order. <code>&quot;([)]&quot;</code> has matching counts, but the pairs cross.</p></div></details>
+<details class="q"><summary>In Valid Parentheses, which two checks involve an empty stack?</summary><div class="d-body"><p>When a closing bracket arrives, the stack must not be empty. At the end of the string, it must be empty.</p></div></details>
+<details class="q"><summary>The monotonic stack has a <code>while</code> inside a <code>for</code>. Why is it O(n)?</summary><div class="d-body"><p>Each item is pushed once and popped at most once. So there are at most 2n stack operations in the whole run, however they are spread over the rounds.</p></div></details>
+<details class="q"><summary>In Daily Temperatures, why is it enough to compare with the top of the stack?</summary><div class="d-body"><p>The waiting temperatures never increase from bottom to top, so the top is the lowest. If the new day is not warmer than the top, it is not warmer than anything below.</p></div></details>
+<details class="q"><summary>How does Min Stack know the old minimum after the current minimum is popped?</summary><div class="d-body"><p>Every item was stored with the minimum at the time it was pushed. The item below still has its own correct minimum.</p></div></details>
+<details class="q"><summary>What does amortised O(1) mean for the queue made of two stacks?</summary><div class="d-body"><p>One call can be slow, but each item is moved only once. So any n calls cost O(n) together, which is O(1) per call on average.</p></div></details>
+<details class="q"><summary>In Sliding Window Maximum, why may a smaller, older item be thrown away?</summary><div class="d-body"><p>A newer item that is at least as big stays in the window longer. While the older one is in the window, the newer one is there too and is at least as good.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write the monotonic stack template from memory, and explain aloud why it is O(n).</li>
+<li>Re-code Valid Parentheses and Daily Temperatures from a blank file.</li>
+<li>For Sliding Window Maximum, draw the deque by hand for <code>[1, 3, 2, 5, 4]</code> with k = 2. The answer is <code>[3, 3, 5, 5]</code>.</li>
+<li>Add to your mistake log.</li>
+<li>Tomorrow: heaps and sorting, for when you need the smallest or largest item again and again.</li>
+</ol>

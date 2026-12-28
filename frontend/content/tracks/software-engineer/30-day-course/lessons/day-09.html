@@ -1,0 +1,498 @@
+<header class="hero"><p class="kicker">Week 2 · Day 9 of 30</p><h1>Linked lists</h1><p class="lead">Move pointers without losing any part of the list. Learn four small techniques (saving the next node, dummy heads, a gap between two pointers, and reversal) that together solve almost every linked list question.</p></header><p>Yesterday&#39;s binary search depended on jumping straight to the middle of a list. Today&#39;s data structure does not allow jumps. In a linked list you can only stand on one item and follow a link to the next one.</p>
+<p>The ideas are simple, and the code is short. The difficulty is <strong>order</strong>: change one link too early and the rest of the list is lost. The habit that prevents this is to draw the nodes and arrows before you write any code.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Reverse Linked List</td><td>Easy</td><td>LeetCode 206</td></tr><tr><td>Example 2</td><td>Linked List Cycle</td><td>Easy</td><td>LeetCode 141</td></tr><tr><td>Problem 1</td><td>Merge Two Sorted Lists</td><td>Easy</td><td>LeetCode 21</td></tr><tr><td>Problem 2</td><td>Middle of the Linked List</td><td>Easy</td><td>LeetCode 876</td></tr><tr><td>Problem 3</td><td>Remove Nth Node From End of List</td><td>Medium</td><td>LeetCode 19</td></tr><tr><td>Problem 4</td><td>Reorder List</td><td>Medium</td><td>LeetCode 143</td></tr><tr><td>Problem 5</td><td>Add Two Numbers</td><td>Medium</td><td>LeetCode 2</td></tr><tr><td>Problem 6</td><td>Copy List with Random Pointer</td><td>Medium</td><td>LeetCode 138</td></tr></table></div>
+<h2 id="idea">What a linked list is</h2>
+<p>A <strong>node</strong> is a small object that holds a value and a link to the next node. A <strong>linked list</strong> is a chain of nodes. The first node is called the <strong>head</strong>. The last node links to <code>None</code>.</p>
+<div class="ex">head
+ |
+ v
+[5] -&gt; [1] -&gt; [8] -&gt; None</div>
+<p>On LeetCode the node class is already defined for you. It looks like this:</p>
+<div class="codewrap"><pre><code class="py">class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+head = ListNode(5, ListNode(1, ListNode(8)))        # the list drawn above</code></pre></div>
+<p>You are given only <code>head</code>. There is no length and no <code>nums[i]</code>. To see every value, start at the head and follow the links:</p>
+<div class="codewrap"><pre><code class="py">def to_list(head):
+    values = []
+    cur = head
+    while cur:                      # stops when cur is None
+        values.append(cur.val)
+        cur = cur.next
+    return values</code></pre></div>
+<p>A <strong>pointer</strong> here is a variable that refers to a node. This is the most important point of the day:</p>
+<ul>
+<li><code>cur = cur.next</code> moves the <strong>variable</strong>. The list does not change.</li>
+<li><code>cur.next = other</code> changes the <strong>list</strong>. An arrow now points somewhere else.</li>
+</ul>
+<p>When you read linked list code, ask of each line: does it move a variable, or change an arrow?</p>
+<h2 id="costs">Costs: linked list or Python list?</h2>
+<p>A Python list keeps its items side by side in memory, so position <code>i</code> can be found by arithmetic. The nodes of a linked list can be anywhere in memory, and only the previous node knows where each one is.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Operation</th><th>Python list</th><th>Linked list</th></tr>
+</thead>
+<tbody>
+<tr><td>Read item number i</td><td>O(1)</td><td>O(n): walk from the head</td></tr>
+<tr><td>Search for a value</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Insert or delete at the front</td><td>O(n): everything shifts</td><td>O(1)</td></tr>
+<tr><td>Insert or delete after a node you already hold</td><td>O(n)</td><td>O(1)</td></tr>
+<tr><td>Add at the end</td><td>O(1) on average</td><td>O(n), or O(1) if you keep a pointer to the last node</td></tr>
+</tbody>
+</table></div>
+<p>In everyday Python you will rarely choose a linked list. A list uses less memory and is faster to read through. Linked lists earn their place inside other structures, where items must be removed from the middle in O(1). You will build one on Day 25, in LRU Cache, with links in both directions.</p>
+<details class="check"><summary><b>Check yourself.</b> Insertion after a known node is O(1). So is inserting a value at position 500 of a linked list O(1)?</summary><div class="d-body"><p>No. You first have to reach node 499 by following links from the head, which is O(n). Only the change of the arrows is O(1). Always count the cost of getting there.</p></div></details>
+<h2 id="save">Technique 1: save before you cut</h2>
+<p>To insert a node after <code>cur</code>, two arrows change. The order matters.</p>
+<div class="ex">before:   [cur] -&gt; [B]
+wanted:   [cur] -&gt; [new] -&gt; [B]</div>
+<div class="codewrap"><pre><code class="py">new.next = cur.next     # first: new points to B
+cur.next = new          # then: cur points to new</code></pre></div>
+<p>If you do the second line first, <code>cur.next</code> no longer leads to B. Nothing points to B any more, and the rest of the list is lost.</p>
+<p>To delete the node after <code>cur</code>, make the arrow jump over it:</p>
+<div class="codewrap"><pre><code class="py">cur.next = cur.next.next</code></pre></div>
+<p><span class="insight">Before you change an arrow, make sure something else still points to what that arrow was pointing to.</span> In practice this means saving <code>cur.next</code> in a variable first.</p>
+<h2 id="dummy">Technique 2: the dummy head</h2>
+<p>Suppose you must delete every node with a certain value. To delete a node, you need to stand on the node <strong>before</strong> it. The head has no node before it, so it seems to need a special case.</p>
+<p>A <strong>dummy head</strong> removes the special case. It is an extra node that you create and place in front of the real head:</p>
+<div class="ex">dummy
+ |
+ v
+[0] -&gt; [5] -&gt; [1] -&gt; [5] -&gt; None
+       real head</div>
+<p>Now every real node has a node before it, including the first.</p>
+<div class="codewrap"><pre><code class="py">def remove_value(head, value):
+    dummy = ListNode(0, head)
+    cur = dummy
+    while cur.next:
+        if cur.next.val == value:
+            cur.next = cur.next.next    # delete it, and stay here: the new next is unchecked
+        else:
+            cur = cur.next
+    return dummy.next                   # the real head, which may have changed</code></pre></div>
+<p><span class="insight">Use a dummy head whenever the first node might be removed, or when you are building a new list from nothing.</span> The value inside the dummy is never used. Always return <code>dummy.next</code>, not <code>head</code>, because the original head may be gone.</p>
+<details class="check"><summary><b>Check yourself.</b> In <code>remove_value</code>, why does <code>cur</code> not move forward after a deletion?</summary><div class="d-body"><p>After the deletion, <code>cur.next</code> is a different node, and nobody has checked it yet. If <code>cur</code> moved onto it, that node could never be deleted. On <code>[5, 5, 1]</code> with value 5, the second 5 would survive.</p></div></details>
+<h2 id="two">Technique 3: two pointers at different speeds or distances</h2>
+<p>You cannot ask a linked list for its length without walking it. Two pointers often avoid the extra walk.</p>
+<p><strong>Different speeds.</strong> <code>slow</code> takes one step while <code>fast</code> takes two. When <code>fast</code> reaches the end, <code>slow</code> has covered half of the distance, so it is in the middle. If the list loops back on itself, <code>fast</code> never reaches the end, and it will meet <code>slow</code> instead. That is the second worked example.</p>
+<p><strong>A fixed gap.</strong> Move one pointer n steps ahead, then move both at the same speed. When the first reaches the end, the second is n steps from the end.</p>
+<div class="ex">gap of 2:   [6] -&gt; [1] -&gt; [8] -&gt; [3] -&gt; [9] -&gt; None
+                           ^             ^
+                         behind        ahead</div>
+<p>Look carefully at the loop condition for a fast pointer:</p>
+<div class="codewrap"><pre><code class="py">while fast and fast.next:
+    slow = slow.next
+    fast = fast.next.next</code></pre></div>
+<p><code>fast.next.next</code> is only safe if <code>fast</code> and <code>fast.next</code> both exist. The order of the test matters too: <code>fast</code> must be checked before <code>fast.next</code>.</p>
+<h2 id="reversal">Technique 4: reversal</h2>
+<p>Reversing a list, or part of one, appears inside many harder questions. It walks the list once and turns each arrow around. It is the first worked example, and you should be able to write it without thinking.</p>
+<h2 id="approach">How to recognise and approach these questions</h2>
+<p>You will always know that a question is about linked lists, because it gives you a <code>head</code>. What you must choose is the technique:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>The question mentions</th><th>Use</th></tr>
+</thead>
+<tbody>
+<tr><td>Removing nodes, merging, building a result list</td><td>Dummy head</td></tr>
+<tr><td>Middle, cycle</td><td>Slow and fast</td></tr>
+<tr><td>&quot;n-th from the end&quot;</td><td>Fixed gap</td></tr>
+<tr><td>Backwards order, palindromes, &quot;from both ends&quot;</td><td>Reverse all or half of the list</td></tr>
+<tr><td>Links to arbitrary nodes</td><td>Hash map from node to node (Day 3)</td></tr>
+</tbody>
+</table></div>
+<p>There is almost always an easy O(n) space solution: copy the nodes into a Python list and use indices. Say it first. The interviewer will usually ask for O(1) space, and that is where the four techniques come in.</p>
+<p>Test every solution on <strong>an empty list, one node, and two nodes</strong>. Most errors have the form <code>&#39;NoneType&#39; object has no attribute &#39;next&#39;</code>, and they appear on those inputs.</p>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-reverse-linked-list">Reverse Linked List</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d9-w1" data-key="d9-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/reverse-linked-list/" target="_blank" rel="noopener">LeetCode 206</a></p><p><strong>The problem.</strong> Given the head of a linked list, reverse the list and return the new head.</p>
+<div class="ex">5 -&gt; 1 -&gt; 8        -&gt;   8 -&gt; 1 -&gt; 5
+7 -&gt; 2             -&gt;   2 -&gt; 7
+(empty)            -&gt;   (empty)</div>
+<p>The list has between 0 and 5,000 nodes.</p>
+<h3>Step 1: clarify</h3>
+<p>Do I change the links of the existing nodes, or create new nodes? Changing the links is expected. Can the list be empty? Yes, and then I return <code>None</code>.</p>
+<h3>Step 2: examples</h3>
+<p>After reversing <code>5 -&gt; 1 -&gt; 8</code>, node 8 is the head and node 5 is the tail. So 5 must point to <code>None</code>. Forgetting that would leave 5 pointing at 1 and 1 pointing at 5, a loop that never ends.</p>
+<h3>Step 3: brute force</h3>
+<p>Copy the values into a Python list, then walk the linked list again and write the values back in reverse. O(n) time, O(n) space.</p>
+<h3>Step 4: optimise</h3>
+<p>The nodes can stay where they are. Only the arrows need to turn around. Stand on a node <code>cur</code>, and let <code>prev</code> be the node before it. One step does this:</p>
+<div class="ex">before:   prev    cur -&gt; following
+after:    prev &lt;- cur    following</div>
+<p>As soon as <code>cur.next</code> points back, the way forward is lost. So save it first. That gives four actions, always in this order: <strong>save, turn, move prev, move cur</strong>.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def reverseList(head):
+    prev = None
+    cur = head
+    while cur:
+        following = cur.next        # save the way forward
+        cur.next = prev             # turn the arrow around
+        prev = cur                  # move both pointers one step
+        cur = following
+    return prev</code></pre></div>
+<p><code>prev</code> starts as <code>None</code>, so the old head automatically becomes a proper tail.</p>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>after step</th><th>prev</th><th>cur</th><th>reversed part</th><th>still to do</th></tr>
+</thead>
+<tbody>
+<tr><td>start</td><td>None</td><td>5</td><td>(empty)</td><td>5, 1, 8</td></tr>
+<tr><td>1</td><td>5</td><td>1</td><td>5</td><td>1, 8</td></tr>
+<tr><td>2</td><td>1</td><td>8</td><td>1, 5</td><td>8</td></tr>
+<tr><td>3</td><td>8</td><td>None</td><td>8, 1, 5</td><td>(empty)</td></tr>
+</tbody>
+</table></div>
+<p><code>cur</code> is <code>None</code>, so the loop ends. Return <code>prev</code>, which is node 8.</p>
+<p>Edge cases: for an empty list the loop does not run and <code>prev</code> is <code>None</code>. For one node, the node points to <code>None</code> and is returned.</p>
+<h3>Step 7: analyse</h3>
+<p>Each node is visited once: <strong>O(n) time, O(1) space</strong>.</p>
+<p><strong>The invariant.</strong> <code>prev</code> is the head of the part already reversed, and <code>cur</code> is the head of the part not yet touched. At the end the second part is empty, so <code>prev</code> holds everything. This is why we return <code>prev</code> and not <code>cur</code>.</p>
+<p>There is also a recursive version, and it uses O(n) space for the call stack. Prefer the loop. With 5,000 nodes, recursion would also pass Python&#39;s default limit of 1,000 nested calls.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;ll walk the list with two pointers, previous and current. At each node I save the next node, point the current one back to the previous one, and move both forward. When current runs out, previous is the new head. That&#39;s linear time and constant space.&quot;</p></div><div class="notes"><label for="note-d9-w1">My notes: what did I miss?</label><textarea id="note-d9-w1" data-note="d9-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-linked-list-cycle">Linked List Cycle</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d9-w2" data-key="d9-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/linked-list-cycle/" target="_blank" rel="noopener">LeetCode 141</a></p><p><strong>The problem.</strong> Given the head of a linked list, return True if the list contains a <strong>cycle</strong>, meaning that by following the links you come back to a node you have already visited. Otherwise return False.</p>
+<div class="ex">3 -&gt; 7 -&gt; 1 -&gt; 4 -&gt; 6          6 links back to 7        -&gt;  True
+     ^              |
+     +--------------+
+
+3 -&gt; 7 -&gt; None                                          -&gt;  False</div>
+<p>The list has between 0 and 10,000 nodes.</p>
+<h3>Step 1: clarify</h3>
+<p>Can values repeat? Yes. So seeing the same <strong>value</strong> twice proves nothing. We have to compare the nodes themselves, which in Python is <code>a is b</code>.</p>
+<h3>Step 2: examples</h3>
+<p>A single node can link to itself, and that is a cycle. The cycle does not have to include the head: above, node 3 is outside it.</p>
+<h3>Step 3: brute force</h3>
+<p>Walk the list and remember every node in a set. If a node is already in the set, there is a cycle.</p>
+<div class="codewrap"><pre><code class="py">def hasCycle(head):
+    seen = set()
+    cur = head
+    while cur:
+        if cur in seen:         # compares nodes, not values
+            return True
+        seen.add(cur)
+        cur = cur.next
+    return False</code></pre></div>
+<p>O(n) time, O(n) space. It is a good first answer. The usual follow-up is &quot;can you use O(1) space?&quot;</p>
+<h3>Step 4: optimise</h3>
+<p>Imagine two runners on a track, one twice as fast as the other. On a straight road, the fast one reaches the end first and they never meet again. On a circular track, the fast one catches up with the slow one from behind.</p>
+<p>So send <code>slow</code> one step at a time and <code>fast</code> two steps. If <code>fast</code> reaches <code>None</code>, there is no cycle. If they stand on the same node, there is one.</p>
+<p><strong>Can <code>fast</code> jump over <code>slow</code> and miss it?</strong> No. <span class="insight">Once both are inside the cycle, the distance from <code>fast</code> forward to <code>slow</code> shrinks by exactly 1 per step, so it must reach 0.</span> <code>fast</code> gains two and <code>slow</code> moves away by one.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def hasCycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            return True
+    return False</code></pre></div>
+<p>The comparison comes <strong>after</strong> the moves. Both pointers start on the head, so comparing first would report a cycle in every list.</p>
+<h3>Step 6: test</h3>
+<p>Trace the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>step</th><th>slow</th><th>fast</th></tr>
+</thead>
+<tbody>
+<tr><td>start</td><td>3</td><td>3</td></tr>
+<tr><td>1</td><td>7</td><td>1</td></tr>
+<tr><td>2</td><td>1</td><td>6</td></tr>
+<tr><td>3</td><td>4</td><td>1</td></tr>
+<tr><td>4</td><td>6</td><td>6</td></tr>
+</tbody>
+</table></div>
+<p>They meet on node 6: return True. In step 3, <code>fast</code> went from 6 to 7 to 1.</p>
+<p>Edge cases: with an empty list or a single node without a cycle, the loop never starts, and the answer is False.</p>
+<h3>Step 7: analyse</h3>
+<p>Without a cycle, <code>fast</code> reaches the end after about n / 2 steps. With one, <code>slow</code> needs at most n steps to enter it, and then the gap, which is smaller than n, closes by 1 each time. <strong>O(n) time, O(1) space.</strong></p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;A set of visited nodes solves it in linear space. To get constant space I&#39;ll use a slow and a fast pointer. If there&#39;s no cycle, fast reaches the end. If there is one, the gap between them shrinks by one each step once both are inside, so they must meet.&quot;</p></div><div class="notes"><label for="note-d9-w2">My notes: what did I miss?</label><textarea id="note-d9-w2" data-note="d9-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>Draw three or four nodes on paper before each one, and mark which arrows change.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-merge-two-sorted-lists">Merge Two Sorted Lists</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d9-p1" data-key="d9-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: dummy head, two lists · <a href="https://leetcode.com/problems/merge-two-sorted-lists/" target="_blank" rel="noopener">LeetCode 21</a></p><p><strong>The problem.</strong> You are given the heads of two linked lists, each sorted in increasing order. Join them into one sorted list by re-linking the existing nodes, and return its head.</p>
+<div class="ex">1 -&gt; 4 -&gt; 6   and   2 -&gt; 3 -&gt; 9 -&gt; 10    -&gt;   1 -&gt; 2 -&gt; 3 -&gt; 4 -&gt; 6 -&gt; 9 -&gt; 10
+(empty)       and   5                    -&gt;   5</div>
+<p>Each list has at most 50 nodes.</p>
+<p><strong>Before you code</strong>: you merged two sorted Python lists on Day 4. What replaces <code>merged.append(...)</code> here?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Keep a pointer <code>tail</code> to the last node of the result. Appending means <code>tail.next = node</code>, then moving <code>tail</code>.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>At the start there is no result yet, so there is no last node. A dummy head gives <code>tail</code> a place to stand. When one list runs out, the other is already linked together and sorted.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> At each step the smallest remaining value is at the front of one of the two lists.</p>
+<p><strong>Brute force.</strong> Collect all values, sort them, and build a new list: O((m + n) log(m + n)) time and O(m + n) space. It ignores that both lists are already sorted.</p>
+<p><strong>Key idea.</strong> The merge from Day 4, with a dummy head so that the first node needs no special case.</p>
+<div class="codewrap"><pre><code class="py">def mergeTwoLists(list1, list2):
+    dummy = ListNode()
+    tail = dummy
+    while list1 and list2:
+        if list1.val &lt;= list2.val:
+            tail.next = list1
+            list1 = list1.next
+        else:
+            tail.next = list2
+            list2 = list2.next
+        tail = tail.next
+    tail.next = list1 or list2          # attach whatever is left, in one step
+    return dummy.next</code></pre></div>
+<p><strong>Why it works.</strong> Everything from <code>dummy.next</code> to <code>tail</code> is sorted and is no bigger than any remaining value. We always add the smaller of the two fronts, so this stays true.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>front of list1</th><th>front of list2</th><th>taken</th><th>result so far</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>2</td><td>1</td><td>1</td></tr>
+<tr><td>4</td><td>2</td><td>2</td><td>1, 2</td></tr>
+<tr><td>4</td><td>3</td><td>3</td><td>1, 2, 3</td></tr>
+<tr><td>4</td><td>9</td><td>4</td><td>1, 2, 3, 4</td></tr>
+<tr><td>6</td><td>9</td><td>6</td><td>1, 2, 3, 4, 6</td></tr>
+<tr><td>None</td><td>9</td><td>the rest of list2</td><td>1, 2, 3, 4, 6, 9, 10</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(m + n) time, O(1) extra space, because the nodes are reused.</p>
+<p><strong>Common mistakes.</strong> Forgetting <code>tail = tail.next</code>, so that each node overwrites the previous one. Copying the leftover nodes with a loop, when one link is enough.</p>
+<p><strong>Follow-up.</strong> &quot;What if there are k sorted lists?&quot; Day 11 solves that with a heap.</p></div></details><div class="notes"><label for="note-d9-p1">My notes: what did I miss?</label><textarea id="note-d9-p1" data-note="d9-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-middle-of-the-linked-list">Middle of the Linked List</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d9-p2" data-key="d9-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: slow and fast · <a href="https://leetcode.com/problems/middle-of-the-linked-list/" target="_blank" rel="noopener">LeetCode 876</a></p><p><strong>The problem.</strong> Return the middle node of a linked list. If there are two middle nodes, return the second one.</p>
+<div class="ex">5 -&gt; 9 -&gt; 2 -&gt; 7 -&gt; 4   -&gt;  the node 2
+5 -&gt; 9 -&gt; 2 -&gt; 7        -&gt;  the node 2   (9 and 2 are both in the middle)</div>
+<p>The list has between 1 and 100 nodes.</p>
+<p><strong>Before you code</strong>: solve it with two passes first. Then remove one of them.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Two passes: count the nodes, then walk n // 2 steps from the head. Check that this gives the second middle when n is even.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>One pass: when a pointer that moves two steps at a time reaches the end, where is a pointer that moves one step at a time?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The answer is the node after n // 2 steps, for odd and even n.</p>
+<p><strong>Brute force.</strong> Count, then walk again. O(n) time and O(1) space, which is already good. The first pass only exists to find n.</p>
+<p><strong>Key idea.</strong> Let <code>fast</code> measure the length while <code>slow</code> covers half of it.</p>
+<div class="codewrap"><pre><code class="py">def middleNode(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    return slow</code></pre></div>
+<p><strong>Why it works.</strong> After k rounds, <code>slow</code> has taken k steps and <code>fast</code> 2k. If n is odd, <code>fast</code> stops on the last node, after n − 1 steps, so k = (n − 1) / 2. If n is even, it stops on <code>None</code>, after n steps, so k = n / 2. Both equal n // 2.</p>
+<p><strong>Trace</strong> both examples.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>list</th><th>after round 1</th><th>after round 2</th></tr>
+</thead>
+<tbody>
+<tr><td>5, 9, 2, 7, 4</td><td>slow 9, fast 2</td><td>slow 2, fast 4 (last node: stop)</td></tr>
+<tr><td>5, 9, 2, 7</td><td>slow 9, fast 2</td><td>slow 2, fast None (stop)</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Writing <code>while fast.next and fast</code> in the wrong order, which fails when <code>fast</code> is <code>None</code>.</p>
+<p><strong>Follow-up.</strong> &quot;Return the <strong>first</strong> middle node instead.&quot; Use <code>while fast.next and fast.next.next</code>. For a non-empty list, <code>slow</code> then stops one node earlier when n is even.</p></div></details><div class="notes"><label for="note-d9-p2">My notes: what did I miss?</label><textarea id="note-d9-p2" data-note="d9-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-remove-nth-node-from-end-of-list">Remove Nth Node From End of List</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d9-p3" data-key="d9-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: fixed gap plus dummy head · <a href="https://leetcode.com/problems/remove-nth-node-from-end-of-list/" target="_blank" rel="noopener">LeetCode 19</a></p><p><strong>The problem.</strong> Remove the n-th node counted from the <strong>end</strong> of a linked list, and return the head. <code>n</code> is always valid. Try to use a single pass.</p>
+<div class="ex">6 -&gt; 1 -&gt; 8 -&gt; 3 -&gt; 9, n = 2   -&gt;   6 -&gt; 1 -&gt; 8 -&gt; 9
+4 -&gt; 7, n = 2                  -&gt;   7       (the head is removed)
+4, n = 1                       -&gt;   (empty)</div>
+<p>The list has between 1 and 30 nodes.</p>
+<p><strong>Before you code</strong>: to remove a node, on which node do you need to stand?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Two passes: find the length L. The node to remove is number L − n counting from 0, and you must stop one node before it.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>One pass: put one pointer n steps ahead of the other and move both together.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Start both on a dummy head. Stop when the leading pointer is on the last node, not past it. Then the other pointer is exactly before the node to remove.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> We need the node <strong>before</strong> the target. If the target is the head, only a dummy can be before it.</p>
+<p><strong>Brute force.</strong> Count the nodes, then walk to the right place: O(n) time in two passes.</p>
+<p><strong>Key idea.</strong> When <code>ahead</code> stands on the last node and <code>behind</code> is n steps back, <code>behind.next</code> is the n-th node from the end.</p>
+<div class="codewrap"><pre><code class="py">def removeNthFromEnd(head, n):
+    dummy = ListNode(0, head)
+    ahead = behind = dummy
+    for _ in range(n):
+        ahead = ahead.next              # open a gap of n
+    while ahead.next:
+        ahead = ahead.next
+        behind = behind.next
+    behind.next = behind.next.next      # skip over the target
+    return dummy.next</code></pre></div>
+<p><strong>Why it works.</strong> The gap never changes while both move. The last node is number 1 from the end, so the node n steps before it is number n + 1, which is the one directly before the target.</p>
+<p><strong>Trace</strong> <code>6 -&gt; 1 -&gt; 8 -&gt; 3 -&gt; 9</code> with n = 2.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>moment</th><th>behind</th><th>ahead</th></tr>
+</thead>
+<tbody>
+<tr><td>after opening the gap</td><td>dummy</td><td>1</td></tr>
+<tr><td>step 1</td><td>6</td><td>8</td></tr>
+<tr><td>step 2</td><td>1</td><td>3</td></tr>
+<tr><td>step 3</td><td>8</td><td>9 (last node: stop)</td></tr>
+</tbody>
+</table></div>
+<p><code>behind.next</code> is node 3. Skip it: 8 now points to 9.</p>
+<p><strong>Complexity.</strong> O(length) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Starting on <code>head</code> without a dummy, which fails when the head is removed. Returning <code>head</code> instead of <code>dummy.next</code>. Looping <code>while ahead</code>, which leaves <code>behind</code> one node too far.</p>
+<p><strong>Follow-up.</strong> &quot;Is one pass really faster than two?&quot; Not in any important way, since both follow about 2 × length links in total. The advantage is that it works when you may read the data only once.</p></div></details><div class="notes"><label for="note-d9-p3">My notes: what did I miss?</label><textarea id="note-d9-p3" data-note="d9-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-reorder-list">Reorder List</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d9-p4" data-key="d9-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: middle, reverse, merge · <a href="https://leetcode.com/problems/reorder-list/" target="_blank" rel="noopener">LeetCode 143</a></p><p><strong>The problem.</strong> Rearrange a linked list so that it takes nodes from both ends in turn: first, last, second, second from last, and so on. Change the links in place. Return nothing.</p>
+<div class="ex">10 -&gt; 20 -&gt; 30 -&gt; 40 -&gt; 50   -&gt;   10 -&gt; 50 -&gt; 20 -&gt; 40 -&gt; 30
+10 -&gt; 20 -&gt; 30 -&gt; 40         -&gt;   10 -&gt; 40 -&gt; 20 -&gt; 30</div>
+<p>The list has between 1 and 50,000 nodes.</p>
+<p><strong>Before you code</strong>: this would be easy with two pointers from opposite ends, but a linked list cannot walk backwards. How could you make the second half readable from its end?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Easy version: put all nodes in a Python list and use <code>lo</code> and <code>hi</code>. That is O(n) extra space. For O(1), look at which half has to be read backwards.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>If the second half were reversed, you would only have to take one node from each half in turn.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Three steps you already know: find the middle (problem 2), cut and reverse the second half (first worked example), then weave the two halves together.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The result alternates between the first half read forwards and the second half read backwards.</p>
+<p><strong>Brute force.</strong> Store the nodes in a Python list and re-link them from both ends: O(n) time, O(n) space.</p>
+<p><strong>Key idea.</strong> <span class="insight">Break a hard list question into small operations you can already write.</span> Middle, reverse and merge are each about five lines.</p>
+<div class="codewrap"><pre><code class="py">def reorderList(head):
+    slow = fast = head                      # 1. find the middle
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+
+    cur = slow.next                         # 2. cut after the middle, reverse the rest
+    slow.next = None
+    prev = None
+    while cur:
+        following = cur.next
+        cur.next = prev
+        prev = cur
+        cur = following
+
+    first, second = head, prev              # 3. weave the two halves together
+    while second:
+        first_next, second_next = first.next, second.next
+        first.next = second
+        second.next = first_next
+        first, second = first_next, second_next</code></pre></div>
+<p><strong>Why it works.</strong> The cut comes after the middle node, so the first half is always at least as long as the second. The weave can therefore stop when the second half runs out, and any leftover node of the first half is already in the right place.</p>
+<p><strong>Trace</strong> <code>10 -&gt; 20 -&gt; 30 -&gt; 40 -&gt; 50</code>. The middle is 30. After the cut and the reversal, the halves are <code>10 -&gt; 20 -&gt; 30</code> and <code>50 -&gt; 40</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>weave step</th><th>list from the head</th><th>first</th><th>second</th></tr>
+</thead>
+<tbody>
+<tr><td>start</td><td>10, 20, 30</td><td>10</td><td>50</td></tr>
+<tr><td>1</td><td>10, 50, 20, 30</td><td>20</td><td>40</td></tr>
+<tr><td>2</td><td>10, 50, 20, 40, 30</td><td>30</td><td>None</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Three passes: O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Not setting <code>slow.next = None</code>, which leaves the halves connected and can create a cycle. Saving only one of the two next nodes before changing the arrows in the weave.</p>
+<p><strong>Follow-up.</strong> &quot;How would you check whether a linked list is a palindrome in O(1) space?&quot; The same first two steps, then compare the halves. You will solve it on Day 14.</p></div></details><div class="notes"><label for="note-d9-p4">My notes: what did I miss?</label><textarea id="note-d9-p4" data-note="d9-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-add-two-numbers">Add Two Numbers</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d9-p5" data-key="d9-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: digit by digit with a carry · <a href="https://leetcode.com/problems/add-two-numbers/" target="_blank" rel="noopener">LeetCode 2</a></p><p><strong>The problem.</strong> Two whole numbers are stored as linked lists, one digit per node, with the <strong>last digit first</strong>. Return their sum as a list in the same form.</p>
+<div class="ex">8 -&gt; 7 -&gt; 4   (478)   and   5 -&gt; 6   (65)    -&gt;   3 -&gt; 4 -&gt; 5   (543)
+9 -&gt; 9        (99)    and   1        (1)     -&gt;   0 -&gt; 0 -&gt; 1   (100)</div>
+<p>Each list has between 1 and 100 nodes. There are no extra zeros in front of a number, except for 0 itself.</p>
+<p><strong>Before you code</strong>: add 478 and 65 on paper. In which direction do you work, and what do you carry?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Addition on paper starts with the last digits, and the lists already start there. Walk both at once. The digit to write is <code>total % 10</code>, and the carry is <code>total // 10</code>.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>When one list is shorter, treat its missing digits as 0. And do not stop while there is still a carry: 99 + 1 has three digits.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is column addition. The order of the digits, which looks strange, is the helpful one.</p>
+<p><strong>Brute force.</strong> Turn both lists into Python integers, add them, and split the result into digits. Python allows integers of any size, but in most languages 100 digits do not fit. The interviewer wants the digit version.</p>
+<p><strong>Key idea.</strong> One loop that continues while either list or the carry has something left.</p>
+<div class="codewrap"><pre><code class="py">def addTwoNumbers(l1, l2):
+    dummy = ListNode()
+    tail = dummy
+    carry = 0
+    while l1 or l2 or carry:
+        total = carry
+        if l1:
+            total += l1.val
+            l1 = l1.next
+        if l2:
+            total += l2.val
+            l2 = l2.next
+        carry = total // 10
+        tail.next = ListNode(total % 10)
+        tail = tail.next
+    return dummy.next</code></pre></div>
+<p><strong>Why it works.</strong> Each round completes one column. The largest possible total is 9 + 9 + 1 = 19, so the carry is always 0 or 1.</p>
+<p><strong>Trace</strong> 478 + 65.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>digit of l1</th><th>digit of l2</th><th>carry in</th><th>total</th><th>digit written</th><th>carry out</th></tr>
+</thead>
+<tbody>
+<tr><td>8</td><td>5</td><td>0</td><td>13</td><td>3</td><td>1</td></tr>
+<tr><td>7</td><td>6</td><td>1</td><td>14</td><td>4</td><td>1</td></tr>
+<tr><td>4</td><td>(none)</td><td>1</td><td>5</td><td>5</td><td>0</td></tr>
+</tbody>
+</table></div>
+<p>The result is <code>3 -&gt; 4 -&gt; 5</code>, which is 543.</p>
+<p><strong>Complexity.</strong> O(max(m, n)) time. The result list has at most max(m, n) + 1 nodes, and there is O(1) space besides it.</p>
+<p><strong>Common mistakes.</strong> Losing the final carry. Looping <code>while l1 and l2</code> and then writing two more loops for the leftovers, which works but gives more places for errors.</p>
+<p><strong>Follow-up.</strong> &quot;What if the first digit comes first?&quot; (LeetCode 445). Reverse both lists, add, and reverse the result. If you may not change the input, use two stacks, which are tomorrow&#39;s topic.</p></div></details><div class="notes"><label for="note-d9-p5">My notes: what did I miss?</label><textarea id="note-d9-p5" data-note="d9-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-copy-list-with-random-pointer">Copy List with Random Pointer</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d9-p6" data-key="d9-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: hash map from old node to new node · <a href="https://leetcode.com/problems/copy-list-with-random-pointer/" target="_blank" rel="noopener">LeetCode 138</a></p><p><strong>The problem.</strong> Each node of a linked list has the usual <code>next</code> link and also a <code>random</code> link, which points to any node of the same list or to <code>None</code>. Make a complete copy: new nodes with the same values, whose links point only to other <strong>new</strong> nodes. Return the head of the copy.</p>
+<div class="ex">next links:      A(7) -&gt; B(3) -&gt; C(5) -&gt; None
+random links:    A -&gt; C,   B -&gt; A,   C -&gt; None
+
+copy:            A'(7) -&gt; B'(3) -&gt; C'(5) -&gt; None
+                 A' -&gt; C',   B' -&gt; A',   C' -&gt; None</div>
+<p>The list has between 0 and 1,000 nodes, and values may repeat.</p>
+<p><strong>Before you code</strong>: start copying at node A. Its random link needs C&#39;, which does not exist yet. How can you get around that?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Separate the work: first create all the new nodes, then fill in their links.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>When you fill in the links, you stand on old node A and see that <code>A.random</code> is C. You need the copy of C. Which structure from Day 3 answers &quot;what is the copy of this node?&quot; in O(1)?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Copying values and <code>next</code> is easy. The difficulty is translating &quot;random points to old C&quot; into &quot;random points to new C&#39;&quot;.</p>
+<p><strong>Brute force.</strong> For each random link, count how many steps the target is from the head, then walk that many steps in the copy: O(n²) time.</p>
+<p><strong>Key idea.</strong> Keep a dictionary from each old node to its copy. The nodes themselves are the keys, not their values, so repeated values cause no trouble.</p>
+<p>LeetCode provides this class:</p>
+<div class="codewrap"><pre><code class="py">class Node:
+    def __init__(self, x, next=None, random=None):
+        self.val = x
+        self.next = next
+        self.random = random</code></pre></div>
+<div class="codewrap"><pre><code class="py">def copyRandomList(head):
+    copy_of = {None: None}                  # so that a None link translates to None
+    cur = head
+    while cur:                              # pass 1: create the nodes
+        copy_of[cur] = Node(cur.val)
+        cur = cur.next
+    cur = head
+    while cur:                              # pass 2: translate the links
+        copy_of[cur].next = copy_of[cur.next]
+        copy_of[cur].random = copy_of[cur.random]
+        cur = cur.next
+    return copy_of[head]</code></pre></div>
+<p><strong>Why it works.</strong> After pass 1 every old node has a copy, so in pass 2 every lookup succeeds, whether the link points forwards, backwards or to the node itself.</p>
+<p><strong>Trace</strong> pass 2 on the example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>old node</th><th>next, translated</th><th>random, translated</th></tr>
+</thead>
+<tbody>
+<tr><td>A</td><td>B becomes B&#39;</td><td>C becomes C&#39;</td></tr>
+<tr><td>B</td><td>C becomes C&#39;</td><td>A becomes A&#39;</td></tr>
+<tr><td>C</td><td>None stays None</td><td>None stays None</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(n) space for the dictionary.</p>
+<p><strong>Common mistakes.</strong> Using values as dictionary keys, which breaks when values repeat. Setting <code>copy.random = cur.random</code>, which points from the copy back into the original list.</p>
+<p><strong>Follow-up.</strong> &quot;Can you avoid the dictionary?&quot; Yes. Place each copy directly after its original: A, A&#39;, B, B&#39;, C, C&#39;. Then the copy of any node is simply <code>node.next</code>. Set the random links with <code>cur.next.random = cur.random.next</code> when <code>cur.random</code> is not <code>None</code>, then separate the two lists. O(1) extra space, but more ways to go wrong. The same dictionary idea copies a graph on Day 15.</p></div></details><div class="notes"><label for="note-d9-p6">My notes: what did I miss?</label><textarea id="note-d9-p6" data-note="d9-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li><code>cur = cur.next</code> moves a variable. <code>cur.next = x</code> changes the list.</li>
+<li>Save the next node <strong>before</strong> you change the arrow that leads to it.</li>
+<li>Use a dummy head when the first node may change, and return <code>dummy.next</code>.</li>
+<li>Slow and fast pointers find the middle and detect cycles. Loop <code>while fast and fast.next</code>.</li>
+<li>A gap of n finds the n-th node from the end.</li>
+<li>Reversal in four actions: save, turn, move <code>prev</code>, move <code>cur</code>. Return <code>prev</code>.</li>
+<li>Test with zero, one and two nodes.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Technique</th><th>Time / extra space</th></tr>
+</thead>
+<tbody>
+<tr><td>Reverse Linked List</td><td>save, turn, move</td><td>O(n) / O(1)</td></tr>
+<tr><td>Linked List Cycle</td><td>slow and fast</td><td>O(n) / O(1)</td></tr>
+<tr><td>Merge Two Sorted Lists</td><td>dummy head and tail</td><td>O(m + n) / O(1)</td></tr>
+<tr><td>Middle of the Linked List</td><td>slow and fast</td><td>O(n) / O(1)</td></tr>
+<tr><td>Remove Nth Node From End</td><td>gap and dummy head</td><td>O(n) / O(1)</td></tr>
+<tr><td>Reorder List</td><td>middle, reverse, weave</td><td>O(n) / O(1)</td></tr>
+<tr><td>Add Two Numbers</td><td>dummy head and carry</td><td>O(max(m, n)) / O(1)</td></tr>
+<tr><td>Copy List with Random Pointer</td><td>dictionary old to new</td><td>O(n) / O(n)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why does reading item number i cost O(n) in a linked list and O(1) in a Python list?</summary><div class="d-body"><p>A Python list stores its items side by side, so the place of item i can be calculated. A linked list only knows the next node, so you must follow i links from the head.</p></div></details>
+<details class="q"><summary>What is a dummy head, and when do you use one?</summary><div class="d-body"><p>An extra node placed before the real head. Use it when the first node may be removed, or when you build a new list, so that the first node needs no special case.</p></div></details>
+<details class="q"><summary>In reversal, what are the four actions inside the loop, in order?</summary><div class="d-body"><p>Save <code>cur.next</code>. Point <code>cur.next</code> at <code>prev</code>. Move <code>prev</code> to <code>cur</code>. Move <code>cur</code> to the saved node.</p></div></details>
+<details class="q"><summary>After the reversal loop ends, why do you return <code>prev</code>?</summary><div class="d-body"><p><code>cur</code> is <code>None</code>, because it has walked off the end. <code>prev</code> is the last node visited, which is the head of the reversed list.</p></div></details>
+<details class="q"><summary>Why is a slow and a fast pointer guaranteed to meet inside a cycle?</summary><div class="d-body"><p>Once both are in the cycle, the distance from fast forward to slow shrinks by exactly 1 each step. So it reaches 0 and cannot skip past it.</p></div></details>
+<details class="q"><summary>Why must the loop condition be <code>while fast and fast.next</code>, in that order?</summary><div class="d-body"><p>The body reads <code>fast.next.next</code>, so both must exist. If <code>fast</code> is <code>None</code>, checking <code>fast.next</code> first would raise an error.</p></div></details>
+<details class="q"><summary>How do you remove the n-th node from the end in one pass?</summary><div class="d-body"><p>From a dummy head, move one pointer n steps ahead. Move both until the leading one is on the last node. The other is then just before the node to remove.</p></div></details>
+<details class="q"><summary>In Copy List with Random Pointer, why are the dictionary keys nodes and not values?</summary><div class="d-body"><p>Values may repeat, so a value does not identify one node. Each node object is unique.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write Reverse Linked List from memory until you can do it in two minutes, without looking at the order of the four lines.</li>
+<li>Re-code Linked List Cycle and explain aloud why the pointers cannot miss each other.</li>
+<li>Solve Reorder List again from a blank file, as three separate steps.</li>
+<li>Add to your mistake log. If you lost part of a list, draw the arrow that you changed too early.</li>
+<li>Tomorrow: stacks and queues, where the whole point is to limit which end you may touch.</li>
+</ol>

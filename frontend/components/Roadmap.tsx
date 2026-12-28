@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { lessonHref, problemKeys, readLesson } from "@/lib/course";
 import { roadmap } from "@/lib/roadmap";
+import { DayProgress } from "./Progress";
 
 export function Roadmap() {
   return (
@@ -14,10 +17,17 @@ export function Roadmap() {
             {week.days.map((day) => (
               <li key={day.day}>
                 <span className="day-number">{day.day}</span>
-                <span>{day.title}</span>
-                <span className={day.written ? "badge badge-ok" : "badge"}>
-                  {day.written ? "Written" : "Planned"}
-                </span>
+                {day.written ? (
+                  <>
+                    <Link href={lessonHref(day.day)}>{day.title}</Link>
+                    <DayProgress keys={problemKeys(readLesson(day.day))} />
+                  </>
+                ) : (
+                  <>
+                    <span>{day.title}</span>
+                    <span className="badge">Planned</span>
+                  </>
+                )}
               </li>
             ))}
           </ol>

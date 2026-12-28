@@ -1,0 +1,477 @@
+<header class="hero"><p class="kicker">Week 3 · Day 20 of 30</p><h1>Greedy algorithms and intervals</h1><p class="lead">Learn when you may take the best-looking choice and never look back, how to prove it is safe, and how sorting turns interval problems into one simple pass.</p></header><p>Yesterday&#39;s DP compared every possible choice at each step. Greedy algorithms do the opposite: they make one choice, keep it for ever, and move on. That makes them short and fast. It also makes them easy to get wrong, because a greedy answer can look right and still be wrong.</p>
+<p>So today has two halves. The first is about knowing when greedy is allowed. The second is about intervals, the kind of problem where greedy appears most often in interviews.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Jump Game</td><td>Medium</td><td>LeetCode 55</td></tr><tr><td>Example 2</td><td>Merge Intervals</td><td>Medium</td><td>LeetCode 56</td></tr><tr><td>Problem 1</td><td>Insert Interval</td><td>Medium</td><td>LeetCode 57</td></tr><tr><td>Problem 2</td><td>Non-overlapping Intervals</td><td>Medium</td><td>LeetCode 435</td></tr><tr><td>Problem 3</td><td>Meeting Rooms II</td><td>Medium</td><td>LeetCode 253</td></tr><tr><td>Problem 4</td><td>Gas Station</td><td>Medium</td><td>LeetCode 134</td></tr><tr><td>Problem 5</td><td>Jump Game II</td><td>Medium</td><td>LeetCode 45</td></tr><tr><td>Problem 6</td><td>Partition Labels</td><td>Medium</td><td>LeetCode 763</td></tr></table></div>
+<h2 id="greedy">What greedy means</h2>
+<p>A <strong>greedy algorithm</strong> builds an answer step by step. At each step it takes the choice that looks best right now, by some simple rule, and never changes its mind.</p>
+<p>You have already used it. In Is Subsequence (Day 7) you matched each letter with the first copy you met. In Container With Most Water (Day 4) you threw away the shorter line. Each time there was a reason why the quick decision could not hurt.</p>
+<p><strong>Example where it works.</strong> You have some tasks, one hour to spend, and want to finish as many tasks as possible. Do the shortest first. A longer task uses more time and counts the same, so it is never a better first choice.</p>
+<h2 id="fails">Where greedy fails</h2>
+<p>You must pay 6 using as few coins as possible. The coins are 1, 3 and 4. The natural rule is &quot;always take the largest coin that fits&quot;.</p>
+<div class="ex">greedy:   4, then 1, then 1     -&gt;  3 coins
+better:   3, then 3             -&gt;  2 coins</div>
+<p>Taking the 4 looked best. But it left 2, which is expensive to pay. The rule looked only at the present, and the cost appeared later.</p>
+<p>With coins 1, 5, 10 and 25, the same rule always gives the fewest coins. So the rule is right for some coin values and wrong for others. <span class="insight">A greedy rule is a claim that needs a reason, not a method you may assume works.</span></p>
+<p>When a greedy rule fails, the usual replacement is DP. DP tries every choice, so it cannot be fooled. That is why Coin Change was a DP problem on Day 18.</p>
+<div class="note"><p class="lbl">Try to break it first</p><p>Before you trust a greedy rule, spend one minute looking for a small input where it fails. Try ties, one very long item, and two medium items against one large one. If you find a counterexample, you have saved yourself 20 minutes. If you do not, you are ready to look for a proof.</p></div>
+<details class="check"><summary><b>Check yourself.</b> You want to fill a bag that holds 10 kg with items that cannot be cut: 6 kg worth 60, and two items of 5 kg worth 45 each. The rule &quot;take the best value per kg first&quot; picks which items? Is that best?</summary><div class="d-body"><p>The 6 kg item has 10 per kg and the others have 9 per kg, so the rule takes the 6 kg item. Then nothing else fits: total 60. The two 5 kg items give 90. The rule fails, and this is 0/1 knapsack from Day 19.</p></div></details>
+<h2 id="exchange">The exchange argument, in plain words</h2>
+<p>How do you show that a greedy rule is right? The standard proof is called an <strong>exchange argument</strong>:</p>
+<ol>
+<li>Imagine somebody hands you a best possible answer.</li>
+<li>Look at the first place where it differs from the greedy choice.</li>
+<li>Show that you can <strong>swap</strong> in the greedy choice there without making the answer worse.</li>
+<li>Repeat. In the end their answer has become the greedy answer, and it is still a best one.</li>
+</ol>
+<p>You never have to show that greedy is the <em>only</em> best answer. <span class="insight">You show only that switching to the greedy choice costs nothing.</span></p>
+<p><strong>A real example.</strong> You have a list of meetings and one room. Hold as many meetings as possible, with no overlap. Which rule should you use? Here are three that sound sensible.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Rule</th><th>A case that breaks it</th></tr>
+</thead>
+<tbody>
+<tr><td>Earliest start first</td><td>(1, 10), (2, 4), (5, 7): it takes the long one and holds 1 meeting. 2 are possible</td></tr>
+<tr><td>Shortest first</td><td>(1, 5), (4, 7), (6, 10): it takes the middle one and holds 1. 2 are possible</td></tr>
+<tr><td><strong>Earliest end first</strong></td><td>None</td></tr>
+</tbody>
+</table></div>
+<p>Now the exchange argument for &quot;earliest end first&quot;. Let G be the meeting that ends earliest. Take any best plan, and let F be the first meeting in it. G ends no later than F. So replace F with G: everything that came after F still starts after G has ended. The plan is still valid and has the same number of meetings. So some best plan starts with G. The same argument then works for the time that is left.</p>
+<p>In words you can use in an interview: &quot;Finishing earliest leaves the most room for everything else.&quot;</p>
+<h2 id="overlap">Intervals: the overlap test</h2>
+<p>An <strong>interval</strong> is a pair <code>[start, end]</code>: a meeting, a booking, a range of numbers. When do two intervals overlap? There are many ways in which they can, but only two in which they do not: one ends before the other starts.</p>
+<div class="ex">no overlap:    a: |-----|                a:          |-----|
+               b:         |----|         b: |----|
+
+overlap:       everything else</div>
+<p>So test for the opposite. <span class="insight">Two intervals overlap when each one starts before the other ends.</span></p>
+<div class="codewrap"><pre><code class="py">def overlaps(a, b):
+    return a[0] &lt; b[1] and b[0] &lt; a[1]
+
+def intersection(a, b):                     # the part that they share
+    return [max(a[0], b[0]), min(a[1], b[1])]</code></pre></div>
+<p>The shared part starts at the <strong>later</strong> start and finishes at the <strong>earlier</strong> end.</p>
+<div class="note warn"><p class="lbl">Do touching intervals overlap?</p><p>Is <code>[1, 3]</code> in conflict with <code>[3, 5]</code>? For meetings, usually not: one ends exactly when the next begins, so use <code>&lt;</code>. For merging ranges, usually yes, so use <code>&lt;=</code>. Both kinds appear today. Ask in the interview, and choose the sign on purpose.</p></div>
+<h2 id="sort">Sort by start, or sort by end?</h2>
+<p>Almost every interval problem begins with a sort. In sorted order you compare each interval only with a small summary of the past, instead of with every other interval. That turns O(n²) into O(n log n).</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Sort by</th><th>Use it to</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td>Start</td><td>Merge, insert, or assign rooms</td><td>You meet intervals in the order they begin, so anything that joins the current group comes next</td></tr>
+<tr><td>End</td><td>Keep as many as possible, or remove as few as possible</td><td>The one that ends first leaves the most room</td></tr>
+</tbody>
+</table></div>
+<p>After sorting by start, <strong>merging</strong> is one pass. Keep the last merged interval. If the next one starts before it ends, they join, and the end becomes the larger of the two ends. If not, a new group begins. The second worked example is exactly this.</p>
+<details class="check"><summary><b>Check yourself.</b> After sorting by start, why is it enough to compare the next interval with the last merged one only?</summary><div class="d-body"><p>Earlier merged intervals end before the last merged one starts. The next interval starts at or after the start of the last one, so it is past all the earlier groups too.</p></div></details>
+<h2 id="rooms">Counting how many overlap at once</h2>
+<p>&quot;How many meeting rooms do we need?&quot; means &quot;what is the largest number of meetings running at the same moment?&quot; Take five meetings, with hours written as numbers:</p>
+<div class="ex">hour      9    10    11    12    13    14    15
+A         |----------------|
+B              |-----|
+C                    |-----------|
+D                    |-----------------|
+E                                |-----------|
+
+running      1    2     3     2     2     1</div>
+<p>There are two ways to count, and both are worth knowing.</p>
+<p><strong>A heap of end times.</strong> Go through the meetings by start time. The heap (Day 11) holds the end time of each room in use, with the earliest end on top. When a meeting starts, look at the top. If that room is already free, reuse it. If not, open a new room. No other room can be free if the earliest one is not.</p>
+<p><strong>Start and end events.</strong> Split each meeting into two events: +1 at its start and −1 at its end. Sort all the events by time and keep a running count. The largest count is the answer. This is the difference array from Day 6, with sorted times instead of a list position for every hour.</p>
+<p>With events, ties matter. At hour 11, meeting B ends and C begins, and they can share a room. So the −1 must come before the +1. Sorting pairs <code>(time, change)</code> does that for you, because −1 is smaller than +1.</p>
+<h2 id="recognise">Recognising these problems</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>Signal</th><th>Think of</th></tr>
+</thead>
+<tbody>
+<tr><td>&quot;Merge&quot;, &quot;overlapping ranges&quot;, &quot;free time&quot;</td><td>Sort by start, one pass</td></tr>
+<tr><td>&quot;Fewest to remove&quot;, &quot;most that fit&quot;</td><td>Sort by end, greedy</td></tr>
+<tr><td>&quot;How many at the same time&quot;</td><td>Heap of ends, or events</td></tr>
+<tr><td>&quot;Can you reach the end&quot;, &quot;fewest jumps&quot;</td><td>Keep the farthest reachable position</td></tr>
+<tr><td>&quot;Fewest&quot;, but a simple rule has a counterexample</td><td>DP (Days 18 and 19)</td></tr>
+</tbody>
+</table></div>
+<h2 id="worked">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-jump-game">Jump Game</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d20-w1" data-key="d20-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: greedy, keep the farthest reachable position · <a href="https://leetcode.com/problems/jump-game/" target="_blank" rel="noopener">LeetCode 55</a></p><p><strong>The problem.</strong> You stand on index 0 of a list. The number <code>nums[i]</code> is the <strong>longest</strong> jump you may make from index <code>i</code>; shorter jumps are allowed too. Return <code>True</code> if you can reach the last index.</p>
+<div class="ex">[2, 0, 3, 1, 0, 4]   -&gt;  True      (0 -&gt; 2 -&gt; 5)
+[1, 2, 0, 0, 5]      -&gt;  False     (you get as far as index 3 and are stuck on a 0)
+[0]                  -&gt;  True      (you are already there)</div>
+<p>The list has up to 10,000 numbers, each zero or more.</p>
+<h3>Step 1: clarify</h3>
+<p>Must I land exactly on the last index? Reaching it is enough, and since shorter jumps are allowed, being able to go past it means you can also land on it.</p>
+<h3>Step 2: examples</h3>
+<p>In the second example, every route ends at index 3. The value there is 0, so the 5 at the end is never reached. Zeros are the only danger.</p>
+<h3>Step 3: brute force</h3>
+<p>From each index, try every jump length with recursion: exponential. With DP, <code>can[i]</code> = &quot;can I reach index i?&quot;, and each index checks all the earlier ones: O(n²).</p>
+<h3>Step 4: optimise</h3>
+<p>What does the DP recompute? It asks about each index separately, but look at the shape of the answer. If you can reach index 7, you can reach everything before it, because each jump may be shorter. So the reachable part is always one block from 0 up to some point. <strong>One number describes it: the farthest reachable index.</strong></p>
+<p>Walk from left to right. If the current index is beyond <code>farthest</code>, you are stuck. Otherwise, update <code>farthest</code> with <code>i + nums[i]</code>.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def canJump(nums):
+    farthest = 0
+    for i, jump in enumerate(nums):
+        if i &gt; farthest:
+            return False                    # nothing can reach this index
+        farthest = max(farthest, i + jump)
+    return True</code></pre></div>
+<h3>Step 6: test</h3>
+<p>Trace <code>[1, 2, 0, 0, 5]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>nums[i]</th><th>farthest before</th><th>reachable?</th><th>farthest after</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>1</td><td>0</td><td>yes</td><td>1</td></tr>
+<tr><td>1</td><td>2</td><td>1</td><td>yes</td><td>3</td></tr>
+<tr><td>2</td><td>0</td><td>3</td><td>yes</td><td>3</td></tr>
+<tr><td>3</td><td>0</td><td>3</td><td>yes</td><td>3</td></tr>
+<tr><td>4</td><td>5</td><td>3</td><td>no</td><td>return False</td></tr>
+</tbody>
+</table></div>
+<p>Edge case: a single element. The loop looks at index 0, which is reachable, and returns <code>True</code> even if the value is 0.</p>
+<h3>Step 7: analyse</h3>
+<p>O(n) time, O(1) space.</p>
+<p>Why is it safe? We never choose a jump at all. We track everything that any choice could reach, so no option is lost.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;If I can reach an index, I can reach every index before it, so the reachable part is one block. I only need its right edge. I scan left to right, extend the edge with i plus nums of i, and fail if I ever step past it. That&#39;s linear time and constant space.&quot;</p></div><div class="notes"><label for="note-d20-w1">My notes: what did I miss?</label><textarea id="note-d20-w1" data-note="d20-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-merge-intervals">Merge Intervals</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d20-w2" data-key="d20-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: sort by start, one pass · <a href="https://leetcode.com/problems/merge-intervals/" target="_blank" rel="noopener">LeetCode 56</a></p><p><strong>The problem.</strong> You are given a list of intervals <code>[start, end]</code> in any order. Join all those that overlap, and return a list of intervals that do not overlap and cover the same ranges. Intervals that touch, such as <code>[1, 4]</code> and <code>[4, 6]</code>, are joined too.</p>
+<div class="ex">[[6, 9], [1, 4], [3, 5], [12, 14], [7, 8]]   -&gt;  [[1, 5], [6, 9], [12, 14]]
+[[1, 4], [4, 6]]                             -&gt;  [[1, 6]]</div>
+<p>There are up to 10,000 intervals.</p>
+<h3>Step 1: clarify</h3>
+<p>Is the input sorted? No. Do touching intervals join? Yes. May I change the input? Ask; the code below copies what it changes.</p>
+<h3>Step 2: examples</h3>
+<p><code>[7, 8]</code> lies completely inside <code>[6, 9]</code>. The result must end at 9, not 8. Always test an interval inside another one, because it catches the most common bug.</p>
+<h3>Step 3: brute force</h3>
+<p>Compare every pair, join those that overlap, and repeat until nothing changes. Even one round is O(n²).</p>
+<h3>Step 4: optimise</h3>
+<p>The search for a partner is the waste. After sorting by start, partners stand next to each other. Keep the last merged interval, and for each new interval there are two cases:</p>
+<ul>
+<li>It starts at or before the last end: join them. The new end is the <strong>larger</strong> of the two.</li>
+<li>It starts after the last end: there is a gap, and no later interval can fill it, since they start even later. Begin a new one.</li>
+</ul>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def merge(intervals):
+    merged = []
+    for start, end in sorted(intervals):            # sorts by start
+        if merged and start &lt;= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end) # join: keep the later end
+        else:
+            merged.append([start, end])             # a gap: begin a new interval
+    return merged</code></pre></div>
+<h3>Step 6: test</h3>
+<p>Sorted: <code>[1, 4], [3, 5], [6, 9], [7, 8], [12, 14]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Interval</th><th>Last end</th><th>Action</th><th>merged</th></tr>
+</thead>
+<tbody>
+<tr><td>[1, 4]</td><td>none</td><td>new</td><td>[1, 4]</td></tr>
+<tr><td>[3, 5]</td><td>4</td><td>3 ≤ 4: join</td><td>[1, 5]</td></tr>
+<tr><td>[6, 9]</td><td>5</td><td>gap: new</td><td>[1, 5], [6, 9]</td></tr>
+<tr><td>[7, 8]</td><td>9</td><td>7 ≤ 9: join, end stays 9</td><td>[1, 5], [6, 9]</td></tr>
+<tr><td>[12, 14]</td><td>9</td><td>gap: new</td><td>[1, 5], [6, 9], [12, 14]</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: one interval returns itself. An empty list returns an empty list, because <code>merged and ...</code> protects the first access.</p>
+<h3>Step 7: analyse</h3>
+<p>Sorting costs O(n log n) and the pass costs O(n): O(n log n) time. O(n) space for the sorted copy and the result.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;After sorting by start, an interval can only join the last group, because earlier groups have already ended. So I make one pass: if it starts before the last end, I extend that end to the larger of the two, otherwise I open a new group. The sort dominates at n log n.&quot;</p></div><div class="notes"><label for="note-d20-w2">My notes: what did I miss?</label><textarea id="note-d20-w2" data-note="d20-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>For each one, write a sentence that says <strong>why the greedy choice is safe</strong> before you code.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-insert-interval">Insert Interval</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d20-p1" data-key="d20-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: intervals already sorted, three phases · <a href="https://leetcode.com/problems/insert-interval/" target="_blank" rel="noopener">LeetCode 57</a></p><p><strong>The problem.</strong> <code>intervals</code> is sorted by start, and none of them overlap. Insert <code>newInterval</code>, joining whatever it touches, and return a list that is still sorted and free of overlaps.</p>
+<div class="ex">[[1, 2], [4, 6], [8, 10], [13, 15]],  new [5, 9]   -&gt;  [[1, 2], [4, 10], [13, 15]]
+[[3, 5]],                             new [6, 7]   -&gt;  [[3, 5], [6, 7]]
+[],                                   new [2, 4]   -&gt;  [[2, 4]]</div>
+<p>There are up to 10,000 intervals.</p>
+<p>Before you code: you could add the new interval and call <code>merge</code>. What does that cost, and which fact about the input does it ignore?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Divide the existing intervals into three groups: those completely before the new one, those that overlap it, and those completely after.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>&quot;Before&quot; means its end is less than the new start. &quot;After&quot; means its start is greater than the new end. Copy both groups unchanged.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>For the middle group, grow the new interval: take the smaller start and the larger end. Add it to the result once, when the middle group is finished.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The list is already sorted, so no sort is needed.</p>
+<p><strong>Brute force.</strong> Append the interval and merge as before: O(n log n). It is correct, and a good first answer.</p>
+<p><strong>Key idea.</strong> One pass with three phases. The input is sorted, so the groups come in order.</p>
+<div class="codewrap"><pre><code class="py">def insert(intervals, newInterval):
+    start, end = newInterval
+    result = []
+    i, n = 0, len(intervals)
+    while i &lt; n and intervals[i][1] &lt; start:        # completely before
+        result.append(intervals[i])
+        i += 1
+    while i &lt; n and intervals[i][0] &lt;= end:         # overlaps: absorb it
+        start = min(start, intervals[i][0])
+        end = max(end, intervals[i][1])
+        i += 1
+    result.append([start, end])
+    result.extend(intervals[i:])                    # completely after
+    return result</code></pre></div>
+<p><strong>Why it works.</strong> When the first loop stops, the current interval ends at or after the new start. So in the second loop only one side of the overlap test is left to check. As the new interval grows, <code>end</code> can grow, but it never reaches an interval that the loop would miss, because the test uses the updated <code>end</code>.</p>
+<p><strong>Trace</strong> the first example, new <code>[5, 9]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Interval</th><th>Phase</th><th>New interval after</th></tr>
+</thead>
+<tbody>
+<tr><td>[1, 2]</td><td>before: copy</td><td>[5, 9]</td></tr>
+<tr><td>[4, 6]</td><td>overlap</td><td>[4, 9]</td></tr>
+<tr><td>[8, 10]</td><td>overlap</td><td>[4, 10]</td></tr>
+<tr><td>[13, 15]</td><td>after: add [4, 10], then copy the rest</td><td></td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(n) for the output.</p>
+<p><strong>Common mistakes.</strong> Adding the new interval inside the loop, so that it is lost when it belongs at the end. Using <code>&lt;</code> in the second loop, which does not join intervals that touch.</p>
+<p><strong>Follow-up.</strong> &quot;Could binary search help?&quot; It finds the first overlap in O(log n), but building the new list is still O(n). It would help only if you do not need to copy.</p></div></details><div class="notes"><label for="note-d20-p1">My notes: what did I miss?</label><textarea id="note-d20-p1" data-note="d20-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-non-overlapping-intervals">Non-overlapping Intervals</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d20-p2" data-key="d20-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: sort by end, keep as many as possible · <a href="https://leetcode.com/problems/non-overlapping-intervals/" target="_blank" rel="noopener">LeetCode 435</a></p><p><strong>The problem.</strong> Return the smallest number of intervals you must remove so that the rest do not overlap. Intervals that only touch, such as <code>[2, 4]</code> and <code>[4, 6]</code>, do <strong>not</strong> overlap here.</p>
+<div class="ex">[[1, 10], [2, 4], [3, 5], [5, 7], [6, 8]]   -&gt;  3     (keep [2, 4] and [5, 7])
+[[2, 4], [4, 6]]                            -&gt;  0
+[[1, 3], [1, 3]]                            -&gt;  1</div>
+<p>There are up to 100,000 intervals, so O(n²) is too slow.</p>
+<p>Before you code: turn the question around. Removing as few as possible is the same as keeping how many?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Removed = total − kept, so keep as many as possible. The lesson proves which rule does that.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Sort by end. Go through the list and keep an interval if it starts at or after the end of the last one you kept.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is the one-room meeting problem from the lesson, with the count turned around.</p>
+<p><strong>Brute force.</strong> Try every subset, 2ⁿ. A DP over sorted intervals takes O(n²), which is still too slow for 100,000.</p>
+<p><strong>Key idea.</strong> Keep the interval that ends first. It leaves the most room for the others.</p>
+<div class="codewrap"><pre><code class="py">def eraseOverlapIntervals(intervals):
+    kept = 0
+    last_end = float("-inf")
+    for start, end in sorted(intervals, key=lambda pair: pair[1]):
+        if start &gt;= last_end:               # touching is allowed
+            kept += 1
+            last_end = end
+    return len(intervals) - kept</code></pre></div>
+<p><strong>Why it works.</strong> The exchange argument: in any best plan, replace the first interval with the one that ends earliest. It ends no later, so nothing after it is disturbed, and the count is the same.</p>
+<p><strong>Trace</strong> the first example, sorted by end.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Interval</th><th>last_end before</th><th>Keep?</th><th>kept</th></tr>
+</thead>
+<tbody>
+<tr><td>[2, 4]</td><td>−∞</td><td>yes</td><td>1</td></tr>
+<tr><td>[3, 5]</td><td>4</td><td>no</td><td>1</td></tr>
+<tr><td>[5, 7]</td><td>4</td><td>yes</td><td>2</td></tr>
+<tr><td>[6, 8]</td><td>7</td><td>no</td><td>2</td></tr>
+<tr><td>[1, 10]</td><td>7</td><td>no</td><td>2</td></tr>
+</tbody>
+</table></div>
+<p>5 − 2 = 3.</p>
+<p><strong>Complexity.</strong> O(n log n) time for the sort. O(n) space for the sorted copy.</p>
+<p><strong>Common mistakes.</strong> Sorting by start and always keeping the earlier one, which keeps <code>[1, 10]</code> and removes 4. Using <code>&gt;</code> instead of <code>&gt;=</code>.</p>
+<p><strong>Follow-up.</strong> &quot;Can you do it sorted by start?&quot; Yes. When two overlap, remove the one that ends later, by setting <code>last_end = min(last_end, end)</code>. It is the same idea in a different order.</p></div></details><div class="notes"><label for="note-d20-p2">My notes: what did I miss?</label><textarea id="note-d20-p2" data-note="d20-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-meeting-rooms-ii">Meeting Rooms II</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d20-p3" data-key="d20-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: most intervals running at once · <a href="https://leetcode.com/problems/meeting-rooms-ii/" target="_blank" rel="noopener">LeetCode 253</a></p><p><strong>The problem.</strong> Each meeting is a pair <code>[start, end]</code>. Return the smallest number of rooms that can hold all the meetings. A meeting may start in a room at the exact moment another one ends there. (On LeetCode this problem needs a subscription. You can practise it here in full.)</p>
+<div class="ex">[[9, 12], [10, 11], [11, 13], [11, 14], [13, 15]]   -&gt;  3
+[[1, 2], [2, 3], [3, 4]]                            -&gt;  1
+[]                                                  -&gt;  0</div>
+<p>There are up to 10,000 meetings.</p>
+<p>Before you code: read the section on counting overlaps again, close it, and choose one of the two methods.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Go through the meetings in order of start time. When one begins, which room should you check first?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The one that becomes free earliest. Keep the end times of all rooms in a min-heap. If the smallest end is at or before the new start, replace it with the new end. Otherwise push the new end.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>At the end, the size of the heap is the number of rooms you opened.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The answer is the largest number of meetings running at the same time.</p>
+<p><strong>Brute force.</strong> The count can only reach a new maximum at the start of a meeting. So for each start, count the meetings running then: O(n²).</p>
+<p><strong>Key idea 1: a heap of end times.</strong></p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+def minMeetingRooms(intervals):
+    ends = []                                   # end time of each room, earliest on top
+    for start, end in sorted(intervals):
+        if ends and ends[0] &lt;= start:
+            heapq.heapreplace(ends, end)        # that room is free: reuse it
+        else:
+            heapq.heappush(ends, end)           # every room is busy: open a new one
+    return len(ends)</code></pre></div>
+<p><code>heapreplace</code> pops the smallest value and pushes a new one in a single step.</p>
+<p><strong>Key idea 2: start and end events.</strong></p>
+<div class="codewrap"><pre><code class="py">def minMeetingRooms(intervals):
+    events = []
+    for start, end in intervals:
+        events.append((start, 1))
+        events.append((end, -1))
+    running = most = 0
+    for _, change in sorted(events):            # at equal times, -1 comes before +1
+        running += change
+        most = max(most, running)
+    return most</code></pre></div>
+<p><strong>Why it works.</strong> A new room opens only when the earliest end is still in the future, so every existing room is busy. At that moment, that many meetings really do overlap, and no plan could use fewer rooms.</p>
+<p><strong>Trace</strong> the heap version on the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Meeting</th><th>Earliest end</th><th>Action</th><th>Ends in the heap (sorted)</th></tr>
+</thead>
+<tbody>
+<tr><td>[9, 12]</td><td>none</td><td>new room</td><td>12</td></tr>
+<tr><td>[10, 11]</td><td>12</td><td>new room</td><td>11, 12</td></tr>
+<tr><td>[11, 13]</td><td>11</td><td>reuse</td><td>12, 13</td></tr>
+<tr><td>[11, 14]</td><td>12</td><td>new room</td><td>12, 13, 14</td></tr>
+<tr><td>[13, 15]</td><td>12</td><td>reuse</td><td>13, 14, 15</td></tr>
+</tbody>
+</table></div>
+<p>3 rooms.</p>
+<p><strong>Complexity.</strong> O(n log n) time and O(n) space for both methods.</p>
+<p><strong>Common mistakes.</strong> Sorting by end time in the heap version. Letting +1 come before −1 at equal times, which gives 2 for the second example.</p>
+<p><strong>Follow-up.</strong> &quot;Which room does each meeting get?&quot; Store pairs <code>(end, room number)</code> in the heap. The event method cannot tell you that.</p></div></details><div class="notes"><label for="note-d20-p3">My notes: what did I miss?</label><textarea id="note-d20-p3" data-note="d20-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-gas-station">Gas Station</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d20-p4" data-key="d20-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: greedy, skip starts that cannot work · <a href="https://leetcode.com/problems/gas-station/" target="_blank" rel="noopener">LeetCode 134</a></p><p><strong>The problem.</strong> There are <code>n</code> petrol stations on a circular road. Station <code>i</code> gives you <code>gas[i]</code> litres, and driving from it to the next station uses <code>cost[i]</code> litres. You start with an empty tank at a station of your choice. Return the index of the station from which you can drive the whole circle once, or −1 if there is none. If an answer exists, there is only one.</p>
+<div class="ex">gas  = [2, 1, 5, 3, 2]
+cost = [3, 3, 2, 2, 3]    -&gt;  2
+
+gas  = [1, 2]
+cost = [2, 2]             -&gt;  -1    (3 litres in total, but 4 are needed)</div>
+<p>There are up to 100,000 stations.</p>
+<p>Before you code: write down <code>gas[i] - cost[i]</code> for every station. When is the trip impossible from any start?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>If the total gas is less than the total cost, the answer is −1. If it is enough, a valid start always exists. The question is how to find it in one pass.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Suppose you start at station 0 and run out before reaching station 4. Could starting at 1, 2 or 3 have worked?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>No. You arrived at each of them with zero or more in the tank, and still failed. Starting there with an empty tank cannot be better. So jump straight to station 4 as the next start.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Only the net value <code>gas[i] - cost[i]</code> matters.</p>
+<p><strong>Brute force.</strong> Simulate the circle from every station: O(n²), ten billion steps for 100,000 stations.</p>
+<p><strong>Key idea.</strong> When the tank goes below zero after station <code>i</code>, every start from the current one up to <code>i</code> is ruled out at once. The next candidate is <code>i + 1</code>.</p>
+<div class="codewrap"><pre><code class="py">def canCompleteCircuit(gas, cost):
+    if sum(gas) &lt; sum(cost):
+        return -1                           # not enough petrol for any start
+    start = tank = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]
+        if tank &lt; 0:                        # cannot get from start to station i + 1
+            start = i + 1                   # none of the stations up to i can work
+            tank = 0
+    return start</code></pre></div>
+<p><strong>Why it works.</strong> Two parts. The skipping is safe for the reason in hint 3. And the final candidate really completes the circle: the tank never goes below zero from <code>start</code> to the end of the list. Every stretch we gave up on had a negative sum, so the last part must have collected enough to pay for all of them, because the total is not negative.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>gas − cost</th><th>tank</th><th>start after</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>−1</td><td>−1, reset to 0</td><td>1</td></tr>
+<tr><td>1</td><td>−2</td><td>−2, reset to 0</td><td>2</td></tr>
+<tr><td>2</td><td>3</td><td>3</td><td>2</td></tr>
+<tr><td>3</td><td>1</td><td>4</td><td>2</td></tr>
+<tr><td>4</td><td>−1</td><td>3</td><td>2</td></tr>
+</tbody>
+</table></div>
+<p>The 3 litres left at the end pay for stations 0 and 1, which need 1 + 2 = 3.</p>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Starting at the station with the most petrol, which has no reason behind it. Leaving out the total check, which returns a start even when the trip is impossible.</p>
+<p><strong>Follow-up.</strong> &quot;Why is one pass enough on a circle?&quot; Because the total check covers the part from index 0 back to <code>start</code>. You do not have to simulate it.</p></div></details><div class="notes"><label for="note-d20-p4">My notes: what did I miss?</label><textarea id="note-d20-p4" data-note="d20-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-jump-game-ii">Jump Game II</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d20-p5" data-key="d20-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: greedy, one level of jumps at a time · <a href="https://leetcode.com/problems/jump-game-ii/" target="_blank" rel="noopener">LeetCode 45</a></p><p><strong>The problem.</strong> The rules are those of Jump Game: <code>nums[i]</code> is the longest jump from index <code>i</code>. This time the last index can always be reached. Return the <strong>fewest</strong> jumps needed to get there from index 0.</p>
+<div class="ex">[2, 4, 1, 1, 1, 3, 0]   -&gt;  3     (0 -&gt; 1 -&gt; 5 -&gt; 6)
+[1, 1, 1]               -&gt;  2
+[0]                     -&gt;  0</div>
+<p>The list has up to 10,000 numbers.</p>
+<p>Before you code: always jumping as far as possible gives how many jumps on the first example?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Think in levels, as in BFS. Which indices can you reach with exactly one jump? With two?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Each level is a block of indices. While you walk through the current block, keep the farthest index that any member can reach. That is where the next block ends.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Keep <code>level_end</code> and <code>farthest</code>. When <code>i</code> arrives at <code>level_end</code>, you must jump: add 1 and set <code>level_end = farthest</code>. Stop before the last index.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Always jumping as far as possible goes 0 → 2 → 3 → 4 → 5 → 6, five jumps. The better first jump is to index 1, because of where it can take you <strong>next</strong>.</p>
+<p><strong>Brute force.</strong> DP: <code>best[i]</code> = fewest jumps to index <code>i</code>, checking all the earlier indices. O(n²).</p>
+<p><strong>Key idea.</strong> This is a BFS in which each level is a block, so no queue is needed.</p>
+<div class="codewrap"><pre><code class="py">def jump(nums):
+    jumps = 0
+    level_end = 0                           # last index reachable with this many jumps
+    farthest = 0                            # last index reachable with one more
+    for i in range(len(nums) - 1):
+        farthest = max(farthest, i + nums[i])
+        if i == level_end:                  # the current level is finished
+            jumps += 1
+            level_end = farthest
+    return jumps</code></pre></div>
+<p><strong>Why it works.</strong> We do not decide which index to jump from until the whole level has been examined. Then we know the best reach of any of them. As in BFS, the first level that contains the last index gives the fewest jumps.</p>
+<p><strong>Trace</strong> the first example. The loop stops at index 5.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>nums[i]</th><th>farthest</th><th>end of level?</th><th>jumps</th><th>level_end</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>2</td><td>2</td><td>yes</td><td>1</td><td>2</td></tr>
+<tr><td>1</td><td>4</td><td>5</td><td>no</td><td>1</td><td>2</td></tr>
+<tr><td>2</td><td>1</td><td>5</td><td>yes</td><td>2</td><td>5</td></tr>
+<tr><td>3</td><td>1</td><td>5</td><td>no</td><td>2</td><td>5</td></tr>
+<tr><td>4</td><td>1</td><td>5</td><td>no</td><td>2</td><td>5</td></tr>
+<tr><td>5</td><td>3</td><td>8</td><td>yes</td><td>3</td><td>8</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Looping up to and including the last index, which can add a jump you do not need. Taking the longest jump each time.</p>
+<p><strong>Follow-up.</strong> &quot;What if the end may be unreachable?&quot; If <code>farthest == i</code> when a level ends, you cannot move on, so return −1.</p></div></details><div class="notes"><label for="note-d20-p5">My notes: what did I miss?</label><textarea id="note-d20-p5" data-note="d20-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-partition-labels">Partition Labels</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d20-p6" data-key="d20-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: last positions as intervals · <a href="https://leetcode.com/problems/partition-labels/" target="_blank" rel="noopener">LeetCode 763</a></p><p><strong>The problem.</strong> Cut the string <code>s</code> into as many pieces as possible so that no letter appears in more than one piece. Return the lengths of the pieces, in order.</p>
+<div class="ex">"abacddcefe"   -&gt;  [3, 4, 3]     ("aba", "cddc", "efe")
+"abca"         -&gt;  [4]           (both a's must be in the same piece)
+"xyz"          -&gt;  [1, 1, 1]</div>
+<p>The string has up to 500 lowercase letters.</p>
+<p>Before you code: the first piece contains the first letter. What is the shortest that piece can be?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The piece must reach at least the last copy of the first letter. But the letters inside have last copies too.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Record the last index of every letter in one pass. In a second pass, keep <code>end</code>, the farthest last index of any letter in the current piece.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>When the current index equals <code>end</code>, every letter seen so far is finished. Cut here.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Each letter covers the interval from its first to its last index. Intervals that overlap must stay together. So this is Merge Intervals in disguise.</p>
+<p><strong>Brute force.</strong> At every index, check whether any letter on the left also appears on the right, and cut if not: O(n²).</p>
+<p><strong>Key idea.</strong> Reading from left to right meets the letters in order of their first index, so the &quot;sort by start&quot; is free. Keep the end of the current group, exactly as when merging.</p>
+<div class="codewrap"><pre><code class="py">def partitionLabels(s):
+    last = {ch: i for i, ch in enumerate(s)}    # later copies overwrite earlier ones
+    sizes = []
+    start = end = 0
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])                # the piece must reach this far
+        if i == end:                            # everything inside is finished
+            sizes.append(i - start + 1)
+            start = i + 1
+    return sizes</code></pre></div>
+<p><strong>Why it works.</strong> A cut before <code>end</code> would separate two copies of some letter, so it is not allowed. A cut at <code>end</code> is allowed. Cutting at the first legal place gives the most pieces, because a longer piece could always be cut there as well.</p>
+<p><strong>Trace</strong> <code>&quot;abacddcefe&quot;</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>letter</th><th>last index</th><th>end</th><th>cut?</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>a</td><td>2</td><td>2</td><td></td></tr>
+<tr><td>1</td><td>b</td><td>1</td><td>2</td><td></td></tr>
+<tr><td>2</td><td>a</td><td>2</td><td>2</td><td>size 3</td></tr>
+<tr><td>3</td><td>c</td><td>6</td><td>6</td><td></td></tr>
+<tr><td>4, 5</td><td>d, d</td><td>5</td><td>6</td><td></td></tr>
+<tr><td>6</td><td>c</td><td>6</td><td>6</td><td>size 4</td></tr>
+<tr><td>7</td><td>e</td><td>9</td><td>9</td><td></td></tr>
+<tr><td>8</td><td>f</td><td>8</td><td>9</td><td></td></tr>
+<tr><td>9</td><td>e</td><td>9</td><td>9</td><td>size 3</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time. O(1) extra space, since there are at most 26 letters.</p>
+<p><strong>Common mistakes.</strong> Cutting at the last copy of the first letter without looking at the letters in between. Forgetting the + 1 in the size.</p>
+<p><strong>Follow-up.</strong> &quot;Return the pieces themselves.&quot; Append <code>s[start:i + 1]</code> instead of the size.</p></div></details><div class="notes"><label for="note-d20-p6">My notes: what did I miss?</label><textarea id="note-d20-p6" data-note="d20-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Greedy takes the best-looking choice and never goes back. It is right only when you can say why the choice cannot hurt.</li>
+<li>Look for a counterexample first. If you find one, think of DP.</li>
+<li>The exchange argument: swap the greedy choice into any best answer, and show that nothing gets worse.</li>
+<li>Two intervals overlap when each starts before the other ends. Decide on purpose what happens when they touch.</li>
+<li>Sort by start to merge and to assign rooms. Sort by end to keep as many as possible.</li>
+<li>For the number running at once, use a heap of end times or +1 and −1 events.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Greedy choice</th><th>Why it is safe</th><th>Time</th></tr>
+</thead>
+<tbody>
+<tr><td>Jump Game</td><td>extend the farthest reach</td><td>everything before it is reachable too</td><td>O(n)</td></tr>
+<tr><td>Merge Intervals</td><td>join with the last group only</td><td>earlier groups have ended</td><td>O(n log n)</td></tr>
+<tr><td>Insert Interval</td><td>absorb what overlaps</td><td>the input is already sorted</td><td>O(n)</td></tr>
+<tr><td>Non-overlapping Intervals</td><td>keep the earliest end</td><td>leaves the most room</td><td>O(n log n)</td></tr>
+<tr><td>Meeting Rooms II</td><td>reuse the room that is free first</td><td>if it is busy, all are busy</td><td>O(n log n)</td></tr>
+<tr><td>Gas Station</td><td>after a failure, start at the next station</td><td>later starts had less in the tank</td><td>O(n)</td></tr>
+<tr><td>Jump Game II</td><td>best reach of the whole level</td><td>a level is a BFS layer</td><td>O(n)</td></tr>
+<tr><td>Partition Labels</td><td>cut at the first legal place</td><td>a longer piece could be cut there too</td><td>O(n)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>What is a greedy algorithm?</summary><div class="d-body"><p>One that takes the choice that looks best now, by a simple rule, and never changes it later.</p></div></details>
+<details class="q"><summary>Give a case where &quot;largest coin first&quot; does not give the fewest coins.</summary><div class="d-body"><p>Coins 1, 3 and 4 with amount 6. Greedy gives 4 + 1 + 1, three coins. The best is 3 + 3, two coins.</p></div></details>
+<details class="q"><summary>Explain the exchange argument in two sentences.</summary><div class="d-body"><p>Take any best answer and replace its first different choice with the greedy one. If the answer is still valid and no worse, then some best answer follows the greedy rule.</p></div></details>
+<details class="q"><summary>When do two intervals <code>a</code> and <code>b</code> overlap?</summary><div class="d-body"><p>When <code>a</code> starts before <code>b</code> ends and <code>b</code> starts before <code>a</code> ends. Use <code>&lt;=</code> if touching counts as overlapping.</p></div></details>
+<details class="q"><summary>In Merge Intervals, why is the new end <code>max(old end, new end)</code>?</summary><div class="d-body"><p>The new interval may lie completely inside the last one. Taking its end directly would make the merged interval shorter.</p></div></details>
+<details class="q"><summary>To keep as many non-overlapping intervals as possible, why not take the shortest first?</summary><div class="d-body"><p>A short interval can sit across the gap between two others and block both. With (1, 5), (4, 7), (6, 10), it keeps one instead of two.</p></div></details>
+<details class="q"><summary>In the event method for meeting rooms, which comes first at equal times, the end or the start?</summary><div class="d-body"><p>The end, because the room becomes free at that moment. Sorting <code>(time, change)</code> does this, since −1 is smaller than +1.</p></div></details>
+<details class="q"><summary>In Gas Station, you start at station 3 and run out before station 8. Why can you skip stations 4 to 7?</summary><div class="d-body"><p>You arrived at each of them with zero or more in the tank and still failed. Starting there with an empty tank can only be the same or worse.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Re-code Merge Intervals and Non-overlapping Intervals from a blank file. Say why one sorts by start and the other by end.</li>
+<li>Write the exchange argument for &quot;earliest end first&quot; in your own words, in three sentences.</li>
+<li>Code Meeting Rooms II with the method you did not choose the first time.</li>
+<li>Add to your mistake log. If you trusted a greedy rule that was wrong, write down the counterexample.</li>
+<li>Tomorrow: a short lesson on bits, the week 3 review and your third mock interview. Keep 45 minutes free for it.</li>
+</ol>

@@ -1,0 +1,518 @@
+<header class="hero"><p class="kicker">Week 4 · Day 22 of 30</p><h1>System design I: the method and the building blocks</h1><p class="lead">Learn a timed method for a 45-minute design interview, the arithmetic that supports it, and what each box in a design diagram is really for. Then use all three to design a URL shortener from start to finish.</p></header><p>For three weeks each problem had one correct output. System design questions are different. &quot;Design a URL shortener&quot; has many good answers, and the interviewer wants to see how you reach yours: what you ask, what you calculate, and what you give up in exchange for what.</p>
+<p>That can feel vague the first time, so today makes it concrete. You will learn a fixed order of steps with a time for each one, a small set of numbers to remember, and nine building blocks. Days 23 and 24 use the same steps on harder systems.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Estimate traffic and storage for a photo-sharing app</td><td></td><td>On this page</td></tr><tr><td>Example 2</td><td>Design a URL shortener</td><td></td><td>On this page</td></tr><tr><td>Problem 1</td><td>Design a pastebin</td><td></td><td>On this page</td></tr><tr><td>Problem 2</td><td>Estimation drills</td><td></td><td>On this page</td></tr></table></div>
+<h2 id="what">What a design interview measures</h2>
+<p>The interviewer wants to see four things. You find the real problem before solving it. You use numbers to make decisions: not &quot;we need a cache&quot; but &quot;reads are about 12,000 per second and one database handles a few thousand, so we need a cache&quot;. You can explain a <strong>trade-off</strong>, a choice where you gain one thing and lose another. And you can go deep on one hard part.</p>
+<div class="note"><p class="lbl">Key idea</p><p>There is no single correct design. <span class="insight">Every box in your diagram should answer a requirement or a number you have already said out loud.</span></p></div>
+<h2 id="method">The 45-minute plan</h2>
+<p>Follow the same seven steps every time, so that you never have to wonder what to do next.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Step</th><th>Minutes</th><th>What you finish with</th></tr>
+</thead>
+<tbody>
+<tr><td>1. Requirements</td><td>5</td><td>A short list of features, plus what is out of scope</td></tr>
+<tr><td>2. Estimates</td><td>4</td><td>Requests per second, storage, and the read to write ratio</td></tr>
+<tr><td>3. API</td><td>4</td><td>Three or four endpoints with inputs and outputs</td></tr>
+<tr><td>4. Data model</td><td>5</td><td>Tables or collections, keys, and the main queries</td></tr>
+<tr><td>5. High-level design</td><td>10</td><td>A diagram that serves every feature on the list</td></tr>
+<tr><td>6. Deep dive</td><td>12</td><td>One or two hard parts solved properly</td></tr>
+<tr><td>7. Failures and trade-offs</td><td>5</td><td>What breaks, what the user sees, what you would change</td></tr>
+</tbody>
+</table></div>
+<p>The times add up to 45. Real interviews also have introductions and questions at the end, so expect to have closer to 35 or 40 minutes. In that case, shorten steps 5 and 6 a little.</p>
+<h3>Step 1: requirements</h3>
+<p>Requirements come in two kinds. <strong>Functional requirements</strong> are what the system does: &quot;a user can upload a photo&quot;. <strong>Non-functional requirements</strong> are how well it does it: how fast, how reliable, how fresh the data must be.</p>
+<p>Pick three functional requirements at most, and say what you are leaving out. Then ask about five points, because the answers change the design:</p>
+<ol>
+<li><strong>Scale.</strong> How many people use it each day?</li>
+<li><strong>Reads and writes.</strong> Which happens more, and by how much?</li>
+<li><strong>Latency</strong>, the time between a request and its answer. How fast must the main action feel?</li>
+<li><strong>Consistency.</strong> Must everybody see a change at once, or is a delay of a few seconds acceptable?</li>
+<li><strong>Availability</strong>, the share of time the system works. What happens if it is down for ten minutes?</li>
+</ol>
+<p>If the interviewer says &quot;you decide&quot;, choose a reasonable number and call it an assumption.</p>
+<h3>Step 2: estimates</h3>
+<p>You need a rough size, not an exact one. A system with 10 requests per second and one with 10,000 are different designs. The next two sections show how to do this quickly.</p>
+<h3>Step 3: API</h3>
+<p>An API is the list of requests that a client can send to your system. Writing it down forces you both to agree on what the features mean. For each endpoint give the method, the path, the inputs, and what comes back.</p>
+<div class="ex">POST /photos         body: image, caption      -&gt; 201 {photo_id}
+GET  /users/{id}/photos?cursor=...&amp;limit=20    -&gt; 200 {items, next_cursor}</div>
+<p>The last line uses a <strong>cursor</strong>: a marker for where the previous page ended. Any endpoint that returns a list needs pages, because the list will grow.</p>
+<h3>Step 4: data model</h3>
+<p>List the main things you store, their fields, and the key you look each one up by. Then write the two or three queries that run most often. <span class="insight">Choose the storage after you know the queries, not before.</span></p>
+<h3>Step 5: high-level design</h3>
+<p>Draw the simplest set of boxes that serves every feature. Then follow one write and one read through the diagram, out loud, from the client to the database and back. This walk is how you find missing boxes.</p>
+<h3>Step 6: deep dive</h3>
+<p>Choose the part that is hardest at your scale. Good candidates for a deep dive are the busiest path, the largest data set, or the place where two requests can conflict. Offer a choice: &quot;The interesting parts are how we generate codes and how we keep redirects fast. Shall I start with the codes?&quot;</p>
+<h3>Step 7: failures and trade-offs</h3>
+<p>Go through the boxes and ask &quot;what happens if this one stops?&quot; Then name the weakest point of your own design before you are asked.</p>
+<details class="check"><summary><b>Check yourself.</b> You have used 20 minutes and you are still discussing requirements. What should you do?</summary><div class="d-body"><p>Stop and state assumptions for everything still open: &quot;I will assume 10 million users and that a few seconds of delay is fine. I will come back if that turns out to matter.&quot; Then move on. An interviewer cannot give you credit for a diagram you never drew.</p></div></details>
+<h2 id="numbers">Numbers worth knowing</h2>
+<h3>Time</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>Period</th><th>Seconds</th><th>Use this in your head</th></tr>
+</thead>
+<tbody>
+<tr><td>1 day</td><td>86,400</td><td>about 100,000</td></tr>
+<tr><td>1 month (30 days)</td><td>2,592,000</td><td>about 2.5 million</td></tr>
+<tr><td>1 year</td><td>31,536,000</td><td>about 30 million</td></tr>
+</tbody>
+</table></div>
+<p>Rounding a day up to 100,000 seconds makes the division easy, and the result is about 14% too low. That is fine for an estimate, because your input numbers are guesses with a much larger error. One shortcut is worth memorising: <span class="insight">1 million requests per day is about 12 per second.</span></p>
+<h3>Sizes</h3>
+<p>Storage is measured in powers of two, but powers of ten are close enough.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Name</th><th>Power of two</th><th>Roughly</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td>1 KB</td><td>2^10</td><td>1 thousand bytes</td><td>a short text post with its fields</td></tr>
+<tr><td>1 MB</td><td>2^20</td><td>1 million bytes</td><td>a compressed photo is a few of these</td></tr>
+<tr><td>1 GB</td><td>2^30</td><td>1 billion bytes</td><td>a film is a few of these</td></tr>
+<tr><td>1 TB</td><td>2^40</td><td>1 trillion bytes</td><td>one large disk</td></tr>
+<tr><td>1 PB</td><td>2^50</td><td>1,000 TB</td><td>a very large photo collection</td></tr>
+</tbody>
+</table></div>
+<p>Useful sizes for one item: a number or timestamp is 8 bytes, an ID is 8 to 16 bytes, a web address is about 100 bytes, and a database row with a few text fields is 500 bytes to 1 KB.</p>
+<h3>Latency</h3>
+<p>These are rough. Real values depend on the hardware and change over the years. Learn the distance between the lines.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Operation</th><th>Rough time</th><th>Compared with memory</th></tr>
+</thead>
+<tbody>
+<tr><td>Read a value from memory</td><td>100 nanoseconds</td><td>1</td></tr>
+<tr><td>Read a small block from an SSD</td><td>100 microseconds</td><td>1,000 times slower</td></tr>
+<tr><td>Message to another machine in the same data centre and back</td><td>500 microseconds</td><td>5,000 times slower</td></tr>
+<tr><td>Move the head of a spinning disk</td><td>5 to 10 milliseconds</td><td>50,000 to 100,000 times slower</td></tr>
+<tr><td>Message to another continent and back</td><td>100 to 150 milliseconds</td><td>1 million times slower or more</td></tr>
+</tbody>
+</table></div>
+<p>Three lessons come from this table. Memory is far faster than any disk, which is why caches exist. A network call inside the data centre is cheap, but twenty of them in a row are not. And distance costs time that no code can remove, which is why we keep copies of data near users.</p>
+<h3>Machines and availability</h3>
+<p>Even rougher: one app server doing simple work handles about 1,000 requests per second, one relational database a few thousand simple indexed queries per second, and one in-memory cache about 100,000 operations per second. Use these only to decide between one machine and many.</p>
+<p>For availability, 99.9% allows 43 minutes of downtime in 30 days, and 99.99% allows 4.3 minutes. If a request needs three services and each is up 99.9% of the time, the request works about 0.999 × 0.999 × 0.999 = 99.7% of the time. Long chains of required services are less reliable than any service in them.</p>
+<h2 id="arithmetic">Back-of-envelope arithmetic</h2>
+<p>A back-of-envelope calculation is one that is small enough to do on scrap paper. Do it in the same order every time.</p>
+<ol>
+<li><strong>Start with daily users</strong>, often written DAU (daily active users).</li>
+<li><strong>Multiply by actions per user per day</strong> to get actions per day.</li>
+<li><strong>Divide by 100,000</strong> to get the average per second.</li>
+<li><strong>Multiply by 3 for the peak</strong>, because traffic is not spread evenly over the day. Three is a common guess, not a law.</li>
+<li><strong>Multiply actions by size</strong> to get storage per day, then by 365 for a year.</li>
+</ol>
+<p>Here is a small example. A notes app has 2 million daily users, each writes 5 notes and reads 50, and a note is 1 KB.</p>
+<div class="ex">writes per day    2 million x 5    = 10 million
+writes per second 10 million / 100,000 = 100      peak x3 = 300
+reads per day     2 million x 50   = 100 million
+reads per second  100 million / 100,000 = 1,000   peak x3 = 3,000
+storage per day   10 million x 1 KB = 10 GB
+storage per year  10 GB x 365      = 3,650 GB, about 3.7 TB</div>
+<p>Now say what it means: &quot;The write rate is small enough for one database. Peak reads are at the edge of what one database does, so I would add a cache or a read copy. Storage reaches about 18 TB in five years, so I should think about splitting the data later, but not on day one.&quot;</p>
+<p>That last paragraph earns the credit. <span class="insight">An estimate that does not change or confirm a decision is wasted time.</span></p>
+<p>To avoid mistakes with zeros, work in words: thousand × thousand = million, thousand × million = billion, million × million = trillion.</p>
+<h2 id="blocks">The building blocks</h2>
+<p>Most designs are made of the same few boxes. Start with one server that does everything, and add a box only when something hurts.</p>
+<h3>Stage 1: one machine</h3>
+<p>One machine runs the web app, the database and the files. This is right for a small tool. But if it stops, everything stops, and it can only grow so large.</p>
+<h3>Stage 2: separate the parts</h3>
+<div class="ex">                      +--&gt; [ app server 1 ] --+
+browser --&gt; [ load    |                       |--&gt; [ database ]
+             balancer ]--&gt; [ app server 2 ] --+
+                                              |--&gt; [ object storage ]</div>
+<p>Now there are several app servers. This only works if any server can handle any request, so servers must be <strong>stateless</strong>: they keep nothing between requests that another server would need. Login sessions go in a shared store or in a signed token held by the browser.</p>
+<p>Adding more machines is called <strong>scaling horizontally</strong>. Buying a bigger machine is <strong>scaling vertically</strong>. Vertical is simpler, but it has a ceiling, and one machine is still one point of failure.</p>
+<h3>Stage 3: the full picture</h3>
+<div class="ex">            (1) name to address
+browser &lt;--------------------------&gt; [ DNS ]
+   |
+   |  (2) images, scripts, video
+   +--------------&gt; [ CDN ] ---- on a miss ----&gt; [ object storage ]
+   |
+   |  (3) API requests
+   +--&gt; [ load balancer ] --&gt; [ app servers ] --&gt; [ cache ]
+                                    |                 | on a miss
+                                    |                 v
+                                    +----------&gt; [ database ] --&gt; [ read copies ]
+                                    |
+                                    +--&gt; [ queue ] --&gt; [ workers ]</div>
+<p><strong>DNS</strong> (Domain Name System) turns a name such as <code>example.com</code> into the network address of a machine. It can also send users to the closest of several data centres. Browsers and networks remember the answer for a while, so a change is not seen everywhere at once.</p>
+<p><strong>CDN</strong> (content delivery network) is a group of servers in many cities that keep copies of your files. A user in Lagos gets an image from nearby instead of from another continent. A copy can be out of date, so give each new version of a file a new name.</p>
+<p><strong>Load balancer</strong> passes each request to one of the healthy app servers, and stops using a server that does not answer. Run at least two, so that it is not a single point of failure itself.</p>
+<p><strong>App server</strong> runs your code: it checks who the user is, applies the rules, and talks to the storage.</p>
+<p><strong>Cache</strong> keeps the results of recent or popular reads in memory. A <strong>hit</strong> means the answer was there. A <strong>miss</strong> means you must ask the database. You now have two copies of the data, and they can disagree. Day 23 covers how to handle that.</p>
+<p><strong>Database</strong> holds the truth. You can rebuild a lost cache, but not a lost database, so it has backups and usually a second machine with a full copy. It is the hardest box to scale, because it holds state.</p>
+<p><strong>Read copies</strong> (replicas) follow the main database and answer reads for it.</p>
+<p><strong>Queue</strong> is a waiting line for work, the same first in, first out idea as on Day 10. The app server adds a message such as &quot;resize photo 81&quot; and answers the user at once. A <strong>worker</strong>, a separate program, takes messages and does the slow part.</p>
+<p><strong>Object storage</strong> keeps large files such as photos, video and backups. You store a file under a key and read it back by that key. It is cheap, very large and very durable, but you cannot search inside files. Keep the file here and its key in the database.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Symptom</th><th>Box to add</th><th>Price you pay</th></tr>
+</thead>
+<tbody>
+<tr><td>One app server is full, or is a single point of failure</td><td>Load balancer and more app servers</td><td>Servers must be stateless</td></tr>
+<tr><td>The same rows are read again and again</td><td>Cache</td><td>Data may be stale</td></tr>
+<tr><td>Many different reads overload the database</td><td>Read copies</td><td>Copies run slightly behind</td></tr>
+<tr><td>Users far away wait for images</td><td>CDN</td><td>Old copies can be served</td></tr>
+<tr><td>Large files fill the database</td><td>Object storage</td><td>Two places to keep in step</td></tr>
+<tr><td>Users wait for slow work, or work arrives in bursts</td><td>Queue and workers</td><td>Work finishes later, maybe twice</td></tr>
+<tr><td>Too much data for one database</td><td>Split the data (sharding, Day 23)</td><td>Queries across parts become hard</td></tr>
+</tbody>
+</table></div>
+<div class="note warn"><p class="lbl">Do not draw stage 3 first</p><p>Draw the smallest thing that works. Then point at a number and say what it forces you to add. Drawing every box in the first five minutes shows memory, not judgement.</p></div>
+<details class="check"><summary><b>Check yourself.</b> Why should photos go in object storage and not in a database row?</summary><div class="d-body"><p>Photos are large and are always read whole, by key. Filling a database with them makes its memory, backups and copies slow and expensive. The row should hold the small facts (owner, caption, time) and the key of the file.</p></div></details>
+<h2 id="examples">Worked examples</h2>
+<p>The first example is only step 2, done slowly. The second is a whole interview.</p>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-estimate-traffic-and-storage-for-a-photo-sharing-app">Estimate traffic and storage for a photo-sharing app</h2><label class="done"><input type="checkbox" id="done-d22-w1" data-key="d22-w1"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> You are asked to design a photo-sharing app. Users upload photos and scroll through photos from people they follow. Before you draw anything, estimate traffic, storage, bandwidth and the size of a cache, and say what each number decides.</p>
+<h3>Step 1: write down the assumptions</h3>
+<p>Ask for these, or propose them. All values here are invented.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Assumption</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Daily users</td><td>20 million</td></tr>
+<tr><td>Uploads</td><td>1 in 10 users uploads one photo a day</td></tr>
+<tr><td>Views</td><td>50 photos per user per day: 80% thumbnails, 20% medium</td></tr>
+<tr><td>Sizes</td><td>original 2 MB, medium 200 KB, thumbnail 20 KB</td></tr>
+<tr><td>Details about one photo</td><td>500 bytes</td></tr>
+<tr><td>Peak</td><td>3 times the average</td></tr>
+</tbody>
+</table></div>
+<h3>Step 2: requests per second</h3>
+<div class="ex">uploads per day     20 million / 10       = 2 million
+uploads per second  2 million / 86,400    = 23        peak x3 = about 70
+
+views per day       20 million x 50       = 1 billion
+views per second    1 billion / 86,400    = 11,574    peak x3 = about 35,000
+
+views per upload    1 billion / 2 million = 500</div>
+<p><strong>What it decides.</strong> There are 500 views for every upload, so this is a read-heavy system. The design effort goes into serving views. Uploads are few, but each one involves slow image work, so that belongs behind a queue.</p>
+<h3>Step 3: storage</h3>
+<p>Each upload is stored in three versions: 2 MB + 200 KB + 20 KB = 2.22 MB.</p>
+<div class="ex">files per day       2 million x 2.22 MB   = 4.44 TB
+files per year      4.44 TB x 365         = 1,621 TB, about 1.6 PB
+five years          1.6 PB x 5            = about 8 PB
+
+details per day     2 million x 500 bytes = 1 GB
+details per year    1 GB x 365            = 365 GB
+five years          365 GB x 5            = about 1.8 TB</div>
+<p><strong>What it decides.</strong> Eight petabytes of files cannot go in a database, so they go in object storage. The details are thousands of times smaller, 1.8 TB in five years, and one database machine can hold that. The original file is 90% of the storage (2 of every 2.22 MB), so to save money, move old originals to cheaper, slower storage.</p>
+<h3>Step 4: bandwidth</h3>
+<p>Bandwidth is the amount of data sent per second. First find the average size of a view.</p>
+<div class="ex">average view        80% x 20 KB + 20% x 200 KB = 16 + 40 = 56 KB
+data per day        1 billion x 56 KB          = 56 TB
+data per second     56 TB / 86,400             = 648 MB
+in bits             648 MB x 8                 = 5.2 gigabits per second
+peak x3                                        = about 16 gigabits per second</div>
+<p>Network speed is quoted in bits and file sizes in bytes, and there are 8 bits in a byte.</p>
+<p><strong>What it decides.</strong> Do not send 16 gigabits per second from app servers. Use a CDN. If the CDN answers 95% of views, only 5% reach your storage: about 580 views per second on average and 1,740 at the peak.</p>
+<h3>Step 5: cache size</h3>
+<p>The CDN handles the files. The details come from the database. Most views are of recent photos, so cache the details of the last 30 days.</p>
+<div class="ex">photos in 30 days   2 million x 30        = 60 million
+memory              60 million x 500 bytes = 30 GB</div>
+<p><strong>What it decides.</strong> Thirty gigabytes fits in the memory of one machine. Use at least two anyway, so that losing one does not send all the traffic to the database.</p>
+<h3>Step 6: test the assumptions</h3>
+<p>Ask which guess would hurt most if it were wrong. If users see 200 photos a day instead of 50, bandwidth is 4 times larger, but the design is the same. If photos become videos, sizes grow 10 to 100 times and the design does change. That is the assumption to confirm with the interviewer.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I get about 23 uploads and 12,000 views per second, so it&#39;s 500 to 1 in favour of reads. Files grow by about 1.6 petabytes a year, so they go in object storage behind a CDN. The photo details are only a couple of terabytes in five years, so a single primary database is enough at first, with a cache in front for recent photos.&quot;</p></div>
+<p><strong>Common mistakes.</strong> Forgetting the resized versions. Mixing bits and bytes. Doing five calculations and drawing no conclusion from any of them.</p><div class="notes"><label for="note-d22-w1">My notes: what did I miss?</label><textarea id="note-d22-w1" data-note="d22-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-design-a-url-shortener">Design a URL shortener</h2><label class="done"><input type="checkbox" id="done-d22-w2" data-key="d22-w2"> Done</label></div><p class="pattern">Worked example: read it, then redo it from a blank page</p><p><strong>The problem.</strong> Build a service that turns a long web address into a short one, such as <code>sho.rt/3MlF0nF</code>. Anyone who opens the short address is sent to the long one.</p>
+<h3>Step 1: requirements (5 minutes)</h3>
+<p>Questions to ask, and the answers we will assume:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Question</th><th>Assumed answer</th></tr>
+</thead>
+<tbody>
+<tr><td>Can a user choose their own short name?</td><td>Yes, optionally</td></tr>
+<tr><td>Do links expire?</td><td>Optionally, with a date</td></tr>
+<tr><td>Can a link be changed?</td><td>No, but it can be disabled</td></tr>
+<tr><td>Do we need statistics?</td><td>A click count; a minute of delay is fine</td></tr>
+<tr><td>How much traffic?</td><td>10 million new links per day, about 100 clicks each</td></tr>
+</tbody>
+</table></div>
+<p><strong>Out of scope:</strong> user accounts, teams, billing and detailed analytics.</p>
+<p><strong>Non-functional:</strong> a redirect should add less than 100 milliseconds. Redirects must be highly available, because a broken short link breaks other people&#39;s pages and emails. Creating links may be down briefly. A link must never point to the wrong address.</p>
+<h3>Step 2: estimates (4 minutes)</h3>
+<div class="ex">new links per second   10 million / 86,400     = 116       peak x3 = about 350
+clicks per day         10 million x 100        = 1 billion
+clicks per second      1 billion / 86,400      = 11,574    peak x3 = about 35,000
+
+row size               about 500 bytes (address, code, dates)
+storage per day        10 million x 500 bytes  = 5 GB
+storage per year       5 GB x 365              = 1.8 TB
+five years             about 9 TB, and 18.25 billion links</div>
+<p>So a cache matters, and the data will need to be split across machines at some point.</p>
+<p><strong>How long must the code be?</strong> Use the 62 characters <code>0-9</code>, <code>a-z</code> and <code>A-Z</code>. Each position has 62 choices.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Length</th><th>Possible codes</th><th>Enough for 18.25 billion?</th></tr>
+</thead>
+<tbody>
+<tr><td>5</td><td>62^5 = 916 million</td><td>No</td></tr>
+<tr><td>6</td><td>62^6 = 56.8 billion</td><td>Yes, about 3 times over</td></tr>
+<tr><td>7</td><td>62^7 = 3.52 trillion</td><td>Yes, about 190 times over</td></tr>
+</tbody>
+</table></div>
+<p>Choose 7. One extra character gives plenty of empty space, and that will make random codes practical below.</p>
+<h3>Step 3: API (4 minutes)</h3>
+<div class="ex">POST /links
+  body   {"long_url": "https://...", "alias": "my-talk", "expires_at": "2030-01-01"}
+         alias and expires_at are optional
+  201    {"short_url": "https://sho.rt/3MlF0nF"}
+  400    the address is not valid
+  409    the alias is already taken
+
+GET /{code}
+  302    Location: https://the-long-address
+  404    no such code
+  410    the link has expired or was disabled
+
+GET /links/{code}/stats
+  200    {"clicks": 1204}</div>
+<p><strong>301 or 302?</strong> Both redirect the browser. 301 means &quot;moved permanently&quot;, so browsers may remember it and skip us next time. That lowers our traffic, but we lose the click counts, and we cannot disable a link that a browser has remembered. 302 means &quot;for now&quot;, so browsers normally come back each time. We need counts and the ability to disable links, so we choose 302 and accept the extra traffic.</p>
+<h3>Step 4: data model (5 minutes)</h3>
+<div class="ex">links
+  code        text       primary key
+  long_url    text
+  created_at  timestamp
+  expires_at  timestamp, may be empty
+  disabled    boolean
+
+click_counts
+  code        text       primary key
+  clicks      integer</div>
+<p>The main query is &quot;find one row by its code&quot;. A relational database can do this, and so can a key-value store, a database that only looks things up by key. We choose a key-value store that splits data by key on its own, since 9 TB is more than we want on one machine. It must support &quot;insert only if this key does not exist&quot;, for reasons you will see soon.</p>
+<p>Click counts change constantly while the link rows almost never do. Keeping them apart makes the link rows easy to cache.</p>
+<h3>Step 5: high-level design (10 minutes)</h3>
+<div class="ex">                             create
+ client --&gt; [ load balancer ] ----&gt; [ link API ] -----&gt; [ link store, split by code ]
+                 |                                            ^
+                 |  redirect                                  | on a miss
+                 +---------&gt; [ redirect servers ] ---&gt; [ cache ]
+                                     |
+                                     +--&gt; [ queue ] --&gt; [ click counter ] --&gt; [ click counts ]</div>
+<p><strong>Create.</strong> The API checks the address, makes a new code, inserts the row, and returns the short address.</p>
+<p><strong>Redirect.</strong> The server looks in the cache. On a hit, it checks that the link is not disabled or expired and returns 302. On a miss, it reads the store, puts the row in the cache, and returns 302. It adds a small &quot;clicked&quot; message to a queue without waiting for the counter.</p>
+<p>Creation and redirects run on separate groups of servers. A bug or overload in creation then cannot take redirects down.</p>
+<p><strong>Cache size.</strong> Suppose 100 million links receive most of the clicks. 100 million × 500 bytes = 50 GB, which is two or three cache machines. If 90% of reads are hits, the store sees 10% of 35,000, or 3,500 reads per second at the peak.</p>
+<h3>Step 6: deep dive on making codes (12 minutes)</h3>
+<p>There are three common ways.</p>
+<p><strong>Option A: hash the long address.</strong> A hash function turns any text into a number that looks random. Take the hash of the address and keep 7 characters of it. Two different addresses can give the same 7 characters, so you must still check for a conflict. And two people who shorten the same address share one link, so one of them disabling it affects the other.</p>
+<p><strong>Option B: pick a random code.</strong> Choose 7 random characters and insert the row only if the code is free. If it is taken, pick again. After five years, 18.25 billion of 3.52 trillion codes are used, so a new pick is taken about 0.5% of the time. Retries stay rare. Codes are also hard to guess.</p>
+<p><strong>Option C: count.</strong> Give every link the next number, 1, 2, 3 and so on, and write that number in base 62. Two links never get the same number, so no check is needed. To write a number in base 62, divide by 62 repeatedly and collect the remainders.</p>
+<div class="codewrap"><pre><code class="py">ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+def encode(number):
+    if number == 0:
+        return ALPHABET[0]
+    digits = []
+    while number &gt; 0:
+        number, remainder = divmod(number, 62)
+        digits.append(ALPHABET[remainder])
+    return "".join(reversed(digits))        # the last remainder is the first digit
+
+def decode(code):
+    number = 0
+    for ch in code:
+        number = number * 62 + ALPHABET.index(ch)
+    return number</code></pre></div>
+<p>Trace <code>encode(125000)</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>number</th><th>number // 62</th><th>remainder</th><th>symbol</th></tr>
+</thead>
+<tbody>
+<tr><td>125000</td><td>2016</td><td>8</td><td><code>8</code></td></tr>
+<tr><td>2016</td><td>32</td><td>32</td><td><code>w</code></td></tr>
+<tr><td>32</td><td>0</td><td>32</td><td><code>w</code></td></tr>
+</tbody>
+</table></div>
+<p>Read the symbols from bottom to top: <code>ww8</code>.</p>
+<p>One counter would be a bottleneck and a single point of failure. The fix is to hand out numbers in blocks. A small range service gives each API server a block, for example 1,000,000 to 1,999,999, and records only where the next block starts. If a server crashes, the rest of its block is lost. With 3.52 trillion numbers, that does not matter.</p>
+<p>The weakness of counting is that codes in order are easy to guess. If your link is <code>0004c93</code>, someone can open <code>0004c94</code> and see the next person&#39;s link.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>Hash</th><th>Random</th><th>Counter with blocks</th></tr>
+</thead>
+<tbody>
+<tr><td>Needs a conflict check</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>Extra service to run</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Easy to guess</td><td>No</td><td>No</td><td>Yes</td></tr>
+</tbody>
+</table></div>
+<p><strong>Decision.</strong> Choose random: no extra service, codes that are hard to guess, and a retry about once in 200 inserts even after five years.</p>
+<p>Custom names use the same insert. If the name is taken, return 409.</p>
+<p><span class="insight">The insert must be &quot;only if absent&quot; as one step inside the store.</span> If the server first checks and then inserts, two servers can both see that the code is free and both insert, and the second overwrites the first. That would break the rule that a link never points to the wrong address.</p>
+<h3>Step 6 continued: keeping redirects fast</h3>
+<p>Link rows never change except to be disabled, so they are ideal for a cache. Three details matter:</p>
+<ul>
+<li><strong>Missing codes.</strong> Bots try random codes, and each one misses the cache and reaches the store. Cache the answer &quot;does not exist&quot; too, for a short time such as 30 seconds.</li>
+<li><strong>Expiry.</strong> Check <code>expires_at</code> on every redirect, even on cache hits. A background job deletes old rows later.</li>
+<li><strong>Disabling.</strong> Write the change to the store, then delete the cache entry. Also give every cache entry a lifetime of, say, 10 minutes, so that a failed delete corrects itself.</li>
+</ul>
+<h3>Step 7: failures and trade-offs (5 minutes)</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>What fails</th><th>What the user sees</th><th>What we do</th></tr>
+</thead>
+<tbody>
+<tr><td>The whole cache</td><td>Slow redirects or errors</td><td>The store must survive 35,000 reads per second or we must limit traffic; keep two copies of the cache</td></tr>
+<tr><td>The queue for clicks</td><td>Redirects work, counts are late or lost</td><td>Drop the message and do not fail the redirect</td></tr>
+<tr><td>The link API</td><td>New links cannot be made</td><td>Redirects run separately and continue</td></tr>
+</tbody>
+</table></div>
+<p><strong>A subtle one.</strong> A user creates a link and opens it at once. If the read goes to a copy that has not received the row yet, the user gets 404, and our &quot;does not exist&quot; caching keeps it wrong for 30 seconds. Two fixes: put the new row in the cache when it is created, and read from the main copy before deciding that a code does not exist.</p>
+<p><strong>Trade-offs we accepted.</strong> 302 costs more traffic than 301, but gives us counts and control. Click counts can lag, but redirects never wait for them.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;Redirects are a hundred times more common than creation, so I&#39;ve separated the two paths. A redirect is one lookup by key, usually from the cache. For codes I&#39;d use seven random characters with an insert that only succeeds if the code is free. After five years only about half a percent of inserts would need a retry.&quot;</p></div>
+<p><strong>Common mistakes.</strong> Choosing the code length without the arithmetic. Checking for a free code and inserting in two separate steps. Making the redirect wait for the click count to be written. Using 301 and then promising exact statistics.</p>
+<p><strong>Follow-ups an interviewer may ask.</strong></p>
+<ul>
+<li><em>One link goes viral and gets 20,000 clicks per second.</em> All those reads hit one cache machine. Keep a small cache inside each redirect server for a few seconds, so that most requests never leave the server.</li>
+<li><em>How do you stop people hiding harmful sites behind short links?</em> Check addresses against a list of known bad sites, and disable links that are reported. Limit how many links one user can create per hour (the rate limiter on Day 23).</li>
+</ul><div class="notes"><label for="note-d22-w2">My notes: what did I miss?</label><textarea id="note-d22-w2" data-note="d22-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice</h2>
+<p>Take a blank page and a timer for the pastebin. Work through all seven steps in 35 minutes before you open any hint, and concentrate on what is different from the URL shortener.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-design-a-pastebin">Design a pastebin</h2><label class="done"><input type="checkbox" id="done-d22-p1" data-key="d22-p1"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: small records plus larger content, write once and read many times</p><p><strong>The problem.</strong> Design a service where a user pastes some text, for example an error log or a piece of code, and gets a link to share. Anyone with the link can read the text. A paste can expire after a time chosen by the author.</p>
+<p>Use these assumptions: 1 million new pastes per day, 10 reads per paste, an average paste of 10 KB, a maximum of 1 MB, and data kept for up to 5 years.</p>
+<p><strong>Before you design:</strong> the URL shortener stored 500 bytes per item, and this stores 10 KB. Work out five years of storage for both parts of a paste, the text and the details about it. What does the difference suggest?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Do the arithmetic for the text and for the details separately, as in the photo example. One of them is small and searched by key. The other is larger and always read whole.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep the details (code, author, dates, size) in a database and the text in object storage. Now a create has two writes. In which order should they happen, so that a crash in between never leaves a link that opens to nothing?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Write the text first and the database row second. A paste exists only when its row exists. A crash in between leaves a file that nobody points to, and a clean-up job can delete it. Then think about who can guess a link, and about what a browser would do with a paste that contains a script.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Requirements.</strong> Create, read by link, and expire. Pastes cannot be edited. Anyone who has the link can read, so links must be hard to guess. Out of scope: accounts, comments and search. A stored paste must not be lost.</p>
+<p><strong>Numbers.</strong></p>
+<div class="ex">writes          1 million / 86,400      = 12 per second      peak x3 = about 35
+reads           10 million / 86,400     = 116 per second     peak x3 = about 350
+
+text per day    1 million x 10 KB       = 10 GB
+text, 5 years   10 GB x 365 x 5         = 18 TB
+details         1 million x 500 bytes   = 500 MB per day, about 0.9 TB in 5 years
+bandwidth out   116 x 10 KB             = about 1.2 MB per second</div>
+<p>This is a small system. One database and two app servers can carry the traffic, and you should say so.</p>
+<p><strong>API.</strong></p>
+<div class="ex">POST /pastes        {"text": "...", "expires_in": 86400}  -&gt; 201 {"url": "https://pa.ste/x8Kq0ZbT2m", "delete_token": "..."}
+GET  /{code}                                              -&gt; 200 page showing the text
+GET  /{code}/raw                                          -&gt; 200 plain text
+DELETE /pastes/{code}   with the author's delete token    -&gt; 204</div>
+<p><strong>Data model.</strong></p>
+<div class="ex">pastes
+  code           text       primary key
+  storage_key    text       where the text is in object storage
+  size_bytes     integer
+  created_at     timestamp
+  expires_at     timestamp, may be empty      (index, for the clean-up job)
+  delete_hash    text       a hash of the delete token, never the token itself</div>
+<p><strong>Diagram.</strong></p>
+<div class="ex"> client --&gt; [ load balancer ] --&gt; [ app servers ] --&gt; [ cache ]
+                                       |                 | on a miss
+                                       |                 v
+                                       +---------&gt; [ database: details ]
+                                       |
+                                       +---------&gt; [ object storage: text ]
+                                                         ^
+                              [ clean-up job ] ----------+</div>
+<p><strong>Main flow.</strong> To create: check the size, pick a random code, write the text to object storage, insert the row only if the code is free, and return the link. To read: look in the cache, and on a miss read the row, then the text, and fill the cache. Check <code>expires_at</code> on every read.</p>
+<p><strong>Deep dive 1: where the text lives.</strong> 18 TB in the database is possible but uncomfortable: backups take longer, and the memory of the database fills with text instead of rows. Object storage is cheaper and designed for this. The price is a second network call on a read and two writes on a create.</p>
+<p><strong>Deep dive 2: the order of the two writes.</strong> The two stores cannot commit together, so choose which half-finished state is harmless.</p>
+<p>If the row goes first, a crash in between leaves a link that opens to nothing. If the text goes first, it leaves a file nobody points to, which only wastes a little space. Text first is better. The clean-up job deletes files that are more than a day old and have no row. The wait protects a file whose row is about to be inserted. Deletion runs in the opposite order: row first, then file.</p>
+<p><strong>Deep dive 3: links that cannot be guessed.</strong> The link is the only protection, so a counter is wrong here. Use at least 10 random characters from a secure random generator. With 1.8 billion pastes in 62^10 (about 839 quadrillion, or 8.39 × 10^17) codes, a random guess finds a paste about once in 460 million tries. Limit failed lookups per network address too.</p>
+<p><strong>Deep dive 4: hostile text.</strong> A paste may contain HTML with a script. If you put it in the page unchanged, the script runs in the reader&#39;s browser as if it came from your site. This attack is called cross-site scripting. Escape the text before showing it, serve the raw version as plain text, and serve pastes from a separate domain that has no login cookies.</p>
+<p><strong>Failures.</strong></p>
+<ul>
+<li><em>Object storage is down.</em> Popular pastes still come from the cache. Creation fails before any row is written, so no broken link is handed out.</li>
+<li><em>The clean-up job stops.</em> Readers notice nothing, because expiry is checked on read. Storage grows, so set an alert.</li>
+</ul>
+<p><strong>Trade-off.</strong> Pastes that never change are easy to cache. Allowing edits would mean clearing caches or giving each version its own key.</p>
+<p><strong>Common mistakes.</strong> Relying on the clean-up job for correct expiry. Using codes in order. Adding sharding and several regions for 116 reads per second.</p>
+<p><strong>Follow-ups an interviewer may ask.</strong></p>
+<ul>
+<li><em>Add &quot;delete after the first read&quot;.</em> Two readers may arrive together, so the database must mark the paste as read in one atomic step, which means a step that happens completely or not at all. Only the request that changed the mark receives the text. Never cache these pastes.</li>
+<li><em>Allow pastes of 100 MB.</em> Give the client a temporary signed address so that it uploads straight to object storage and not through your app servers.</li>
+</ul></div></details><div class="notes"><label for="note-d22-p1">My notes: what did I miss?</label><textarea id="note-d22-p1" data-note="d22-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-estimation-drills">Estimation drills</h2><label class="done"><input type="checkbox" id="done-d22-p2" data-key="d22-p2"> Done</label></div><p class="pattern">Practice: do it on paper or in an editor before opening the solution · Pattern: users, actions, seconds, sizes, and then a decision</p><p><strong>The problem.</strong> Five short estimates. Take four minutes for each, on paper, with no calculator. For each one, write the number and one sentence saying what it decides. All values are invented.</p>
+<ol>
+<li><strong>Chat messages.</strong> A chat app has 50 million daily users, and each sends 40 messages a day. A message with its fields is 200 bytes. Find messages per second (average and peak) and storage per year.</li>
+<li><strong>Live video.</strong> 1 million people watch a live match at once, each receiving 5 megabits per second. One video server can send 20 gigabits per second. How many servers are needed?</li>
+<li><strong>Product cache.</strong> A shop has 200 million products, 1 KB each. You cache the most popular 10%. The memory overhead of the cache is 50%, and you keep 2 copies. How much memory is that? Peak traffic is 50,000 reads per second and the hit rate is 90%. How many reads per second reach the database, and what if the hit rate drops to 80%?</li>
+<li><strong>Number of servers.</strong> At the peak a service gets 30,000 requests per second, each takes 50 milliseconds, and one server can work on 200 requests at the same time. How many servers are needed if you want them at most 60% busy and must survive the loss of one of three zones? (A zone is a separate building or power supply.)</li>
+<li><strong>Logs.</strong> 500 servers each write 1,000 log lines per second, 200 bytes per line. Logs are kept for 30 days, compress 10 to 1, and are stored in 3 copies. How much storage is that? How long would one disk that reads 500 MB per second need to scan a single uncompressed day?</li>
+</ol>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>For drills 1, 3 and 5, use the order from the lesson: count per day, divide by 100,000, multiply by the size. Work in words: million, billion, trillion.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>For drill 2, put both numbers in the same unit before dividing. 1 million × 5 megabits is 5 million megabits, and 1 terabit is 1 million megabits.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>For drill 4, first find how many requests are being worked on at any moment: arrivals per second × seconds each one takes. Then divide by the usable capacity of one server, and only then add room for a lost zone.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>1. Chat messages.</strong></p>
+<div class="ex">messages per day     50 million x 40           = 2 billion
+average per second   2 billion / 100,000       = 20,000      (exact: 23,148)
+peak x3                                        = about 60,000 to 70,000
+storage per day      2 billion x 200 bytes     = 400 GB
+storage per year     400 GB x 365              = 146 TB</div>
+<p><em>What it decides.</em> Neither the write rate nor the storage fits on one database, so messages must be split across machines from the start.</p>
+<p><strong>2. Live video.</strong></p>
+<div class="ex">total   1 million x 5 megabits   = 5 million megabits = 5 terabits per second
+servers 5,000 gigabits / 20      = 250</div>
+<p><em>What it decides.</em> 250 servers at full speed with no spare is the minimum. This traffic should come from a CDN close to the viewers, not from one data centre.</p>
+<p><strong>3. Product cache.</strong></p>
+<div class="ex">cached items       200 million x 10%       = 20 million
+data               20 million x 1 KB       = 20 GB
+with overhead      20 GB x 1.5             = 30 GB
+two copies         30 GB x 2               = 60 GB
+
+90% hits           50,000 x 10%            = 5,000 reads per second to the database
+80% hits           50,000 x 20%            = 10,000 reads per second to the database</div>
+<p><em>What it decides.</em> The memory is affordable. The surprise is the second part: the hit rate fell by only 10 points, and the load on the database doubled. Watch the miss rate, not only the hit rate.</p>
+<p><strong>4. Number of servers.</strong></p>
+<div class="ex">requests in progress    30,000 x 0.05 seconds   = 1,500
+usable per server       200 x 60%               = 120
+servers needed          1,500 / 120             = 12.5, so 13
+with one zone lost      the other two zones need 13, so 7 in each
+total                   7 x 3                   = 21</div>
+<p>The first line is <strong>Little&#39;s law</strong>: the number of things in progress equals the arrival rate multiplied by the time each one takes. <em>What it decides.</em> You need 21 servers, although the busy work alone would fit on 8 (1,500 / 200 = 7.5). The rest pays for safety.</p>
+<p><strong>5. Logs.</strong></p>
+<div class="ex">per second          500 x 1,000 x 200 bytes    = 100 MB
+per day             100 MB x 86,400            = 8.64 TB
+30 days             8.64 TB x 30               = 259 TB
+compressed          259 TB / 10                = 26 TB
+three copies        26 TB x 3                  = 78 TB
+
+one day, one disk   8.64 TB / 500 MB           = 17,280 seconds = 4.8 hours</div>
+<p><em>What it decides.</em> Storage is affordable after compression. Scanning is not: nobody will wait 4.8 hours for a search. Spread each day over many disks that read in parallel (100 disks bring it down to about 3 minutes), and keep an index on time and service.</p>
+<p><strong>How to mark yourself.</strong> Within a factor of two is correct. Wrong by 10 or by 1,000 means a lost zero or a unit mix-up, so find the exact line. A number without a sentence about the decision is half done.</p></div></details><div class="notes"><label for="note-d22-p2">My notes: what did I miss?</label><textarea id="note-d22-p2" data-note="d22-p2"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Use the same seven steps every time: requirements, estimates, API, data model, high-level design, deep dive, failures and trade-offs.</li>
+<li>A day is about 100,000 seconds. 1 million per day is about 12 per second. Multiply by 3 for the peak.</li>
+<li>Every estimate should end with a decision.</li>
+<li>Start with the smallest design, and add a box only when a number or a requirement asks for it. Know what each box costs.</li>
+<li>App servers are stateless, so they are easy to copy. Databases hold state, so they are the hard part.</li>
+<li>When two stores must change together and cannot, choose the order that leaves a harmless half-finished state.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Shape of the load</th><th>The main decision</th></tr>
+</thead>
+<tbody>
+<tr><td>Photo app estimate</td><td>500 views per upload, petabytes of files</td><td>Object storage and a CDN for files, a database for details</td></tr>
+<tr><td>URL shortener</td><td>100 reads per write, tiny rows</td><td>Random 7-character codes, cached lookups, separate redirect path</td></tr>
+<tr><td>Pastebin</td><td>Low traffic, 10 KB items</td><td>Text in object storage, row written last</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Name the seven steps in order, with rough times.</summary><div class="d-body"><p>Requirements 5, estimates 4, API 4, data model 5, high-level design 10, deep dive 12, failures and trade-offs 5. That is 45 minutes.</p></div></details>
+<details class="q"><summary>Give one functional and one non-functional requirement for a URL shortener.</summary><div class="d-body"><p>Functional, what it does: &quot;opening a short link sends you to the long address&quot;. Non-functional, how well it does it: &quot;a redirect adds less than 100 milliseconds&quot;.</p></div></details>
+<details class="q"><summary>A service handles 200 million requests a day. What are the average and the peak per second?</summary><div class="d-body"><p>200 million ÷ 100,000 = 2,000 on average (2,315 with exact seconds). With a factor of 3, the peak is about 6,000 to 7,000.</p></div></details>
+<details class="q"><summary>Why must app servers be stateless behind a load balancer?</summary><div class="d-body"><p>The next request from the same user may go to a different server. If the first one kept the session in its own memory, the second would not know the user, and a crash would lose the session. State goes in a shared store or in a token the client sends.</p></div></details>
+<details class="q"><summary>When is a queue the right box to add, and what does it cost?</summary><div class="d-body"><p>When work is slow or arrives in bursts and the user does not need the result at once. The work finishes later, and a message may be handled more than once, so handling must be safe to repeat.</p></div></details>
+<details class="q"><summary>Why 7 characters for the short code and not 6?</summary><div class="d-body"><p>Five years produce about 18 billion links. 62^6 is 57 billion, which is enough, but about a third of it would be used, so random picks would often collide. 62^7 is 3.5 trillion, so only about 0.5% of picks are taken.</p></div></details>
+<details class="q"><summary>What goes wrong if a server checks that a code is free and then inserts it as a separate step?</summary><div class="d-body"><p>Two servers can check at the same moment, both see that it is free, and both insert. One link then overwrites the other. The store must do the check and the insert as one step.</p></div></details>
+<details class="q"><summary>In the pastebin, why is the text written before the database row?</summary><div class="d-body"><p>A crash between the two writes then leaves an unused file, which a clean-up job can delete. The other order leaves a link that opens to nothing.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write the seven steps and their times from memory. Repeat until you can do it without a mistake.</li>
+<li>Redo the URL shortener on a blank page in 35 minutes, speaking out loud. Record yourself if you can.</li>
+<li>Redo any drill you got wrong by a factor of 10 or more, and write down which line had the error.</li>
+<li>Pick an app you use every day and write one functional requirement, one non-functional requirement and one estimate for it.</li>
+<li>Tomorrow opens the boxes we treated as simple today: databases, caches and queues, and what happens when they are split, copied or broken.</li>
+</ol>

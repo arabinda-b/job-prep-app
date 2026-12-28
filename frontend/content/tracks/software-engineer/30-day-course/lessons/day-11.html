@@ -1,0 +1,546 @@
+<header class="hero"><p class="kicker">Week 2 · Day 11 of 30</p><h1>Heaps, sorting and top-k</h1><p class="lead">Build merge sort and quicksort yourself, use a heap to keep the smallest or largest item within reach, and choose between sorting, a heap and quickselect for any &quot;top k&quot; question.</p></header><p>Yesterday&#39;s stack always gave you the <strong>newest</strong> item, and the queue the <strong>oldest</strong>. Often you need something else: the <strong>smallest</strong> or the <strong>largest</strong>, again and again, while new items keep arriving. That is what a heap does.</p>
+<p>A heap is closely related to sorting, so today covers both. You have called <code>sort()</code> many times this week. Interviewers may ask how it works, and the two classic algorithms contain ideas (merge and partition) that solve other problems too.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Sort an Array</td><td>Medium</td><td>LeetCode 912</td></tr><tr><td>Example 2</td><td>Kth Largest Element in an Array</td><td>Medium</td><td>LeetCode 215</td></tr><tr><td>Problem 1</td><td>Last Stone Weight</td><td>Easy</td><td>LeetCode 1046</td></tr><tr><td>Problem 2</td><td>K Closest Points to Origin</td><td>Medium</td><td>LeetCode 973</td></tr><tr><td>Problem 3</td><td>Merge k Sorted Lists</td><td>Hard</td><td>LeetCode 23</td></tr><tr><td>Problem 4</td><td>Task Scheduler</td><td>Medium</td><td>LeetCode 621</td></tr><tr><td>Problem 5</td><td>Find Median from Data Stream</td><td>Hard</td><td>LeetCode 295</td></tr></table></div>
+<h2 id="python-sort">Sorting in Python</h2>
+<div class="codewrap"><pre><code class="py">nums = [6, 3, 8]
+print(sorted(nums))                     # [3, 6, 8], a new list
+nums.sort(reverse=True)                 # changes nums itself, returns None
+people = [("Ana", 31), ("Bo", 25), ("Cy", 31)]
+print(sorted(people, key=lambda p: p[1]))       # sort by age</code></pre></div>
+<p>The <code>key</code> function tells Python what to compare. To sort by age from high to low, and by name when ages are equal, return a tuple: <code>key=lambda p: (-p[1], p[0])</code>. Tuples are compared item by item.</p>
+<p>Sorting n items costs <strong>O(n log n)</strong> time. Python&#39;s sort also uses up to O(n) extra memory.</p>
+<p><strong>Stable</strong> means that items with equal keys keep their original order. Above, Ana and Cy are both 31, and Ana came first in the input. A stable sort guarantees that she still comes before Cy. Python&#39;s sort is stable. This lets you sort in two steps: first by name, then by age, and people of the same age stay in name order.</p>
+<h2 id="merge-sort">Merge sort: the idea</h2>
+<p>On Day 4 you merged two sorted lists into one in O(n). Merge sort uses that step again and again:</p>
+<ol>
+<li>Split the list into two halves.</li>
+<li>Sort each half, using the same method.</li>
+<li>Merge the two sorted halves.</li>
+</ol>
+<div class="ex">              [6, 3, 8, 1]
+             /            \
+         [6, 3]          [8, 1]             split until one item is left:
+         /    \          /    \             a list of one item is already sorted
+       [6]    [3]      [8]    [1]
+         \    /          \    /
+         [3, 6]          [1, 8]             merge back up
+             \            /
+              [1, 3, 6, 8]</div>
+<p><strong>Why O(n log n)?</strong> Halving n items down to single items takes log₂ n levels. On each level, all merges together touch every item once, which is O(n). So the total is O(n) × log₂ n. This is true for every input: there is no bad case. You will write the code in the first worked example.</p>
+<p>This approach is called <strong>divide and conquer</strong>: split the problem, solve the parts, combine the results.</p>
+<h2 id="quicksort">Quicksort: the idea</h2>
+<p>Merge sort does its work when it combines. Quicksort does its work when it <strong>splits</strong>.</p>
+<p>Choose one value as the <strong>pivot</strong>. Move everything smaller to its left and everything bigger to its right. This is called <strong>partitioning</strong>. Now the pivot is in its final position, and the two sides can be sorted separately. There is nothing left to combine.</p>
+<div class="ex">[6, 3, 8, 1, 6, 9, 2]     pivot 6
+
+[3, 2, 1,   6, 6,   9, 8]
+ smaller    equal   bigger</div>
+<p>The partition is Sort Colors from Day 4: three regions with <code>low</code>, <code>mid</code> and <code>high</code>.</p>
+<div class="codewrap"><pre><code class="py">import random
+
+def partition(nums, left, right, pivot):
+    """Rearrange nums[left..right] into smaller, equal, bigger. Return the ends of 'equal'."""
+    low, mid, high = left, left, right
+    while mid &lt;= high:
+        if nums[mid] &lt; pivot:
+            nums[low], nums[mid] = nums[mid], nums[low]
+            low += 1
+            mid += 1
+        elif nums[mid] &gt; pivot:
+            nums[mid], nums[high] = nums[high], nums[mid]
+            high -= 1
+        else:
+            mid += 1
+    return low, high
+
+def quick_sort(nums, left=0, right=None):
+    if right is None:
+        right = len(nums) - 1
+    if left &gt;= right:
+        return
+    pivot = nums[random.randint(left, right)]
+    low, high = partition(nums, left, right, pivot)
+    quick_sort(nums, left, low - 1)
+    quick_sort(nums, high + 1, right)</code></pre></div>
+<p><strong>Cost.</strong> If each pivot lands near the middle, there are about log₂ n levels of O(n) work: O(n log n). If each pivot is the smallest or largest value, one side is empty and the other has n − 1 items. Then there are n levels: <strong>O(n²)</strong>. A random pivot makes this extremely unlikely for any input. Always taking the first item is dangerous, because a list that is already sorted then becomes the worst case.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>Merge sort</th><th>Quicksort</th><th>Python&#39;s <code>sort</code></th></tr>
+</thead>
+<tbody>
+<tr><td>Average time</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td></tr>
+<tr><td>Worst time</td><td>O(n log n)</td><td>O(n²)</td><td>O(n log n)</td></tr>
+<tr><td>Extra space</td><td>O(n)</td><td>O(log n) for recursion, on average</td><td>O(n)</td></tr>
+<tr><td>Stable</td><td>yes</td><td>no</td><td>yes</td></tr>
+</tbody>
+</table></div>
+<details class="check"><summary><b>Check yourself.</b> Why does quicksort put values equal to the pivot in their own group? Think of a list of 10,000 equal numbers.</summary><div class="d-body"><p>With three groups, the first partition puts all 10,000 in the middle, both sides are empty, and the sort ends. With only two groups, &quot;smaller&quot; and &quot;the rest&quot;, each step would remove a single item. That is n levels and O(n²).</p></div></details>
+<h2 id="heap">The heap</h2>
+<p>A <strong>heap</strong> (also called a <strong>priority queue</strong>) is a structure with one promise: <span class="insight">the smallest item is always at the front, and adding or removing costs only O(log n).</span> It does not keep everything sorted. That is why it is cheaper than a sorted list.</p>
+<p>Picture a tree in which every parent is less than or equal to its children:</p>
+<div class="ex">          1
+        /   \
+       3     9             stored as a list:  [1, 3, 9, 7, 5]
+      / \                  position:           0  1  2  3  4
+     7   5</div>
+<p>The tree is stored in an ordinary list, level by level. The children of position <code>i</code> are at <code>2i + 1</code> and <code>2i + 2</code>, and its parent is at <code>(i - 1) // 2</code>. The smallest item is at position 0. Nothing is promised about two children of the same parent: here 7 comes before 5.</p>
+<ul>
+<li><strong>Push.</strong> Put the new item at the end. While it is smaller than its parent, swap them. It rises at most the height of the tree.</li>
+<li><strong>Pop.</strong> Take the item at position 0 and move the last item there. While it is bigger than one of its children, swap it with the smaller child. It sinks at most the height of the tree.</li>
+</ul>
+<p>A tree of n items filled level by level has about log₂ n levels, so both cost O(log n).</p>
+<h2 id="heapq">Heaps in Python: heapq</h2>
+<p><code>heapq</code> works on an ordinary list. It only offers a <strong>min-heap</strong>: the smallest item first.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+heap = []
+for x in [7, 3, 9, 1, 5]:
+    heapq.heappush(heap, x)
+print(heap[0])                  # look at the smallest: 1
+print(heapq.heappop(heap))      # remove the smallest: 1
+print(heap[0])                  # now 3
+
+nums = [7, 3, 9, 1, 5]
+heapq.heapify(nums)             # turn a list into a heap, in place, in O(n)</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr><th>Operation</th><th>Cost</th></tr>
+</thead>
+<tbody>
+<tr><td><code>heap[0]</code></td><td>O(1)</td></tr>
+<tr><td><code>heappush</code>, <code>heappop</code></td><td>O(log n)</td></tr>
+<tr><td><code>heapify</code></td><td>O(n)</td></tr>
+<tr><td>Find or remove any other item</td><td>O(n)</td></tr>
+</tbody>
+</table></div>
+<p><strong>Max-heap.</strong> To get the largest first, store negative numbers. The largest value becomes the smallest negative one.</p>
+<div class="codewrap"><pre><code class="py">values = [7, 3, 9]
+max_heap = [-x for x in values]
+heapq.heapify(max_heap)
+largest = -heapq.heappop(max_heap)      # 9: change the sign on the way in and on the way out</code></pre></div>
+<p><strong>Attached information.</strong> Push tuples such as <code>(priority, name)</code>. Python compares the first items, and the second items only if the first are equal. If the second items cannot be compared (list nodes, for example), a tie causes an error. Add a unique number in between: <code>(priority, index, node)</code>.</p>
+<details class="check"><summary><b>Check yourself.</b> You need the items of a heap in sorted order. Can you loop over the list from left to right?</summary><div class="d-body"><p>No. Only position 0 is guaranteed. The heap <code>[1, 3, 9, 7, 5]</code> is valid and not sorted. Pop the items one at a time: n pops at O(log n) each, so O(n log n). That is a sorting algorithm called heapsort.</p></div></details>
+<h2 id="top-k">Top k: three ways</h2>
+<p>&quot;Find the k largest of n items&quot; can be solved in three ways.</p>
+<p><strong>1. Sort everything</strong>, then take k items. O(n log n). The simplest, and often fine.</p>
+<p><strong>2. Keep a heap of size k.</strong> Read the items one at a time and keep only the best k seen so far. When there are k + 1, remove the worst of them.</p>
+<p>Which item is the worst of the k largest? The <strong>smallest</strong>. So to find the k <strong>largest</strong>, use a <strong>min</strong>-heap. It looks backwards at first. <span class="insight">The top of the heap must be the item you are ready to throw away.</span></p>
+<div class="codewrap"><pre><code class="py">def k_largest(nums, k):
+    heap = []
+    for x in nums:
+        heapq.heappush(heap, x)
+        if len(heap) &gt; k:
+            heapq.heappop(heap)         # the smallest of the k + 1 cannot be in the answer
+    return heap</code></pre></div>
+<p>Each of the n items costs O(log k), so O(n log k) time and only O(k) memory. It also works when items arrive one at a time and never stop.</p>
+<p><strong>3. Quickselect.</strong> Partition as in quicksort, but continue only in the side that contains the answer. O(n) on average. You will write it in the second worked example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>Time</th><th>Extra space</th><th>Choose it when</th></tr>
+</thead>
+<tbody>
+<tr><td>Sort</td><td>O(n log n)</td><td>O(n)</td><td>n is small, or you need the order too</td></tr>
+<tr><td>Heap of size k</td><td>O(n log k)</td><td>O(k)</td><td>k is much smaller than n, or data arrives as a stream</td></tr>
+<tr><td>Quickselect</td><td>O(n) average, O(n²) worst</td><td>O(1)</td><td>all data is in memory and may be rearranged</td></tr>
+</tbody>
+</table></div>
+<h2 id="recognise">How to recognise these questions</h2>
+<ul>
+<li>&quot;k largest&quot;, &quot;k closest&quot;, &quot;k most frequent&quot;: a heap of size k.</li>
+<li>&quot;Again and again, take the smallest or largest, and maybe put something back&quot;: a heap.</li>
+<li>&quot;Merge many sorted sources&quot;: a heap holding the front of each source.</li>
+<li>&quot;Median of a stream&quot;: two heaps, one for each half (problem 5).</li>
+<li>Only one minimum, once: no heap is needed. <code>min()</code> is O(n).</li>
+</ul>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-sort-an-array">Sort an Array</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d11-w1" data-key="d11-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/sort-an-array/" target="_blank" rel="noopener">LeetCode 912</a></p><p><strong>The problem.</strong> Sort a list of whole numbers in increasing order and return it, without using any built-in sort. It must run in O(n log n) time for every input.</p>
+<div class="ex">[6, 3, 8, 1, 5]     -&gt;  [1, 3, 5, 6, 8]
+[2, 0, 2, -4]       -&gt;  [-4, 0, 2, 2]</div>
+<p>There are up to 50,000 numbers.</p>
+<h3>Step 1: clarify</h3>
+<p>Can values repeat, or be negative? Yes to both. Must it be done in place? Not required. &quot;For every input&quot; is an important detail: it rules out plain quicksort if we want a guarantee.</p>
+<h3>Step 2: examples</h3>
+<p>A list with zero or one item is already sorted. That is where the recursion will stop.</p>
+<h3>Step 3: brute force</h3>
+<p>Find the smallest remaining item and move it to the front, n times. This is <strong>selection sort</strong>: O(n²). For 50,000 numbers it needs about 1.25 billion comparisons.</p>
+<h3>Step 4: optimise</h3>
+<p>Selection sort throws away what it learns: each search for a minimum starts again from nothing. Merge sort keeps its progress. Once two halves are sorted, one pass joins them.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def sortArray(nums):
+    if len(nums) &lt;= 1:
+        return nums
+    middle = len(nums) // 2
+    left = sortArray(nums[:middle])
+    right = sortArray(nums[middle:])
+    return merge(left, right)
+
+def merge(a, b):
+    merged = []
+    i = j = 0
+    while i &lt; len(a) and j &lt; len(b):
+        if a[i] &lt;= b[j]:                # &lt;= takes from the left on a tie: this makes it stable
+            merged.append(a[i])
+            i += 1
+        else:
+            merged.append(b[j])
+            j += 1
+    merged.extend(a[i:])
+    merged.extend(b[j:])
+    return merged</code></pre></div>
+<p>When you write a recursive function, trust it. Assume that <code>sortArray(left half)</code> returns a sorted list, and only check that your code is right <strong>given</strong> that. Day 12 returns to this habit with trees.</p>
+<h3>Step 6: test</h3>
+<p>The merges for <code>[6, 3, 8, 1, 5]</code>, in the order in which they happen:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>left</th><th>right</th><th>merged</th></tr>
+</thead>
+<tbody>
+<tr><td>[6]</td><td>[3]</td><td>[3, 6]</td></tr>
+<tr><td>[1]</td><td>[5]</td><td>[1, 5]</td></tr>
+<tr><td>[8]</td><td>[1, 5]</td><td>[1, 5, 8]</td></tr>
+<tr><td>[3, 6]</td><td>[1, 5, 8]</td><td>[1, 3, 5, 6, 8]</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: an empty list returns at once. An odd length gives halves of different sizes, which <code>merge</code> accepts.</p>
+<h3>Step 7: analyse</h3>
+<p>About log₂ n levels with O(n) work each: <strong>O(n log n) time</strong> in every case. The temporary lists need <strong>O(n) space</strong>, and the recursion is only about 16 levels deep for 50,000 items.</p>
+<p><strong>Common mistakes.</strong> Forgetting to add the leftovers after the loop. Using <code>len(nums) == 0</code> as the only stopping case, which never ends for one item, since the right half is again a list of one item.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;ll use merge sort because it guarantees n log n on every input. I split the list in half, sort each half recursively, and merge the two sorted halves in linear time. There are log n levels with linear work on each. It needs linear extra space, and it&#39;s stable.&quot;</p></div><div class="notes"><label for="note-d11-w1">My notes: what did I miss?</label><textarea id="note-d11-w1" data-note="d11-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-kth-largest-element-in-an-array">Kth Largest Element in an Array</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d11-w2" data-key="d11-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/kth-largest-element-in-an-array/" target="_blank" rel="noopener">LeetCode 215</a></p><p><strong>The problem.</strong> Return the k-th largest value in a list that is not sorted. Repeated values count separately. Try to do it without sorting the whole list.</p>
+<div class="ex">nums = [7, 2, 9, 4, 9, 1, 5], k = 3   -&gt;  7     (largest to smallest: 9, 9, 7, ...)
+nums = [4], k = 1                     -&gt;  4</div>
+<p>There are up to 100,000 values, and <code>k</code> is between 1 and the length.</p>
+<h3>Step 1: clarify</h3>
+<p>Do repeated values count once or separately? Separately, so with k = 2 the answer above is 9. May I rearrange the input? Ask, because one of the solutions does.</p>
+<h3>Step 2: examples</h3>
+<p>In increasing order the list is <code>[1, 2, 4, 5, 7, 9, 9]</code>. The 3rd largest is at index 7 − 3 = 4. In general, the k-th largest is at index <strong>n − k</strong> of the sorted list.</p>
+<h3>Step 3: brute force</h3>
+<p>Sort and read index n − k: O(n log n). It puts every item in order, although we need only one of them.</p>
+<h3>Step 4: optimise</h3>
+<p><strong>With a heap.</strong> Keep the k largest seen so far in a min-heap. At the end the smallest of those k is the k-th largest, and it is at the top.</p>
+<p><strong>With quickselect.</strong> After one partition, the values equal to the pivot are in their final positions. Compare index n − k with those positions. If it is there, we are finished. If not, only <strong>one</strong> side can contain it, and the other can be ignored.</p>
+<h3>Step 5: code</h3>
+<p>First, the heap version:</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+def findKthLargest(nums, k):
+    heap = []
+    for x in nums:
+        heapq.heappush(heap, x)
+        if len(heap) &gt; k:
+            heapq.heappop(heap)
+    return heap[0]</code></pre></div>
+<p>Second, quickselect. It uses the <code>partition</code> function from the quicksort section:</p>
+<div class="codewrap"><pre><code class="py">import random
+
+def findKthLargest(nums, k):
+    target = len(nums) - k                      # index of the answer in sorted order
+    left, right = 0, len(nums) - 1
+    while True:
+        pivot = nums[random.randint(left, right)]
+        low, high = partition(nums, left, right, pivot)
+        if target &lt; low:
+            right = low - 1                     # the answer is among the smaller values
+        elif target &gt; high:
+            left = high + 1                     # the answer is among the bigger values
+        else:
+            return pivot</code></pre></div>
+<h3>Step 6: test</h3>
+<p>The heap version with k = 3:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>x</th><th>removed</th><th>heap contents (sorted here for reading)</th></tr>
+</thead>
+<tbody>
+<tr><td>7</td><td></td><td>7</td></tr>
+<tr><td>2</td><td></td><td>2, 7</td></tr>
+<tr><td>9</td><td></td><td>2, 7, 9</td></tr>
+<tr><td>4</td><td>2</td><td>4, 7, 9</td></tr>
+<tr><td>9</td><td>4</td><td>7, 9, 9</td></tr>
+<tr><td>1</td><td>1</td><td>7, 9, 9</td></tr>
+<tr><td>5</td><td>5</td><td>7, 9, 9</td></tr>
+</tbody>
+</table></div>
+<p>The top is 7. Now quickselect, with target index 4. The pivots are random, so suppose they are 4, 9 and 7:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>range</th><th>pivot</th><th>list after partition</th><th>equal to pivot at</th><th>decision</th></tr>
+</thead>
+<tbody>
+<tr><td>0 to 6</td><td>4</td><td>[1, 2, 4, 9, 9, 5, 7]</td><td>2 to 2</td><td>4 is to the right: left = 3</td></tr>
+<tr><td>3 to 6</td><td>9</td><td>[1, 2, 4, 5, 7, 9, 9]</td><td>5 to 6</td><td>4 is to the left: right = 4</td></tr>
+<tr><td>3 to 4</td><td>7</td><td>[1, 2, 4, 5, 7, 9, 9]</td><td>4 to 4</td><td>found: return 7</td></tr>
+</tbody>
+</table></div>
+<h3>Step 7: analyse</h3>
+<p><strong>Heap:</strong> O(n log k) time, O(k) space.</p>
+<p><strong>Quickselect:</strong> if each pivot removes about half of the range, the work is n + n/2 + n/4 + ..., which is less than 2n. So it is <strong>O(n) on average</strong>, with O(1) extra space. The worst case is O(n²), and a random pivot makes that extremely unlikely. Quicksort needs O(n log n) because it continues on both sides. Quickselect continues on one.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;Sorting works in n log n. I can improve that with a min-heap of size k: whatever is smaller than the k best gets thrown away, and the top is the answer, in n log k. If I may rearrange the input, quickselect is linear on average: I partition around a random pivot and continue only on the side that contains index n minus k.&quot;</p></div><div class="notes"><label for="note-d11-w2">My notes: what did I miss?</label><textarea id="note-d11-w2" data-note="d11-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>For each heap you use, say two things before coding: what is at the top, and why you want exactly that item there.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-last-stone-weight">Last Stone Weight</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d11-p1" data-key="d11-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: max-heap with negative numbers · <a href="https://leetcode.com/problems/last-stone-weight/" target="_blank" rel="noopener">LeetCode 1046</a></p><p><strong>The problem.</strong> Each number in <code>stones</code> is the weight of a stone. In each round, take the two heaviest stones and smash them together. If the weights are equal, both are destroyed. If not, the lighter one is destroyed, and the heavier one loses the weight of the lighter one. Continue until at most one stone is left. Return its weight, or 0 if none is left.</p>
+<div class="ex">[5, 9, 3, 8, 2]   -&gt;  1
+[4, 4]            -&gt;  0</div>
+<p>There are between 1 and 30 stones.</p>
+<p><strong>Before you code</strong>: why is sorting once at the start not enough?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>After each round a new stone may go back into the pile, and it must take its place in the order. You repeatedly need the largest item from a changing collection.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Use a max-heap: store the negative weights in <code>heapq</code>. In each round, pop twice, and push back the difference if it is not 0.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The process is fixed. The only question is how to find the two heaviest stones quickly in each round.</p>
+<p><strong>Brute force.</strong> Sort again in every round: n rounds at O(n log n) each, so O(n² log n). With 30 stones that is fine, and worth saying.</p>
+<p><strong>Key idea.</strong> &quot;Take the largest, again and again, and put something back&quot; is a heap.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+def lastStoneWeight(stones):
+    heap = [-w for w in stones]
+    heapq.heapify(heap)
+    while len(heap) &gt; 1:
+        heaviest = -heapq.heappop(heap)
+        second = -heapq.heappop(heap)
+        if heaviest != second:
+            heapq.heappush(heap, -(heaviest - second))
+    return -heap[0] if heap else 0</code></pre></div>
+<p><strong>Why it works.</strong> The heap always contains exactly the stones that still exist, so the two pops give the two heaviest.</p>
+<p><strong>Trace</strong> <code>[5, 9, 3, 8, 2]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>heaviest</th><th>second</th><th>difference</th><th>stones after</th></tr>
+</thead>
+<tbody>
+<tr><td>9</td><td>8</td><td>1</td><td>5, 3, 2, 1</td></tr>
+<tr><td>5</td><td>3</td><td>2</td><td>2, 2, 1</td></tr>
+<tr><td>2</td><td>2</td><td>0</td><td>1</td></tr>
+</tbody>
+</table></div>
+<p>One stone of weight 1 is left.</p>
+<p><strong>Complexity.</strong> Every round removes at least one stone, so there are at most n − 1 rounds: O(n log n) time, O(n) space.</p>
+<p><strong>Common mistakes.</strong> Forgetting to change the sign on one of the pops or on the push. Reading <code>heap[0]</code> when no stone is left.</p>
+<p><strong>Follow-up.</strong> &quot;What if you may choose which stones to smash, and want the smallest possible last stone?&quot; (LeetCode 1049). Taking the heaviest is then not always best. That version needs dynamic programming, like the subset problems on Day 19.</p></div></details><div class="notes"><label for="note-d11-p1">My notes: what did I miss?</label><textarea id="note-d11-p1" data-note="d11-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-k-closest-points-to-origin">K Closest Points to Origin</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d11-p2" data-key="d11-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: heap of size k · <a href="https://leetcode.com/problems/k-closest-points-to-origin/" target="_blank" rel="noopener">LeetCode 973</a></p><p><strong>The problem.</strong> <code>points</code> is a list of <code>[x, y]</code> positions. Return the <code>k</code> points nearest to the origin (0, 0), in any order. The distance is the usual straight-line distance.</p>
+<div class="ex">points = [[1, 3], [-2, 2], [4, 0], [0, -1]], k = 2   -&gt;  [[-2, 2], [0, -1]]</div>
+<p>There are up to 10,000 points.</p>
+<p><strong>Before you code</strong>: the distance is the square root of x² + y². Do you need the square root?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>No. If one distance is smaller than another, its square is smaller too. Compare x² + y² and stay with whole numbers.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Keep the k nearest so far. Which one do you want to throw away when there are k + 1? So what must be at the top of the heap?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is &quot;k smallest&quot; by a computed key.</p>
+<p><strong>Brute force.</strong> <code>sorted(points, key=...)[:k]</code>: O(n log n) and one line. Mention it first.</p>
+<p><strong>Key idea.</strong> To keep the k <strong>smallest</strong>, the top must be the <strong>largest</strong> of them, because that is the one to remove. So we need a max-heap, which means negative distances.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+def kClosest(points, k):
+    heap = []                                   # (negative squared distance, x, y)
+    for x, y in points:
+        heapq.heappush(heap, (-(x * x + y * y), x, y))
+        if len(heap) &gt; k:
+            heapq.heappop(heap)                 # removes the farthest of the k + 1
+    return [[x, y] for _, x, y in heap]</code></pre></div>
+<p><strong>Why it works.</strong> A point is removed only when k other points are at least as near. So it is never needed in the answer.</p>
+<p><strong>Trace</strong> with k = 2.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>point</th><th>squared distance</th><th>removed</th><th>kept</th></tr>
+</thead>
+<tbody>
+<tr><td>(1, 3)</td><td>10</td><td></td><td>10</td></tr>
+<tr><td>(-2, 2)</td><td>8</td><td></td><td>10, 8</td></tr>
+<tr><td>(4, 0)</td><td>16</td><td>16</td><td>10, 8</td></tr>
+<tr><td>(0, -1)</td><td>1</td><td>10</td><td>8, 1</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n log k) time, O(k) space.</p>
+<p><strong>Common mistakes.</strong> Using a min-heap of size k, which removes the nearest points and keeps the farthest ones.</p>
+<p><strong>Follow-up.</strong> &quot;Can you do better than O(n log k) on average?&quot; Quickselect on the squared distances is O(n) on average.</p></div></details><div class="notes"><label for="note-d11-p2">My notes: what did I miss?</label><textarea id="note-d11-p2" data-note="d11-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-merge-k-sorted-lists">Merge k Sorted Lists</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d11-p3" data-key="d11-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: heap of list fronts · <a href="https://leetcode.com/problems/merge-k-sorted-lists/" target="_blank" rel="noopener">LeetCode 23</a></p><p><strong>The problem.</strong> <code>lists</code> contains the heads of k linked lists, each sorted in increasing order. Merge them into one sorted linked list and return its head.</p>
+<div class="ex">2 -&gt; 6
+1 -&gt; 5 -&gt; 9        -&gt;   1 -&gt; 2 -&gt; 3 -&gt; 5 -&gt; 6 -&gt; 9
+3</div>
+<p>k can be 0 and goes up to 10,000. Some lists may be empty. There are at most 10,000 nodes in total.</p>
+<p><strong>Before you code</strong>: with two lists (Day 9), you compared two fronts. With k lists, how many values can be the next smallest?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Only the k fronts. Finding the smallest front by looking at all of them costs O(k) for each node. Which structure finds it faster?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Put the front node of each list in a min-heap. Pop the smallest, add it to the result, and push the next node of the <strong>same</strong> list.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Python cannot compare two <code>ListNode</code> objects. If two values are equal, it will try. Push <code>(value, list number, node)</code>, so that the list number decides ties.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The smallest remaining value is always at the front of one of the lists.</p>
+<p><strong>Brute force.</strong> Collect all N values, sort them, and build a new list: O(N log N). It is simple and correct, but ignores that the lists are sorted.</p>
+<p><strong>Key idea.</strong> A heap of at most k items, one for each list that still has nodes.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+
+def mergeKLists(lists):
+    heap = [(node.val, i, node) for i, node in enumerate(lists) if node]
+    heapq.heapify(heap)
+    dummy = tail = ListNode()
+    while heap:
+        _, i, node = heapq.heappop(heap)
+        tail.next = node
+        tail = node
+        if node.next:
+            heapq.heappush(heap, (node.next.val, i, node.next))
+    return dummy.next</code></pre></div>
+<p><strong>Why it works.</strong> The heap holds the front of every list that is not finished. Every other node is behind one of these fronts and is not smaller. So the top is the smallest of all.</p>
+<p><strong>Trace.</strong> Lists are numbered 0, 1 and 2.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>popped</th><th>from list</th><th>values in the heap after</th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>1</td><td>2, 3, 5</td><td>1</td></tr>
+<tr><td>2</td><td>0</td><td>3, 5, 6</td><td>1, 2</td></tr>
+<tr><td>3</td><td>2</td><td>5, 6</td><td>1, 2, 3</td></tr>
+<tr><td>5</td><td>1</td><td>6, 9</td><td>1, 2, 3, 5</td></tr>
+<tr><td>6</td><td>0</td><td>9</td><td>1, 2, 3, 5, 6</td></tr>
+<tr><td>9</td><td>1</td><td>(empty)</td><td>1, 2, 3, 5, 6, 9</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> With N nodes in total, each is pushed and popped once in a heap of size at most k: O(N log k) time, O(k) space.</p>
+<p><strong>Common mistakes.</strong> Leaving out the list number, which fails only when two values are equal, so a weak test does not show it. Not skipping empty lists.</p>
+<p><strong>Follow-up.</strong> &quot;Can you do it without a heap?&quot; Merge the lists in pairs, then merge the results in pairs, as in merge sort. There are log₂ k rounds of O(N) work, so the time is the same. Merging them one after another into a growing list is worse: up to O(N × k).</p></div></details><div class="notes"><label for="note-d11-p3">My notes: what did I miss?</label><textarea id="note-d11-p3" data-note="d11-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-task-scheduler">Task Scheduler</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d11-p4" data-key="d11-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: always run the most frequent task · <a href="https://leetcode.com/problems/task-scheduler/" target="_blank" rel="noopener">LeetCode 621</a></p><p><strong>The problem.</strong> Each letter in <code>tasks</code> is a job that takes one unit of time. Jobs may run in any order, but two jobs with the <strong>same letter</strong> must have at least <code>n</code> units of time between them. In each unit the machine runs one job or waits. Return the smallest total time.</p>
+<div class="ex">tasks = A A A A B B C, n = 2   -&gt;  10    (A B C A B _ A _ _ A)
+tasks = A A B B, n = 0         -&gt;  4     (no waiting needed)
+tasks = A B C D, n = 3         -&gt;  4     (all different)</div>
+<p>There are up to 10,000 tasks. The letters are A to Z, and <code>n</code> is between 0 and 100.</p>
+<p><strong>Before you code</strong>: which letter causes the waiting? Place that one first.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The letter with the most jobs left is the hardest to place. Leaving it until the end forces waiting. So run the letters with the most remaining jobs first.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Work in rounds of n + 1 units. In one round, use each letter at most once. Take the most frequent letters, using a max-heap of remaining counts.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Without a heap: suppose the largest count is <code>m</code>. Its jobs create m − 1 gaps. Draw them as rows of length n + 1 and see what must be in the last row.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The names of the letters do not matter, only how many of each there are. Equal letters must start at least n + 1 units apart.</p>
+<p><strong>Brute force.</strong> Trying all orders grows far too fast to be useful. Say so and move on to a rule for choosing the next job.</p>
+<p><strong>First solution: rounds with a max-heap.</strong> Each round has n + 1 units, and every letter runs at most once in it, so the rule is respected.</p>
+<div class="codewrap"><pre><code class="py">import heapq
+from collections import Counter
+
+def leastInterval(tasks, n):
+    heap = [-count for count in Counter(tasks).values()]
+    heapq.heapify(heap)
+    time = 0
+    while heap:
+        remaining = []
+        used = 0
+        for _ in range(n + 1):
+            if heap:
+                count = -heapq.heappop(heap)
+                used += 1
+                if count &gt; 1:
+                    remaining.append(count - 1)
+        for count in remaining:
+            heapq.heappush(heap, -count)
+        time += n + 1 if heap else used         # the last round needs no waiting at its end
+    return time</code></pre></div>
+<p><strong>Trace</strong> the first example, with counts 4, 2, 1 and rounds of 3 units.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>round</th><th>jobs run</th><th>counts after</th><th>time after</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>A B C</td><td>3, 1</td><td>3</td></tr>
+<tr><td>2</td><td>A B, wait</td><td>2</td><td>6</td></tr>
+<tr><td>3</td><td>A, wait, wait</td><td>1</td><td>9</td></tr>
+<tr><td>4</td><td>A</td><td>none</td><td>10</td></tr>
+</tbody>
+</table></div>
+<p><strong>Second solution: count directly.</strong> Let <code>m</code> be the largest count, and <code>ties</code> the number of letters that have it. Put the jobs of the most frequent letter in rows of n + 1 units:</p>
+<div class="ex">A B C        the first m - 1 rows are complete: (m - 1) * (n + 1) units
+A B _
+A _ _
+A            the last row has one job for each letter with count m</div>
+<div class="codewrap"><pre><code class="py">from collections import Counter
+
+def leastInterval(tasks, n):
+    counts = Counter(tasks).values()
+    m = max(counts)
+    ties = sum(1 for count in counts if count == m)
+    return max(len(tasks), (m - 1) * (n + 1) + ties)</code></pre></div>
+<p><strong>Why it works.</strong> The most frequent letters alone force at least <code>(m - 1) * (n + 1) + ties</code> units. The other jobs fill the empty places. If there are more jobs than places, the rows simply become longer, no waiting is needed, and the answer is the number of tasks. So the answer is the larger of the two. Here: (4 − 1) × 3 + 1 = 10, and there are 7 tasks.</p>
+<p><strong>Complexity.</strong> Counting is O(number of tasks). There are at most 26 different letters, so each heap operation is O(1). The formula uses O(1) extra space. The heap version also loops over the waiting units, so its time is proportional to the answer.</p>
+<p><strong>Common mistakes.</strong> Returning the formula without the <code>max</code>, which is too small when no waiting is needed. Forgetting the ties.</p>
+<p><strong>Follow-up.</strong> &quot;Return the order itself, not only the time.&quot; The heap version can do it: store the letter with its count and record what runs in each unit.</p></div></details><div class="notes"><label for="note-d11-p4">My notes: what did I miss?</label><textarea id="note-d11-p4" data-note="d11-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-find-median-from-data-stream">Find Median from Data Stream</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d11-p5" data-key="d11-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: two heaps, one for each half · <a href="https://leetcode.com/problems/find-median-from-data-stream/" target="_blank" rel="noopener">LeetCode 295</a></p><p><strong>The problem.</strong> Design a class that receives numbers one at a time. <code>addNum(num)</code> adds a number, and <code>findMedian()</code> returns the median of all numbers so far. The <strong>median</strong> is the middle value in sorted order. With an even count, it is the average of the two middle values.</p>
+<div class="ex">add 5  -&gt; median 5
+add 2  -&gt; median 3.5
+add 9  -&gt; median 5</div>
+<p>There are up to 50,000 calls. <code>findMedian</code> is only called when there is at least one number.</p>
+<p><strong>Before you code</strong>: to know the median, do you need the order of <strong>all</strong> the numbers?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>You need only the one or two values in the middle. The order among the small numbers does not matter, and the order among the large ones does not matter either.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Split the numbers into a smaller half and a larger half. From the smaller half you need its largest value. From the larger half you need its smallest. Which kind of heap gives each?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Keep the sizes equal, or let the smaller half have one more. To add a number safely: push it into the small half, move the largest of the small half to the large half, and then move one back if the large half is now bigger.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The collection grows, and we need its middle at any time.</p>
+<p><strong>Brute force.</strong> Sort on every <code>findMedian</code>: O(n log n) per call. A better version keeps a sorted list and inserts with <code>bisect.insort</code>. Finding the place takes O(log n), but shifting the items is O(n).</p>
+<p><strong>Key idea.</strong> <span class="insight">Two heaps face each other, so that the two middle values are both at the top.</span></p>
+<div class="ex">smaller half (max-heap)      larger half (min-heap)
+      2, 4                         5, 9
+         ^                         ^
+         top                       top           median = (4 + 5) / 2 = 4.5</div>
+<div class="codewrap"><pre><code class="py">import heapq
+
+class MedianFinder:
+    def __init__(self):
+        self.small = []         # max-heap (negative values): the smaller half
+        self.large = []         # min-heap: the larger half
+
+    def addNum(self, num):
+        heapq.heappush(self.small, -num)
+        heapq.heappush(self.large, -heapq.heappop(self.small))
+        if len(self.large) &gt; len(self.small):
+            heapq.heappush(self.small, -heapq.heappop(self.large))
+
+    def findMedian(self):
+        if len(self.small) &gt; len(self.large):
+            return -self.small[0]
+        return (-self.small[0] + self.large[0]) / 2</code></pre></div>
+<p><strong>Why it works.</strong> Two statements are true after every <code>addNum</code>. First, every value in <code>small</code> is at most every value in <code>large</code>, because a number only reaches <code>large</code> after being compared with the top of <code>small</code>, and the other way round. Second, <code>small</code> has the same size as <code>large</code>, or exactly one more. So the middle is always at the tops.</p>
+<p><strong>Trace</strong> the numbers 5, 2, 9, 4, 7.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>added</th><th>small half</th><th>large half</th><th>median</th></tr>
+</thead>
+<tbody>
+<tr><td>5</td><td>5</td><td></td><td>5</td></tr>
+<tr><td>2</td><td>2</td><td>5</td><td>3.5</td></tr>
+<tr><td>9</td><td>2, 5</td><td>9</td><td>5</td></tr>
+<tr><td>4</td><td>2, 4</td><td>5, 9</td><td>4.5</td></tr>
+<tr><td>7</td><td>2, 4, 5</td><td>7, 9</td><td>5</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> <code>addNum</code> does at most five heap operations: O(log n). <code>findMedian</code> is O(1). Space is O(n).</p>
+<p><strong>Common mistakes.</strong> Pushing directly into the half that has fewer items, without comparing. Adding 5, then 2, would put 2 in the larger half. Forgetting a minus sign when a value moves between the heaps.</p>
+<p><strong>Follow-up.</strong> &quot;What if all numbers are between 0 and 100?&quot; Keep an array of 101 counters, and walk through it to find the middle. <code>addNum</code> is O(1), <code>findMedian</code> is at most 101 steps, and memory no longer grows.</p></div></details><div class="notes"><label for="note-d11-p5">My notes: what did I miss?</label><textarea id="note-d11-p5" data-note="d11-p5"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>Merge sort splits in half, sorts both, and merges. O(n log n) always, O(n) space, stable.</li>
+<li>Quicksort partitions around a pivot. O(n log n) on average, O(n²) at worst. Choose the pivot at random.</li>
+<li>A heap gives the smallest item in O(1), and push and pop in O(log n). It is not sorted.</li>
+<li><code>heapq</code> is a min-heap. Store negative values for a max-heap, and tuples for extra information.</li>
+<li>For the k <strong>largest</strong>, keep a <strong>min</strong>-heap of size k. For the k smallest, a max-heap.</li>
+<li>Quickselect partitions like quicksort but follows only one side: O(n) on average.</li>
+<li>Two heaps, one for each half, give the median of a stream.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Technique</th><th>Time / extra space</th></tr>
+</thead>
+<tbody>
+<tr><td>Sort an Array</td><td>merge sort</td><td>O(n log n) / O(n)</td></tr>
+<tr><td>Kth Largest Element</td><td>heap of size k</td><td>O(n log k) / O(k)</td></tr>
+<tr><td>Kth Largest Element</td><td>quickselect</td><td>O(n) average / O(1)</td></tr>
+<tr><td>Last Stone Weight</td><td>max-heap</td><td>O(n log n) / O(n)</td></tr>
+<tr><td>K Closest Points</td><td>max-heap of size k</td><td>O(n log k) / O(k)</td></tr>
+<tr><td>Merge k Sorted Lists</td><td>min-heap of fronts</td><td>O(N log k) / O(k)</td></tr>
+<tr><td>Task Scheduler</td><td>counting, or max-heap in rounds</td><td>O(n) / O(1) for the formula</td></tr>
+<tr><td>Median from Data Stream</td><td>two heaps</td><td>O(log n) per add / O(n)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why is merge sort O(n log n)?</summary><div class="d-body"><p>Halving gives about log₂ n levels, and the merges on each level touch every item once, which is O(n) per level.</p></div></details>
+<details class="q"><summary>When does quicksort become O(n²), and how do you protect against it?</summary><div class="d-body"><p>When each pivot is the smallest or largest value, so only one item is removed per level. Choose the pivot at random, and group values equal to the pivot.</p></div></details>
+<details class="q"><summary>What does it mean for a sort to be stable?</summary><div class="d-body"><p>Items with equal keys keep the order they had in the input.</p></div></details>
+<details class="q"><summary>You need the 10 largest of a million numbers. Which heap do you use, and how large is it?</summary><div class="d-body"><p>A min-heap of size 10. Its top is the smallest of the ten best, which is the one to throw away when a better number arrives.</p></div></details>
+<details class="q"><summary>How do you make a max-heap with <code>heapq</code>?</summary><div class="d-body"><p>Push the negative of each value, and change the sign again when you pop.</p></div></details>
+<details class="q"><summary>Why is quickselect O(n) on average, while quicksort is O(n log n)?</summary><div class="d-body"><p>Quicksort continues on both sides of the pivot. Quickselect continues on one, so the work is about n + n/2 + n/4 + ..., which is less than 2n.</p></div></details>
+<details class="q"><summary>In Merge k Sorted Lists, why does the tuple contain the list number?</summary><div class="d-body"><p>When two values are equal, Python compares the next item of the tuple. List nodes cannot be compared, but the list numbers can, and they are all different.</p></div></details>
+<details class="q"><summary>In the median finder, which two statements stay true after each add?</summary><div class="d-body"><p>Every value in the small half is at most every value in the large half. And the small half has the same size as the large half, or one more.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write merge sort from a blank file, including <code>merge</code>, in under ten minutes.</li>
+<li>Re-code both versions of Kth Largest Element. Say aloud why the heap is a min-heap.</li>
+<li>Draw the heap after pushing 7, 3, 9, 1, 5, as a tree and as a list, and compare it with the lesson.</li>
+<li>Add to your mistake log.</li>
+<li>Tomorrow: trees. The heap was your first one, and merge sort was your first divided recursion. Both ideas return.</li>
+</ol>

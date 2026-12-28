@@ -1,0 +1,569 @@
+<header class="hero"><p class="kicker">Week 3 · Day 18 of 30</p><h1>Dynamic programming I: one dimension</h1><p class="lead">Turn a slow recursive solution into a fast one by never solving the same small problem twice. You will learn a five-step method that works for every problem today and for all of Day 19.</p></header><p>Yesterday you walked the whole decision tree, because the problem asked for every answer. Today&#39;s problems ask for only <strong>one number</strong>: how many ways, the smallest cost, the largest total. The tree is still there, but the same branches appear in it again and again. If you remember the result of a branch, you never need to walk it twice.</p>
+<p>That idea is called <strong>dynamic programming</strong>, or DP. The name is old and does not explain much. It has a reputation for being hard, but the difficult part is only one sentence: saying exactly what you store. The method below makes you write that sentence first.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Climbing Stairs</td><td>Easy</td><td>LeetCode 70</td></tr><tr><td>Example 2</td><td>House Robber</td><td>Medium</td><td>LeetCode 198</td></tr><tr><td>Problem 1</td><td>Min Cost Climbing Stairs</td><td>Easy</td><td>LeetCode 746</td></tr><tr><td>Problem 2</td><td>Coin Change</td><td>Medium</td><td>LeetCode 322</td></tr><tr><td>Problem 3</td><td>Longest Increasing Subsequence</td><td>Medium</td><td>LeetCode 300</td></tr><tr><td>Problem 4</td><td>Word Break</td><td>Medium</td><td>LeetCode 139</td></tr><tr><td>Problem 5</td><td>Decode Ways</td><td>Medium</td><td>LeetCode 91</td></tr><tr><td>Problem 6</td><td>House Robber II</td><td>Medium</td><td>LeetCode 213</td></tr></table></div>
+<h2 id="stages">From slow to fast in four stages</h2>
+<p>The Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8 and so on. Each one is the sum of the two before it. We use them because the rule is given, so you can watch only the technique.</p>
+<h3>Stage 1: plain recursion</h3>
+<div class="codewrap"><pre><code class="py">def fib_slow(n):
+    if n &lt; 2:
+        return n
+    return fib_slow(n - 1) + fib_slow(n - 2)</code></pre></div>
+<p>Correct, but look at the calls for n = 5:</p>
+<div class="ex">                        f(5)
+                 /               \
+             f(4)                 f(3)
+           /      \              /    \
+       f(3)        f(2)       f(2)    f(1)
+      /    \       /  \       /  \
+   f(2)   f(1)  f(1) f(0)  f(1) f(0)
+   /  \
+f(1) f(0)</div>
+<p>15 calls, but only six <strong>different</strong> ones: f(0) to f(5). f(3) is worked out twice and f(2) three times. It gets worse quickly: n = 30 needs 2,692,537 calls. The time grows exponentially, with O(2^n) as a simple upper limit.</p>
+<h3>Stage 2: add a memo</h3>
+<p>A <strong>memo</strong> is a dictionary of answers you already have. Before you work something out, look there.</p>
+<div class="codewrap"><pre><code class="py">def fib_memo(n):
+    memo = {}
+
+    def f(i):
+        if i &lt; 2:
+            return i
+        if i not in memo:
+            memo[i] = f(i - 1) + f(i - 2)   # worked out once, then remembered
+        return memo[i]
+    return f(n)</code></pre></div>
+<p>Now n = 30 needs 59 calls instead of 2.7 million. Each value is computed once: O(n) time and O(n) space. This is called <strong>top-down</strong> DP, because it starts from the big question and goes down.</p>
+<h3>Stage 3: turn it into a table</h3>
+<p>The memo fills from the small values upwards. So skip the recursion, and fill a list in that order with a loop. This is <strong>bottom-up</strong> DP.</p>
+<div class="codewrap"><pre><code class="py">def fib_table(n):
+    if n &lt; 2:
+        return n
+    dp = [0] * (n + 1)
+    dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]
+    return dp[n]</code></pre></div>
+<p>The cost is the same, O(n) time and space, but there is no recursion, so a large <code>n</code> cannot hit Python&#39;s recursion limit (1,000 by default).</p>
+<h3>Stage 4: shrink the memory</h3>
+<p><code>dp[i]</code> needs only the two values before it. So keep two variables instead of the whole list.</p>
+<div class="codewrap"><pre><code class="py">def fib(n):
+    before, last = 0, 1                     # f(0), f(1)
+    for _ in range(n):
+        before, last = last, before + last
+    return before</code></pre></div>
+<p>O(n) time, O(1) space. <span class="insight">Every problem today can follow the same path: slow recursion, memo, table, and then less memory if the recurrence allows it.</span> In an interview you can stop at any stage that is fast enough, and say what the next one would improve.</p>
+<details class="check"><summary><b>Check yourself.</b> Why does a memo make fib fast, but would not help yesterday&#39;s Permutations?</summary><div class="d-body"><p>A memo helps when the same question is asked many times. <code>f(3)</code> is always the same number, wherever it is called from. In Permutations every node of the tree is a different path, and each one must appear in the output, so there is nothing to reuse.</p></div></details>
+<h2 id="method">The five-step method</h2>
+<p>Before you write any DP code, answer five questions in this order:</p>
+<ol>
+<li><strong>State.</strong> What does <code>dp[i]</code> mean? Write a full sentence.</li>
+<li><strong>Recurrence.</strong> How do you get <code>dp[i]</code> from smaller states?</li>
+<li><strong>Base cases.</strong> Which states do you know without the recurrence?</li>
+<li><strong>Order.</strong> In what order must you fill the table, so that everything you need is ready?</li>
+<li><strong>Answer.</strong> Which entry, or which combination of entries, answers the question?</li>
+</ol>
+<p>Here they are for Fibonacci:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>Step</th><th>Fibonacci</th></tr>
+</thead>
+<tbody>
+<tr><td>1. State</td><td><code>dp[i]</code> is the i-th Fibonacci number</td></tr>
+<tr><td>2. Recurrence</td><td><code>dp[i] = dp[i - 1] + dp[i - 2]</code></td></tr>
+<tr><td>3. Base cases</td><td><code>dp[0] = 0</code>, <code>dp[1] = 1</code></td></tr>
+<tr><td>4. Order</td><td>i from 2 up to n</td></tr>
+<tr><td>5. Answer</td><td><code>dp[n]</code></td></tr>
+</tbody>
+</table></div>
+<p>You will use this same list for every problem below, and again tomorrow.</p>
+<h3>How to find the state and the recurrence</h3>
+<p>Two questions help:</p>
+<ul>
+<li><strong>What is the last decision?</strong> The last step climbed, the last coin added, whether the last house is robbed. List the options for it.</li>
+<li><strong>After that decision, what smaller problem is left?</strong> If it is the same kind of problem on a smaller input, you have found your state.</li>
+</ul>
+<p>Then combine the options:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>The question asks for</th><th>Combine the options with</th></tr>
+</thead>
+<tbody>
+<tr><td>How many ways?</td><td><code>+</code></td></tr>
+<tr><td>Smallest or largest?</td><td><code>min</code> or <code>max</code></td></tr>
+<tr><td>Is it possible?</td><td><code>or</code></td></tr>
+</tbody>
+</table></div>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">If you cannot say in one sentence what dp[i] means, do not write code yet.</span> Most wrong DP solutions have a state that is not clear: &quot;the best up to i&quot; does not say whether item i must be used. In some problems below it must, and in others it need not.</p></div>
+<h2 id="cost">Why it is correct, and what it costs</h2>
+<p>The proof is always the same short argument. The base cases are right. If all the smaller states are right, and the recurrence considers <strong>every</strong> option for the last decision, the next state is right too. So all of them are.</p>
+<p>Two conditions must be true:</p>
+<ul>
+<li><strong>Overlapping subproblems.</strong> The same small problems appear many times. If not, a memo saves nothing.</li>
+<li><strong>Optimal substructure.</strong> The best answer to the big problem is built from best answers to smaller ones. The state must hold everything that affects the future.</li>
+</ul>
+<p>The cost is simple to work out:</p>
+<p><span class="insight">The time is the number of states times the work for each state.</span> Fibonacci has n states with O(1) work each, so O(n). Coin Change below has one state per amount and tries every coin for each, so O(amount × coins).</p>
+<h3>Memo or table?</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th></th><th>Memo (top-down)</th><th>Table (bottom-up)</th></tr>
+</thead>
+<tbody>
+<tr><td>Easy to get from the recursion</td><td>Yes, add a few lines</td><td>You must find the order yourself</td></tr>
+<tr><td>Computes</td><td>Only the states you need</td><td>All states</td></tr>
+<tr><td>Recursion limit</td><td>Can be a problem</td><td>No recursion</td></tr>
+<tr><td>Can shrink the memory</td><td>Hard</td><td>Often easy</td></tr>
+</tbody>
+</table></div>
+<p>Both are accepted. If the order is not obvious, start with the memo. Python can add it for you: write <code>@cache</code> from <code>functools</code> above the recursive function. Say that you know how to do it by hand.</p>
+<h2 id="recognise">When is it DP?</h2>
+<p>Signs in the problem:</p>
+<ul>
+<li>&quot;how many ways&quot;, &quot;minimum cost&quot;, &quot;maximum total&quot;, &quot;longest&quot;, &quot;is it possible to&quot;;</li>
+<li>each choice changes which later choices you have;</li>
+<li>you do <strong>not</strong> have to list the solutions themselves.</li>
+</ul>
+<p>If you must list every solution, use backtracking from Day 17.</p>
+<p>What about simply taking the best-looking option each time? That is called a <strong>greedy</strong> algorithm (Day 20). It is faster, but often wrong. Take coins 1, 4 and 5, and the amount 8. Greedy takes the largest coin first: 5 + 1 + 1 + 1, four coins. The best answer is 4 + 4, two coins. DP is safe because it compares all the options.</p>
+<details class="check"><summary><b>Check yourself.</b> With coins 1, 4 and 5, what is the last decision when you pay 8, and what smaller problems are left?</summary><div class="d-body"><p>The last coin is 1, 4 or 5. That leaves the amounts 7, 4 and 3. So the fewest coins for 8 is 1 plus the smallest of the answers for 7, 4 and 3.</p></div></details>
+<h2 id="examples">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-climbing-stairs">Climbing Stairs</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d18-w1" data-key="d18-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/climbing-stairs/" target="_blank" rel="noopener">LeetCode 70</a></p><p><strong>The problem.</strong> A staircase has <code>n</code> steps. Each time you climb either 1 or 2 steps. In how many different ways can you reach the top?</p>
+<div class="ex">n = 2   -&gt; 2     (1+1, 2)
+n = 4   -&gt; 5     (1+1+1+1, 1+1+2, 1+2+1, 2+1+1, 2+2)</div>
+<p>n is between 1 and 45.</p>
+<h3>Step 1: clarify</h3>
+<p>Order matters: 1+2 and 2+1 are different ways. We need only the count, not the list, which is a sign of DP.</p>
+<h3>Step 2: examples</h3>
+<p>n = 1 gives 1 way. n = 3 gives 3 ways: 1+1+1, 1+2 and 2+1.</p>
+<h3>Step 3: brute force</h3>
+<p>What is the last move? Either 1 step, from step n − 1, or 2 steps, from step n − 2. Every way ends with exactly one of these, so the two counts add up.</p>
+<div class="codewrap"><pre><code class="py">def climbStairs(n):
+    if n &lt;= 1:
+        return 1
+    return climbStairs(n - 1) + climbStairs(n - 2)</code></pre></div>
+<p>This makes a tree of calls like the one for Fibonacci: exponential. For n = 45 it would need billions of calls.</p>
+<h3>Step 4: optimise</h3>
+<p><strong>Add a memo.</strong> There are only n + 1 different questions.</p>
+<div class="codewrap"><pre><code class="py">def climbStairs(n):
+    memo = {}
+
+    def ways(i):
+        if i &lt;= 1:
+            return 1
+        if i not in memo:
+            memo[i] = ways(i - 1) + ways(i - 2)
+        return memo[i]
+    return ways(n)</code></pre></div>
+<p><strong>Turn it into a table</strong>, with the five steps:</p>
+<ol>
+<li><strong>State.</strong> <code>dp[i]</code> is the number of ways to reach step i.</li>
+<li><strong>Recurrence.</strong> <code>dp[i] = dp[i - 1] + dp[i - 2]</code>.</li>
+<li><strong>Base cases.</strong> <code>dp[0] = 1</code>: there is one way to be at the bottom, which is to do nothing. <code>dp[1] = 1</code>.</li>
+<li><strong>Order.</strong> i from 2 up to n.</li>
+<li><strong>Answer.</strong> <code>dp[n]</code>.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def climbStairs(n):
+    dp = [1] * (n + 1)                      # dp[0] = dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]
+    return dp[n]</code></pre></div>
+<h3>Step 5: code</h3>
+<p><strong>Shrink the memory.</strong> Only the last two values are needed.</p>
+<div class="codewrap"><pre><code class="py">def climbStairs(n):
+    before, last = 1, 1                     # ways to reach step 0 and step 1
+    for _ in range(2, n + 1):
+        before, last = last, before + last
+    return last</code></pre></div>
+<h3>Step 6: test</h3>
+<p>n = 5:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>step i</th><th>before</th><th>last (ways to reach step i)</th></tr>
+</thead>
+<tbody>
+<tr><td>1 (start)</td><td>1</td><td>1</td></tr>
+<tr><td>2</td><td>1</td><td>2</td></tr>
+<tr><td>3</td><td>2</td><td>3</td></tr>
+<tr><td>4</td><td>3</td><td>5</td></tr>
+<tr><td>5</td><td>5</td><td>8</td></tr>
+</tbody>
+</table></div>
+<p>Edge case n = 1: the loop does not run, and the answer is 1.</p>
+<h3>Step 7: analyse</h3>
+<p>n states, O(1) work each: <strong>O(n) time, O(1) space.</strong></p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;The last move is one step or two, so the ways to reach step n are the ways to reach n minus 1 plus the ways to reach n minus 2. Plain recursion repeats the same questions, so I&#39;ll build the values from the bottom. Each one needs only the previous two, so constant space is enough.&quot;</p></div><div class="notes"><label for="note-d18-w1">My notes: what did I miss?</label><textarea id="note-d18-w1" data-note="d18-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-house-robber">House Robber</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d18-w2" data-key="d18-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/house-robber/" target="_blank" rel="noopener">LeetCode 198</a></p><p><strong>The problem.</strong> <code>nums[i]</code> is the money in house i, along one street. You may not rob two houses next to each other, because the alarm would go off. Return the most money you can take.</p>
+<div class="ex">[6, 2, 3, 9, 4]   -&gt; 15    (6 + 9)
+[2, 1, 1, 8]      -&gt; 10    (2 + 8)</div>
+<p>Between 1 and 100 houses. All amounts are zero or more.</p>
+<h3>Step 1: clarify</h3>
+<p>May I skip more than one house in a row? Yes, and sometimes you should: in the second example, two houses are skipped. We return the total, not which houses.</p>
+<h3>Step 2: examples</h3>
+<p>&quot;Take every second house&quot; is tempting. For <code>[2, 1, 1, 8]</code> it gives 2 + 1 = 3 or 1 + 8 = 9. The best is 10.</p>
+<h3>Step 3: brute force</h3>
+<p>Look at the last house. Either you rob it, and then the house before it is not allowed, or you do not.</p>
+<div class="codewrap"><pre><code class="py">def rob(nums):
+    def best(i):                            # most money from the first i houses
+        if i &lt;= 0:
+            return 0
+        skip = best(i - 1)
+        take = best(i - 2) + nums[i - 1]
+        return max(skip, take)
+    return best(len(nums))</code></pre></div>
+<p>Two calls at each level: exponential.</p>
+<h3>Step 4: optimise</h3>
+<p><code>best(i)</code> depends only on i, so there are only n + 1 different questions.</p>
+<ol>
+<li><strong>State.</strong> <code>dp[i]</code> is the most money you can take from the <strong>first i houses</strong>. House i, counting from 1, may or may not be robbed.</li>
+<li><strong>Recurrence.</strong> <code>dp[i] = max(dp[i - 1], dp[i - 2] + nums[i - 1])</code>. The first option skips the last house, the second robs it.</li>
+<li><strong>Base cases.</strong> <code>dp[0] = 0</code> for no houses, <code>dp[1] = nums[0]</code>.</li>
+<li><strong>Order.</strong> i from 2 up to n.</li>
+<li><strong>Answer.</strong> <code>dp[n]</code>.</li>
+</ol>
+<p>Why <code>nums[i - 1]</code>? &quot;The first i houses&quot; ends at index i − 1. Using a count for the state gives a natural base case, &quot;zero houses&quot;, and you will see this shift by one often.</p>
+<div class="codewrap"><pre><code class="py">def rob(nums):
+    n = len(nums)
+    dp = [0] * (n + 1)
+    dp[1] = nums[0]
+    for i in range(2, n + 1):
+        dp[i] = max(dp[i - 1], dp[i - 2] + nums[i - 1])
+    return dp[n]</code></pre></div>
+<h3>Step 5: code</h3>
+<p>Again only the last two entries are used.</p>
+<div class="codewrap"><pre><code class="py">def rob(nums):
+    before, last = 0, 0                     # best without the previous house, best so far
+    for money in nums:
+        before, last = last, max(last, before + money)
+    return last</code></pre></div>
+<h3>Step 6: test</h3>
+<p><code>[6, 2, 3, 9, 4]</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>money</th><th>skip: last</th><th>take: before + money</th><th>new best</th></tr>
+</thead>
+<tbody>
+<tr><td>6</td><td>0</td><td>0 + 6 = 6</td><td>6</td></tr>
+<tr><td>2</td><td>6</td><td>0 + 2 = 2</td><td>6</td></tr>
+<tr><td>3</td><td>6</td><td>6 + 3 = 9</td><td>9</td></tr>
+<tr><td>9</td><td>9</td><td>6 + 9 = 15</td><td>15</td></tr>
+<tr><td>4</td><td>15</td><td>9 + 4 = 13</td><td>15</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: one house gives its own amount; all zeros give 0.</p>
+<h3>Step 7: analyse</h3>
+<p><strong>O(n) time, O(1) space.</strong></p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;For each house I either skip it and keep the best so far, or rob it and add its money to the best from two houses back. I take the larger. Each value depends on the previous two, so I need only two variables.&quot;</p></div><div class="notes"><label for="note-d18-w2">My notes: what did I miss?</label><textarea id="note-d18-w2" data-note="d18-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice problems</h2>
+<p>For each problem, write the five steps on paper before you open the editor. If step 1 is not clear, do not go on.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-min-cost-climbing-stairs">Min Cost Climbing Stairs</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d18-p1" data-key="d18-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: last move, take the minimum · <a href="https://leetcode.com/problems/min-cost-climbing-stairs/" target="_blank" rel="noopener">LeetCode 746</a></p><p><strong>The problem.</strong> <code>cost[i]</code> is the price you pay to step off stair i. After paying, you climb 1 or 2 stairs. You may start on stair 0 or stair 1. Return the lowest total price to reach the top, which is just <strong>past</strong> the last stair.</p>
+<div class="ex">[5, 8, 3, 10, 4]   -&gt; 12    (pay 5, 3 and 4)
+[7, 2]             -&gt; 2     (start on stair 1, then climb over the top)</div>
+<p>Between 2 and 1,000 stairs.</p>
+<p><strong>Before you code</strong>: if there are n stairs, what is the index of the top?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The top is at index n. The last move came from stair n − 1 or from stair n − 2.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Let <code>dp[i]</code> be the lowest price to <strong>arrive at</strong> position i, before you pay for i. What are <code>dp[0]</code> and <code>dp[1]</code>?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Climbing Stairs, but with the lowest price instead of the number of ways. So <code>+</code> becomes <code>min</code>.</p>
+<p><strong>Brute force.</strong> Try both moves from every stair: O(2^n). The same stair is reached by many routes.</p>
+<p><strong>Key idea: the five steps.</strong></p>
+<ol>
+<li><strong>State.</strong> <code>dp[i]</code> is the lowest price to arrive at position i.</li>
+<li><strong>Recurrence.</strong> <code>dp[i] = min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2])</code>.</li>
+<li><strong>Base cases.</strong> <code>dp[0] = dp[1] = 0</code>: you may start at either one for free.</li>
+<li><strong>Order.</strong> i from 2 up to n.</li>
+<li><strong>Answer.</strong> <code>dp[n]</code>.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def minCostClimbingStairs(cost):
+    before, last = 0, 0                     # prices to arrive at positions 0 and 1
+    for i in range(2, len(cost) + 1):
+        before, last = last, min(last + cost[i - 1], before + cost[i - 2])
+    return last</code></pre></div>
+<p><strong>Why it works.</strong> Every route to position i makes its last move from i − 1 or i − 2, and each of those was reached at its lowest price.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>from i − 1</th><th>from i − 2</th><th>dp[i]</th></tr>
+</thead>
+<tbody>
+<tr><td>2</td><td>0 + 8 = 8</td><td>0 + 5 = 5</td><td>5</td></tr>
+<tr><td>3</td><td>5 + 3 = 8</td><td>0 + 8 = 8</td><td>8</td></tr>
+<tr><td>4</td><td>8 + 10 = 18</td><td>5 + 3 = 8</td><td>8</td></tr>
+<tr><td>5</td><td>8 + 4 = 12</td><td>8 + 10 = 18</td><td>12</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n) time, O(1) space.</p>
+<p><strong>Common mistakes.</strong> Returning the price to reach the last stair instead of the top. Mixing two meanings of the state: &quot;arrive at i&quot; and &quot;arrive at i and pay for i&quot; both work, but not together.</p>
+<p><strong>Follow-up.</strong> &quot;Which stairs did you use?&quot; Keep the full table and walk back from n, asking each time which option gave the minimum.</p></div></details><div class="notes"><label for="note-d18-p1">My notes: what did I miss?</label><textarea id="note-d18-p1" data-note="d18-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-coin-change">Coin Change</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d18-p2" data-key="d18-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: try every last coin · <a href="https://leetcode.com/problems/coin-change/" target="_blank" rel="noopener">LeetCode 322</a></p><p><strong>The problem.</strong> <code>coins</code> lists the coin values, and you have as many of each as you like. Return the <strong>fewest</strong> coins that add up to exactly <code>amount</code>, or −1 if it is impossible.</p>
+<div class="ex">coins = [1, 4, 5], amount = 8   -&gt; 2      (4 + 4)
+coins = [4, 6], amount = 9      -&gt; -1
+coins = [3], amount = 0         -&gt; 0</div>
+<p>Up to 12 coin values, and an amount up to 10,000.</p>
+<p><strong>Before you code</strong>: find the greedy answer for the first example. Why is it wrong?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Think about the last coin. If it is worth c, what amount did you have before it?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p><code>dp[a]</code> is the fewest coins that make amount a. Try every coin as the last one, and take the best.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Amounts you cannot make need a value that never wins a <code>min</code>. Use infinity, and turn it into −1 only at the end.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The smallest number of items with an exact total, with reuse allowed.</p>
+<p><strong>Brute force.</strong> Try every coin, then every coin again for what is left. For amount 8 with a coin of 1, the tree is 8 levels deep, and the same remaining amounts appear many times.</p>
+<p><strong>Key idea: the five steps.</strong></p>
+<ol>
+<li><strong>State.</strong> <code>dp[a]</code> is the fewest coins that make exactly amount a.</li>
+<li><strong>Recurrence.</strong> <code>dp[a] = 1 + min(dp[a - c])</code> over all coins c with <code>c &lt;= a</code>.</li>
+<li><strong>Base cases.</strong> <code>dp[0] = 0</code>. Everything else starts at infinity, meaning &quot;not possible so far&quot;.</li>
+<li><strong>Order.</strong> a from 1 up to amount.</li>
+<li><strong>Answer.</strong> <code>dp[amount]</code>, or −1 if it is still infinity.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def coinChange(coins, amount):
+    dp = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c &lt;= a:
+                dp[a] = min(dp[a], dp[a - c] + 1)
+    return dp[amount] if dp[amount] != float("inf") else -1</code></pre></div>
+<p><strong>Why it works.</strong> The best way to make a has some last coin c. The coins before it must make a − c in the fewest possible, or we could improve the whole. We try every c, so we find the right one.</p>
+<p><strong>Trace</strong> the first example.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>a</th><th>options (last coin 1, 4, 5)</th><th>dp[a]</th></tr>
+</thead>
+<tbody>
+<tr><td>1, 2, 3</td><td>only coin 1 fits</td><td>1, 2, 3</td></tr>
+<tr><td>4</td><td>dp[3] + 1 = 4, dp[0] + 1 = 1</td><td>1</td></tr>
+<tr><td>5</td><td>dp[4] + 1 = 2, dp[1] + 1 = 2, dp[0] + 1 = 1</td><td>1</td></tr>
+<tr><td>6</td><td>dp[5] + 1 = 2, dp[2] + 1 = 3, dp[1] + 1 = 2</td><td>2</td></tr>
+<tr><td>7</td><td>dp[6] + 1 = 3, dp[3] + 1 = 4, dp[2] + 1 = 3</td><td>3</td></tr>
+<tr><td>8</td><td>dp[7] + 1 = 4, dp[4] + 1 = 2, dp[3] + 1 = 4</td><td>2</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(amount × number of coins) time, O(amount) space. The table cannot shrink to two variables, because <code>dp[a - c]</code> may be far back.</p>
+<p><strong>Common mistakes.</strong> Using greedy. Starting the table with 0 or −1, which then wins every <code>min</code>. Forgetting that amount 0 needs 0 coins.</p>
+<p><strong>Follow-up.</strong> &quot;How many different combinations make the amount?&quot; That is Coin Change II, on Day 19. The order of the two loops becomes important.</p></div></details><div class="notes"><label for="note-d18-p2">My notes: what did I miss?</label><textarea id="note-d18-p2" data-note="d18-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-longest-increasing-subsequence">Longest Increasing Subsequence</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d18-p3" data-key="d18-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: best sequence ending at each position · <a href="https://leetcode.com/problems/longest-increasing-subsequence/" target="_blank" rel="noopener">LeetCode 300</a></p><p><strong>The problem.</strong> Return the length of the longest <strong>strictly increasing subsequence</strong> of <code>nums</code>. A subsequence keeps the original order but may leave numbers out. Strictly means that equal numbers do not count as increasing.</p>
+<div class="ex">[4, 10, 3, 5, 8, 6, 9]   -&gt; 4     (3, 5, 8, 9)
+[5, 5, 5]                -&gt; 1</div>
+<p>Between 1 and 2,500 numbers.</p>
+<p><strong>Before you code</strong>: suppose <code>dp[i]</code> means &quot;the longest in the first i numbers&quot;. Can you tell whether the next number extends it? What information is missing?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>You need to know the <strong>last</strong> value of the subsequence. So make it part of the state&#39;s meaning.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Let <code>dp[i]</code> be the longest increasing subsequence that <strong>ends with</strong> <code>nums[i]</code>. Which earlier positions could come just before it?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Any j before i with <code>nums[j] &lt; nums[i]</code>. Take the largest <code>dp[j]</code> and add 1. The answer may end anywhere.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The next number can be added only if it is bigger than the last one used.</p>
+<p><strong>Brute force.</strong> Try all 2^n subsequences.</p>
+<p><strong>Key idea: the five steps.</strong></p>
+<ol>
+<li><strong>State.</strong> <code>dp[i]</code> is the length of the longest increasing subsequence that <strong>ends at index i</strong> and uses <code>nums[i]</code>.</li>
+<li><strong>Recurrence.</strong> <code>dp[i] = 1 + max(dp[j])</code> over all <code>j &lt; i</code> with <code>nums[j] &lt; nums[i]</code>. If there is no such j, <code>dp[i] = 1</code>.</li>
+<li><strong>Base cases.</strong> Every <code>dp[i]</code> starts at 1: the number alone.</li>
+<li><strong>Order.</strong> i from left to right.</li>
+<li><strong>Answer.</strong> <code>max(dp)</code>, not <code>dp[n - 1]</code>, because the best one may end anywhere.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def lengthOfLIS(nums):
+    dp = [1] * len(nums)
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] &lt; nums[i]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp)</code></pre></div>
+<p><strong>Why it works.</strong> The subsequence ending at i has some number before it, at j, and the part up to j must be the longest one ending at j. We try every j.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>nums[i]</th><th>smaller numbers before it</th><th>dp[i]</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>4</td><td>none</td><td>1</td></tr>
+<tr><td>1</td><td>10</td><td>4</td><td>2</td></tr>
+<tr><td>2</td><td>3</td><td>none</td><td>1</td></tr>
+<tr><td>3</td><td>5</td><td>4, 3</td><td>2</td></tr>
+<tr><td>4</td><td>8</td><td>4, 3, 5</td><td>3</td></tr>
+<tr><td>5</td><td>6</td><td>4, 3, 5</td><td>3</td></tr>
+<tr><td>6</td><td>9</td><td>4, 3, 5, 8, 6</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n²) time, about 3 million pairs for 2,500 numbers. O(n) space.</p>
+<p><strong>Faster: O(n log n).</strong> Keep a list <code>tails</code>, where <code>tails[k]</code> is the <strong>smallest last value</strong> of any increasing subsequence of length k + 1. A small last value is best, because more numbers can follow it. <code>tails</code> is always sorted, so use binary search from Day 8 to find the first value that is at least x, and replace it with x. If there is none, append x.</p>
+<div class="codewrap"><pre><code class="py">from bisect import bisect_left
+
+def lengthOfLIS(nums):
+    tails = []
+    for x in nums:
+        k = bisect_left(tails, x)           # first position with tails[k] &gt;= x
+        if k == len(tails):
+            tails.append(x)                 # x extends the longest one so far
+        else:
+            tails[k] = x                    # same length, smaller last value
+    return len(tails)</code></pre></div>
+<p>For our example <code>tails</code> ends as <code>[3, 5, 6, 9]</code>. Its length is always right, but its contents are not always a real subsequence.</p>
+<p><strong>Common mistakes.</strong> Returning the last entry of <code>dp</code>. Using <code>&lt;=</code>, which would count equal numbers. Mixing up subsequence with subarray, where the numbers must be next to each other.</p>
+<p><strong>Follow-up.</strong> &quot;Return the subsequence itself.&quot; In the O(n²) version, store for each i which j gave the maximum, and walk back from the best i.</p></div></details><div class="notes"><label for="note-d18-p3">My notes: what did I miss?</label><textarea id="note-d18-p3" data-note="d18-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-word-break">Word Break</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d18-p4" data-key="d18-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: possible or not, last word · <a href="https://leetcode.com/problems/word-break/" target="_blank" rel="noopener">LeetCode 139</a></p><p><strong>The problem.</strong> Return whether <code>s</code> can be cut into pieces that are all in the list <code>wordDict</code>. A word may be used more than once.</p>
+<div class="ex">s = "carpets", wordDict = ["car", "carp", "pets"]   -&gt; True     (car + pets)
+s = "carpet",  wordDict = ["car", "carp", "pets"]   -&gt; False</div>
+<p>s has up to 300 letters.</p>
+<p><strong>Before you code</strong>: what goes wrong if you always take the longest word that fits at the front of &quot;carpets&quot;?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Taking &quot;carp&quot; leaves &quot;ets&quot;, which fails. You must consider every option. What is the <strong>last</strong> word of a valid cut?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Let <code>dp[i]</code> say whether the first i letters can be cut. If the last word starts at position j, what must be true about the first j letters?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Yes or no only. Compare Palindrome Partitioning on Day 17, which asked for every way to cut, so it needed backtracking.</p>
+<p><strong>Brute force.</strong> Try each word at the front and recurse on the rest: exponential on a string like &quot;aaaaaaab&quot; with the words &quot;a&quot;, &quot;aa&quot; and &quot;aaa&quot;.</p>
+<p><strong>Key idea: the five steps.</strong></p>
+<ol>
+<li><strong>State.</strong> <code>dp[i]</code> is True if the <strong>first i letters</strong> can be cut into words.</li>
+<li><strong>Recurrence.</strong> <code>dp[i]</code> is True if there is some <code>j &lt; i</code> where <code>dp[j]</code> is True and <code>s[j:i]</code> is a word.</li>
+<li><strong>Base cases.</strong> <code>dp[0] = True</code>: nothing is left to cut.</li>
+<li><strong>Order.</strong> i from 1 up to n.</li>
+<li><strong>Answer.</strong> <code>dp[n]</code>.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def wordBreak(s, wordDict):
+    words = set(wordDict)                   # fast lookup, Day 3
+    dp = [True] + [False] * len(s)
+    for i in range(1, len(s) + 1):
+        for j in range(i):
+            if dp[j] and s[j:i] in words:
+                dp[i] = True
+                break                       # one way is enough
+    return dp[len(s)]</code></pre></div>
+<p><strong>Why it works.</strong> A valid cut of the first i letters has a last word starting at some j. Then the first j letters are cut validly too, so <code>dp[j]</code> is True. We check every j.</p>
+<p><strong>Trace</strong> &quot;carpets&quot;.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>first i letters</th><th>how</th><th>dp[i]</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>(empty)</td><td>base case</td><td>True</td></tr>
+<tr><td>1, 2</td><td>c, ca</td><td>no word fits</td><td>False</td></tr>
+<tr><td>3</td><td>car</td><td>dp[0] and &quot;car&quot;</td><td>True</td></tr>
+<tr><td>4</td><td>carp</td><td>dp[0] and &quot;carp&quot;</td><td>True</td></tr>
+<tr><td>5, 6</td><td>carpe, carpet</td><td>no word fits</td><td>False</td></tr>
+<tr><td>7</td><td>carpets</td><td>dp[3] and &quot;pets&quot;</td><td>True</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(n²) pairs, and each slice costs up to O(n): O(n³) time in the worst case. If the longest word has L letters, checking only the last L positions gives O(n × L²). O(n) space, plus the set.</p>
+<p><strong>Common mistakes.</strong> Starting with <code>dp[0] = False</code>, so nothing ever becomes True. Searching in the list instead of a set.</p>
+<p><strong>Follow-up.</strong> &quot;Return every sentence&quot; (Word Break II, LeetCode 140). Now you must list solutions: use backtracking, with a memo to avoid dead ends.</p></div></details><div class="notes"><label for="note-d18-p4">My notes: what did I miss?</label><textarea id="note-d18-p4" data-note="d18-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-decode-ways">Decode Ways</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d18-p5" data-key="d18-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: count ways, with conditions · <a href="https://leetcode.com/problems/decode-ways/" target="_blank" rel="noopener">LeetCode 91</a></p><p><strong>The problem.</strong> Letters are coded as numbers: A is 1, B is 2, up to Z which is 26. Given a string of digits, return in how many ways it can be decoded. No code starts with 0, so &quot;06&quot; is not F.</p>
+<div class="ex">"1214"   -&gt; 5     (1 2 1 4, 12 1 4, 1 21 4, 1 2 14, 12 14)
+"106"    -&gt; 1     (10 6)
+"230"    -&gt; 0     (neither 0 nor 30 is a code)</div>
+<p>Up to 100 digits.</p>
+<p><strong>Before you code</strong>: this is close to Climbing Stairs. What is a &quot;step of 1&quot; and a &quot;step of 2&quot; here, and when is each one allowed?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The last letter uses either the last digit or the last two digits.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>One digit is allowed if it is not &quot;0&quot;. Two digits are allowed if they form a number from 10 to 26.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Start <code>dp[i]</code> at 0 and add each option that is allowed. If neither is, it stays 0, which is correct.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Count the ways to cut the string into codes from 1 to 26 with no zero at the front.</p>
+<p><strong>Brute force.</strong> Try one digit and two digits at each position: O(2^n).</p>
+<p><strong>Key idea: the five steps.</strong></p>
+<ol>
+<li><strong>State.</strong> <code>dp[i]</code> is the number of ways to decode the <strong>first i digits</strong>.</li>
+<li><strong>Recurrence.</strong> Start at 0. Add <code>dp[i - 1]</code> if the last digit is not &quot;0&quot;. Add <code>dp[i - 2]</code> if the last two digits are from 10 to 26.</li>
+<li><strong>Base cases.</strong> <code>dp[0] = 1</code>: there is one way to decode nothing.</li>
+<li><strong>Order.</strong> i from 1 up to n.</li>
+<li><strong>Answer.</strong> <code>dp[n]</code>.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def numDecodings(s):
+    dp = [1] + [0] * len(s)
+    for i in range(1, len(s) + 1):
+        if s[i - 1] != "0":
+            dp[i] += dp[i - 1]              # the last letter uses one digit
+        if i &gt;= 2 and 10 &lt;= int(s[i - 2:i]) &lt;= 26:
+            dp[i] += dp[i - 2]              # the last letter uses two digits
+    return dp[len(s)]</code></pre></div>
+<p><strong>Why it works.</strong> Every decoding ends with a one-digit code or a two-digit code, never both, so adding the two counts misses nothing and counts nothing twice.</p>
+<p><strong>Trace</strong> &quot;1214&quot;.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>i</th><th>last digit</th><th>last two digits</th><th>dp[i]</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>1: add dp[0] = 1</td><td>none</td><td>1</td></tr>
+<tr><td>2</td><td>2: add dp[1] = 1</td><td>12: add dp[0] = 1</td><td>2</td></tr>
+<tr><td>3</td><td>1: add dp[2] = 2</td><td>21: add dp[1] = 1</td><td>3</td></tr>
+<tr><td>4</td><td>4: add dp[3] = 3</td><td>14: add dp[2] = 2</td><td>5</td></tr>
+</tbody>
+</table></div>
+<p>For &quot;230&quot; the table is <code>[1, 1, 2, 0]</code>: at the end, 0 is not a code and 30 is too large.</p>
+<p><strong>Complexity.</strong> O(n) time, O(n) space. Two variables would reduce it to O(1).</p>
+<p><strong>Common mistakes.</strong> Testing only <code>&lt;= 26</code>, which accepts &quot;06&quot;. Setting <code>dp[0] = 0</code>, which makes every answer 0.</p>
+<p><strong>Follow-up.</strong> &quot;What if some digits are unreadable and shown as <code>*</code>?&quot; (Decode Ways II, LeetCode 639). The state is the same, but each option is multiplied by the number of digits that <code>*</code> could be.</p></div></details><div class="notes"><label for="note-d18-p5">My notes: what did I miss?</label><textarea id="note-d18-p5" data-note="d18-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-house-robber-ii">House Robber II</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d18-p6" data-key="d18-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: break the circle into two lines · <a href="https://leetcode.com/problems/house-robber-ii/" target="_blank" rel="noopener">LeetCode 213</a></p><p><strong>The problem.</strong> House Robber again, but the houses stand in a <strong>circle</strong>, so the first and the last are also next to each other. Return the most money you can take.</p>
+<div class="ex">[9, 2, 4, 8]   -&gt; 13    (9 + 4; 9 and 8 are now neighbours)
+[5, 1, 1, 5]   -&gt; 6
+[3]            -&gt; 3</div>
+<p>Between 1 and 100 houses. All amounts are zero or more.</p>
+<p><strong>Before you code</strong>: what does the straight-street solution return for the first example, and which rule does it break?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>It returns 9 + 8 = 17, using both ends. In a circle you can rob at most one of the two ends. So at least one end is not robbed.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>If the last house is not robbed, the rest is a straight street. The same is true if the first is not robbed. Solve both and take the larger.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The only new rule concerns one pair: the first and the last house.</p>
+<p><strong>Brute force.</strong> Try every set of houses with no two neighbours: exponential.</p>
+<p><strong>Key idea.</strong> <span class="insight">When one extra rule spoils a problem you can solve, split into cases where the rule no longer matters.</span> Either the first house is left out, or the last one is. Both cases are a street, and each uses the five steps from House Robber:</p>
+<ol>
+<li><strong>State.</strong> <code>dp[i]</code> is the most money from the first i houses of that street.</li>
+<li><strong>Recurrence.</strong> <code>dp[i] = max(dp[i - 1], dp[i - 2] + money of house i)</code>.</li>
+<li><strong>Base cases.</strong> <code>dp[0] = 0</code>, <code>dp[1]</code> is the first house of the street.</li>
+<li><strong>Order.</strong> From left to right.</li>
+<li><strong>Answer.</strong> The larger of the results for <code>nums[1:]</code> and <code>nums[:-1]</code>.</li>
+</ol>
+<div class="codewrap"><pre><code class="py">def rob(nums):
+    def rob_street(houses):
+        before, last = 0, 0
+        for money in houses:
+            before, last = last, max(last, before + money)
+        return last
+
+    if len(nums) == 1:
+        return nums[0]                      # both slices would be empty
+    return max(rob_street(nums[1:]), rob_street(nums[:-1]))</code></pre></div>
+<p><strong>Why it works.</strong> Every allowed choice leaves out the first house, the last house or both, so it is covered by at least one case. And any choice from one of the streets is allowed in the circle, because the two ends are never both present.</p>
+<p><strong>Trace</strong> <code>[9, 2, 4, 8]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>street</th><th>best after each house</th><th>result</th></tr>
+</thead>
+<tbody>
+<tr><td>[2, 4, 8]</td><td>2, 4, 10</td><td>10</td></tr>
+<tr><td>[9, 2, 4]</td><td>9, 9, 13</td><td>13</td></tr>
+</tbody>
+</table></div>
+<p>The larger is 13.</p>
+<p><strong>Complexity.</strong> Two passes: O(n) time. O(n) space for the slices, or O(1) if you pass start and end positions instead.</p>
+<p><strong>Common mistakes.</strong> Forgetting the single house, which returns 0. Running the straight version once and subtracting the smaller end: the best plan may change completely.</p>
+<p><strong>Follow-up.</strong> &quot;The houses form a tree&quot; (House Robber III, LeetCode 337). Return two values from each node: the best with it robbed, and the best without.</p></div></details><div class="notes"><label for="note-d18-p6">My notes: what did I miss?</label><textarea id="note-d18-p6" data-note="d18-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>DP is recursion that remembers. It helps when the same small problems appear many times.</li>
+<li>The path is: slow recursion, memo, table, less memory.</li>
+<li>The five steps, always in this order: <strong>state, recurrence, base cases, order, answer</strong>.</li>
+<li>Find the recurrence by asking what the <strong>last decision</strong> was.</li>
+<li>Counting uses <code>+</code>, best values use <code>min</code> or <code>max</code>, yes or no uses <code>or</code>.</li>
+<li>Time = number of states × work for each state.</li>
+<li>Greedy can be wrong. DP compares every option.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>What dp[i] means</th><th>Combine with</th><th>Time / space</th></tr>
+</thead>
+<tbody>
+<tr><td>Climbing Stairs</td><td>Ways to reach step i</td><td>+</td><td>O(n) / O(1)</td></tr>
+<tr><td>House Robber</td><td>Most money from the first i houses</td><td>max</td><td>O(n) / O(1)</td></tr>
+<tr><td>Min Cost Climbing Stairs</td><td>Lowest price to arrive at i</td><td>min</td><td>O(n) / O(1)</td></tr>
+<tr><td>Coin Change</td><td>Fewest coins for amount i</td><td>min</td><td>O(amount × coins) / O(amount)</td></tr>
+<tr><td>Longest Increasing Subsequence</td><td>Longest one that ends at i</td><td>max</td><td>O(n²) / O(n)</td></tr>
+<tr><td>Word Break</td><td>Can the first i letters be cut?</td><td>or</td><td>O(n³) / O(n)</td></tr>
+<tr><td>Decode Ways</td><td>Ways to decode the first i digits</td><td>+</td><td>O(n) / O(n)</td></tr>
+<tr><td>House Robber II</td><td>House Robber on two streets</td><td>max</td><td>O(n) / O(n)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Name the five steps in order.</summary><div class="d-body"><p>State, recurrence, base cases, order, answer.</p></div></details>
+<details class="q"><summary>What are the two conditions for DP to work well?</summary><div class="d-body"><p>Overlapping subproblems: the same small problems appear many times. Optimal substructure: the best big answer is built from best small answers.</p></div></details>
+<details class="q"><summary>What is the difference between top-down and bottom-up?</summary><div class="d-body"><p>Top-down is recursion with a memo. It starts from the big problem and computes only the states it needs. Bottom-up fills a table from the small states with a loop and has no recursion.</p></div></details>
+<details class="q"><summary>How do you work out the time of a DP solution?</summary><div class="d-body"><p>Multiply the number of states by the work needed for each state.</p></div></details>
+<details class="q"><summary>Why is dp[0] = 1 in Climbing Stairs and Decode Ways?</summary><div class="d-body"><p>There is exactly one way to do nothing. If it were 0, every count built from it would be 0 as well.</p></div></details>
+<details class="q"><summary>Why is the answer to Longest Increasing Subsequence max(dp) and not the last entry?</summary><div class="d-body"><p><code>dp[i]</code> is the best subsequence that ends exactly at i. The best one overall can end at any position.</p></div></details>
+<details class="q"><summary>Why does greedy fail for coins 1, 4 and 5 with amount 8?</summary><div class="d-body"><p>It takes 5 first and then needs three coins of 1, four coins in total. 4 + 4 uses two. The largest coin first is not always part of the best answer.</p></div></details>
+<details class="q"><summary>When can you shrink the table to two variables?</summary><div class="d-body"><p>When each state needs only the two states before it, as in House Robber. In Coin Change the needed state may be far back, so the whole table must stay.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write all four stages of Climbing Stairs from a blank file.</li>
+<li>Re-code House Robber and Coin Change. Write the five steps as comments above the code.</li>
+<li>For each of today&#39;s problems, cover the page and say the state in one sentence.</li>
+<li>Add to your mistake log. For DP, note which of the five steps went wrong.</li>
+<li>Tomorrow: the same five steps with <strong>two</strong> indices, for grids, pairs of strings and knapsack problems.</li>
+</ol>

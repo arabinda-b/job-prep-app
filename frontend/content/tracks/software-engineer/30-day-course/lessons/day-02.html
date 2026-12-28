@@ -1,0 +1,772 @@
+<header class="hero"><p class="kicker">Week 1 · Day 2 of 30</p><h1>Arrays and strings</h1><p class="lead">Understand how a list is stored in memory, why some operations are instant and others are slow, and the five in-place techniques that solve most easy and medium array questions.</p></header><p>Arrays are where interviews start, and every later topic is built on them. A hash map is an array underneath. A heap is an array. A dynamic programming table is an array. So today is slow and careful on purpose: once you can picture what the computer is doing, the costs from Day 1 stop being a table to memorise and become obvious.</p>
+<p>In Python the array is called a <strong>list</strong>. This lesson uses both words for the same thing.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Remove Duplicates from Sorted Array</td><td>Easy</td><td>LeetCode 26</td></tr><tr><td>Example 2</td><td>Rotate Array</td><td>Medium</td><td>LeetCode 189</td></tr><tr><td>Problem 1</td><td>Remove Element</td><td>Easy</td><td>LeetCode 27</td></tr><tr><td>Problem 2</td><td>Merge Sorted Array</td><td>Easy</td><td>LeetCode 88</td></tr><tr><td>Problem 3</td><td>Longest Common Prefix</td><td>Easy</td><td>LeetCode 14</td></tr><tr><td>Problem 4</td><td>Rotate Image</td><td>Medium</td><td>LeetCode 48</td></tr><tr><td>Problem 5</td><td>Spiral Matrix</td><td>Medium</td><td>LeetCode 54</td></tr></table></div>
+<h2 id="memory">How an array is stored</h2>
+<p>Picture computer memory as one very long street of numbered boxes. An array is a row of boxes <strong>next to each other</strong>, all the same size. The computer remembers only two things: where the row starts, and how long it is.</p>
+<div class="ex">index:      0     1     2     3     4
+          +-----+-----+-----+-----+-----+
+value:    | 17  | 42  |  8  | 23  |  5  |
+          +-----+-----+-----+-----+-----+
+address:   1000  1008  1016  1024  1032</div>
+<p>Because the boxes are side by side and equally wide, the computer can jump straight to any position with one calculation: <code>address = start + index × box size</code>. To find index 3 it computes 1000 + 3 × 8 = 1024 and goes there. It does not walk past indices 0, 1 and 2.</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight">Reading or writing <code>a[i]</code> costs O(1) no matter how long the array is, because the position is calculated, not searched for.</span> Everything else about arrays follows from the boxes being side by side.</p></div>
+<p>That same layout is the reason some operations are slow.</p>
+<ul>
+<li><strong>Inserting at the front</strong> means every existing value has to move one box to the right to make room. With n values that is n moves: O(n).</li>
+<li><strong>Deleting from the middle</strong> leaves a gap, so every value after it moves one box left: O(n).</li>
+<li><strong>Adding at the end</strong> disturbs nothing: O(1).</li>
+</ul>
+<details class="check"><summary><b>Check yourself.</b> Why is <code>a.pop()</code> O(1) but <code>a.pop(0)</code> O(n)?</summary><div class="d-body"><p><code>a.pop()</code> removes the last box and nothing else moves. <code>a.pop(0)</code> removes the first box, so every remaining value has to shift one place left to close the gap.</p></div></details>
+<h3>How a list grows</h3>
+<p>A row of boxes has a fixed length, yet <code>append</code> always works. Python manages this by keeping some spare boxes at the end. When they run out, it asks for a longer row somewhere else, copies everything across, and carries on.</p>
+<p>Copying is O(n), which sounds bad. But each time Python grows the list it adds spare room in proportion to the current size, so the bigger the list gets, the rarer the copies become. Averaged over many appends, each one costs O(1). The technical phrase is <strong>amortised O(1)</strong>: usually instant, occasionally expensive, cheap on average.</p>
+<h3>The cost table, now with reasons</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Cost</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a[i]</code></td>
+<td>O(1)</td>
+<td>Position is calculated</td>
+</tr>
+<tr>
+<td><code>a.append(x)</code>, <code>a.pop()</code></td>
+<td>O(1)</td>
+<td>Only the end changes</td>
+</tr>
+<tr>
+<td><code>a.insert(i, x)</code>, <code>a.pop(i)</code>, <code>del a[i]</code></td>
+<td>O(n)</td>
+<td>Everything after position i shifts</td>
+</tr>
+<tr>
+<td><code>x in a</code>, <code>a.index(x)</code>, <code>a.count(x)</code></td>
+<td>O(n)</td>
+<td>Must look at each box in turn</td>
+</tr>
+<tr>
+<td><code>a[i:j]</code></td>
+<td>O(j − i)</td>
+<td>Copies those boxes into a new list</td>
+</tr>
+<tr>
+<td><code>a + b</code></td>
+<td>O(len(a) + len(b))</td>
+<td>Builds a new list</td>
+</tr>
+<tr>
+<td><code>a.reverse()</code>, <code>min(a)</code>, <code>sum(a)</code></td>
+<td>O(n)</td>
+<td>Touches every box</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="strings">Strings are arrays of characters</h2>
+<p>A string is stored the same way, one character per box, so <code>s[i]</code> and <code>len(s)</code> are O(1). There is one big difference: <strong>a Python string cannot be changed</strong>. There is no <code>s[0] = "x"</code>. Every operation that looks like a change builds a new string.</p>
+<p>That is why Day 1 warned about <code>s += piece</code> in a loop. When a problem asks you to modify a string, convert it to a list, do the work, and join at the end.</p>
+<div class="codewrap"><pre><code class="py">s = "hello"
+chars = list(s)             # ['h', 'e', 'l', 'l', 'o']
+chars[0] = "j"
+result = "".join(chars)     # "jello"</code></pre></div>
+<p>The string tools worth knowing:</p>
+<div class="codewrap"><pre><code class="py">word = "Level Up"
+print(word.lower())             # 'level up'
+print(word.split())             # ['Level', 'Up']        split on spaces
+print("-".join(["a", "b"]))     # 'a-b'
+print(word[::-1])               # 'pU leveL'             reversed copy, O(n)
+print("a".isalpha(), "7".isdigit(), "x".isalnum())    # True True True
+print(ord("a"), chr(97))        # 97 'a'                 character &lt;-&gt; number
+print(ord("d") - ord("a"))      # 3                      position of a letter in the alphabet</code></pre></div>
+<p>The last line is a common trick. When a problem says "lowercase letters only", <code>ord(ch) - ord("a")</code> turns each letter into a number from 0 to 25, so you can count letters in a plain list of 26 zeros instead of a dictionary.</p>
+<h2 id="scan">Technique 1: one pass with running state</h2>
+<p>The most common shape of an array solution is a single loop that carries a few variables forward. You met it yesterday in the stock problem, where the loop carried <code>lowest</code> and <code>best</code>.</p>
+<p>The skill is deciding <strong>what to carry</strong>. Ask: "when I arrive at position i, what do I need to already know about everything before it?" Whatever the answer is, that is your running state.</p>
+<p>Here is a small example: the length of the longest run of equal neighbours.</p>
+<div class="codewrap"><pre><code class="py">def longest_run(nums):
+    best = 0
+    current = 0
+    previous = None
+    for x in nums:
+        if x == previous:
+            current += 1        # the run continues
+        else:
+            current = 1         # a new run starts here
+        best = max(best, current)
+        previous = x
+    return best</code></pre></div>
+<p>At each position we need to know two things about the past: the previous value, and how long the current run is. So we carry exactly those, plus the best answer so far.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>x</th>
+<th>previous</th>
+<th>current</th>
+<th>best</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>None</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>4</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>4</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>7</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>7</td>
+<td>3</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>O(n) time, O(1) space.</p>
+<h2 id="readwrite">Technique 2: a read pointer and a write pointer</h2>
+<p>Many problems say "remove these elements <strong>in place</strong>" or "do it with O(1) extra memory". You cannot delete from the middle of a list cheaply, because each deletion shifts everything after it. Deleting k elements that way costs O(n × k).</p>
+<p>The trick is to stop thinking about deleting and start thinking about <strong>keeping</strong>. Use two indices into the same list:</p>
+<ul>
+<li><code>read</code> visits every element, one by one.</li>
+<li><code>write</code> marks where the next element you want to keep should go.</li>
+</ul>
+<p>Whenever <code>read</code> finds a keeper, copy it to position <code>write</code> and move <code>write</code> forward. At the end, the first <code>write</code> positions hold everything you kept, in the original order.</p>
+<div class="codewrap"><pre><code class="py">def keep_evens(nums):
+    write = 0
+    for read in range(len(nums)):
+        if nums[read] % 2 == 0:         # the test for "keep this one"
+            nums[write] = nums[read]
+            write += 1
+    return write                        # how many were kept</code></pre></div>
+<p>Trace it on <code>[3, 4, 8, 5, 6]</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>read</th>
+<th>nums[read]</th>
+<th>keep?</th>
+<th>list after</th>
+<th>write after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>3</td>
+<td>no</td>
+<td>[3, 4, 8, 5, 6]</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>4</td>
+<td>yes</td>
+<td>[<strong>4</strong>, 4, 8, 5, 6]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>8</td>
+<td>yes</td>
+<td>[4, <strong>8</strong>, 8, 5, 6]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>5</td>
+<td>no</td>
+<td>[4, 8, 8, 5, 6]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>6</td>
+<td>yes</td>
+<td>[4, 8, <strong>6</strong>, 5, 6]</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>The function returns 3, and the first three positions are <code>[4, 8, 6]</code>. Whatever sits after position 3 is leftover and is ignored.</p>
+<div class="note"><p class="lbl">Key idea</p><p><span class="insight"><code>write</code> never gets ahead of <code>read</code>, so you never overwrite a value you have not looked at yet.</span> That one fact is why this is safe. It runs in O(n) time with O(1) extra space.</p></div>
+<p>Change the "keep this one" test and the same six lines solve Remove Element, Remove Duplicates from Sorted Array and Move Zeroes.</p>
+<h2 id="reverse">Technique 3: swap from both ends</h2>
+<p>To reverse a list in place, put one index at each end, swap the two values, and move both indices inward until they meet.</p>
+<div class="codewrap"><pre><code class="py">def reverse_in_place(a):
+    lo, hi = 0, len(a) - 1
+    while lo &lt; hi:
+        a[lo], a[hi] = a[hi], a[lo]     # Python swaps without a temporary variable
+        lo += 1
+        hi -= 1</code></pre></div>
+<p><code>[1, 2, 3, 4, 5]</code> becomes <code>[5, 2, 3, 4, 1]</code>, then <code>[5, 4, 3, 2, 1]</code>, and then <code>lo</code> and <code>hi</code> are both 2, so the loop stops. The middle element of an odd-length list never needs to move.</p>
+<p>The loop condition is <code>lo &lt; hi</code>, not <code>lo &lt;= hi</code>. When the two indices are equal they point at the same box, and swapping a value with itself is pointless.</p>
+<p>Reversal looks like a toy, but reversing <strong>parts</strong> of a list is a surprisingly strong tool. The second worked example today rotates a list using nothing but three reversals.</p>
+<h2 id="back">Technique 4: fill from the back</h2>
+<p>Sometimes you must merge data into a list that has empty room at its <strong>end</strong>. If you fill from the front, you overwrite values you still need. If you fill from the back, you only ever write into empty room.</p>
+<p>The rule to remember: <strong>write towards the free space</strong>. You will use it in Merge Sorted Array today.</p>
+<h2 id="grids">Technique 5: grids</h2>
+<p>A grid (or matrix) is a list of rows, and each row is a list. Always read <code>grid[r][c]</code> as "row r, then column c". Rows go down, columns go across.</p>
+<div class="codewrap"><pre><code class="py">grid = [[1, 2, 3],
+        [4, 5, 6]]
+
+rows, cols = len(grid), len(grid[0])        # 2 rows, 3 columns
+
+for r in range(rows):                       # visit every cell, row by row
+    for c in range(cols):
+        print(r, c, grid[r][c])
+
+second_column = [grid[r][1] for r in range(rows)]      # [2, 5]
+fresh = [[0] * cols for _ in range(rows)]              # a new grid of zeros (never [[0]*cols]*rows)</code></pre></div>
+<p>Visiting every cell costs O(rows × cols). Two grid ideas come up repeatedly:</p>
+<ul>
+<li><strong>Transpose</strong>: swap <code>grid[r][c]</code> with <code>grid[c][r]</code>. Rows become columns. On a square grid you can do it in place by swapping only the cells above the diagonal.</li>
+<li><strong>Layers</strong>: treat the grid as an onion. The outer ring is one layer, the next ring in is another. Track four boundaries, <code>top</code>, <code>bottom</code>, <code>left</code>, <code>right</code>, and move them inward as each side is finished.</li>
+</ul>
+<h2 id="offbyone">Avoiding off-by-one errors</h2>
+<p>Most array bugs are a loop that runs one step too many or too few. Four habits remove nearly all of them.</p>
+<ol>
+<li><strong><code>range(n)</code> stops before n.</strong> It gives 0, 1, …, n − 1, which are exactly the valid indices of a list of length n. <code>range(a, b)</code> includes a and excludes b.</li>
+<li><strong>The last index is <code>len(a) - 1</code>.</strong> <code>a[len(a)]</code> is an error.</li>
+<li><strong>If your loop reads <code>a[i + 1]</code> or <code>a[i - 1]</code>, adjust the range.</strong> To compare each element with the one before it, start at 1: <code>for i in range(1, len(a))</code>.</li>
+<li><strong>Test on tiny inputs.</strong> Trace your code on an empty list, a list of one element and a list of two. Off-by-one errors almost always show up at those sizes.</li>
+</ol>
+<details class="check"><summary><b>Check yourself.</b> You want to compare every element with the next one. What range do you loop over?</summary><div class="d-body"><p><code>range(len(a) - 1)</code>, so that <code>i + 1</code> is at most the last index. Or loop <code>for i in range(1, len(a))</code> and compare <code>a[i]</code> with <code>a[i - 1]</code>, which many people find easier to get right.</p></div></details>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-remove-duplicates-from-sorted-array">Remove Duplicates from Sorted Array</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d2-w1" data-key="d2-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/remove-duplicates-from-sorted-array/" target="_blank" rel="noopener">LeetCode 26</a></p><p><strong>The problem.</strong> <code>nums</code> is sorted in increasing order. Remove the duplicates <strong>in place</strong> so that each value appears once, keeping the order. Return <code>k</code>, the number of different values. After your function runs, the first <code>k</code> positions of <code>nums</code> must hold those values. What is stored after position <code>k</code> does not matter.</p>
+<div class="ex">[1, 1, 2]                        -&gt;  2, and nums starts with [1, 2]
+[0, 0, 1, 1, 1, 2, 2, 3, 3, 4]   -&gt;  5, and nums starts with [0, 1, 2, 3, 4]</div>
+<h3>Step 1: clarify</h3>
+<p>"In place" means no second list; extra memory must be O(1). "Sorted" is the important word: it means equal values are always <strong>next to each other</strong>. Can the list be empty? Assume yes, and return 0.</p>
+<h3>Step 2: examples</h3>
+<p><code>[1, 1, 2]</code> gives 2 with <code>[1, 2]</code> at the front. A tricky one: <code>[5, 5, 5]</code> gives 1 with <code>[5]</code> at the front.</p>
+<h3>Step 3: brute force</h3>
+<p>Walk the list, and whenever an element equals the one before it, delete it with <code>del nums[i]</code>.</p>
+<p>Correct, but each <code>del</code> shifts everything after it. A list of n equal values would do about n deletions of O(n) each: O(n²).</p>
+<h3>Step 4: optimise</h3>
+<p>The waste is the shifting. We do not need to delete anything. We need to <strong>keep</strong> one copy of each value and pack the keepers at the front. That is the read and write pointers from Technique 2.</p>
+<p>What is the "keep this one" test? Because the list is sorted, a value is new exactly when it differs from the last value we kept. The last value we kept sits at <code>nums[write - 1]</code>.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def removeDuplicates(nums):
+    if not nums:
+        return 0
+    write = 1                               # the first element is always kept
+    for read in range(1, len(nums)):
+        if nums[read] != nums[write - 1]:   # different from the last value kept
+            nums[write] = nums[read]
+            write += 1
+    return write</code></pre></div>
+<p><code>write</code> starts at 1, not 0, because the first element can never be a duplicate of something earlier. So <code>read</code> also starts at 1.</p>
+<h3>Step 6: test</h3>
+<p>Trace <code>[1, 1, 2, 2, 3]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>read</th>
+<th>nums[read]</th>
+<th>last kept: nums[write − 1]</th>
+<th>different?</th>
+<th>list after</th>
+<th>write after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>no</td>
+<td>[1, 1, 2, 2, 3]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>1</td>
+<td>yes</td>
+<td>[1, <strong>2</strong>, 2, 2, 3]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2</td>
+<td>2</td>
+<td>no</td>
+<td>[1, 2, 2, 2, 3]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>3</td>
+<td>2</td>
+<td>yes</td>
+<td>[1, 2, <strong>3</strong>, 2, 3]</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>Returns 3, and the list starts with <code>[1, 2, 3]</code>. Edge cases: an empty list returns 0 before the loop. A single element skips the loop and returns 1.</p>
+<h3>Step 7: analyse</h3>
+<p>O(n) time: one pass. O(1) extra space: two integers.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>"Since the array is sorted, duplicates are adjacent, so I only need to compare each element with the last one I kept. I'll use a write index for the next slot to fill and a read index that scans. That's one pass and constant extra space."</p></div>
+<p><strong>A follow-up interviewers like.</strong> "Allow each value to appear at most twice" (LeetCode 80). Only the test changes: keep <code>nums[read]</code> when it differs from <code>nums[write - 2]</code>, and start both pointers at 2.</p><div class="notes"><label for="note-d2-w1">My notes: what did I miss?</label><textarea id="note-d2-w1" data-note="d2-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-rotate-array">Rotate Array</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d2-w2" data-key="d2-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · <a href="https://leetcode.com/problems/rotate-array/" target="_blank" rel="noopener">LeetCode 189</a></p><p><strong>The problem.</strong> Rotate the list to the right by <code>k</code> steps, in place. One step moves the last element to the front.</p>
+<div class="ex">nums = [1, 2, 3, 4, 5, 6, 7], k = 3   -&gt;  [5, 6, 7, 1, 2, 3, 4]
+nums = [-1, -100, 3, 99], k = 2       -&gt;  [3, 99, -1, -100]</div>
+<p>The list can have up to 100,000 elements, and <code>k</code> can be larger than the length.</p>
+<h3>Step 1: clarify</h3>
+<p>What if <code>k</code> is bigger than the length? Rotating a list of 7 elements by 7 steps brings it back to where it started, so rotating by 10 is the same as rotating by 3. In general only <code>k % n</code> matters. This is the detail interviewers are waiting to see whether you notice.</p>
+<h3>Step 2: examples</h3>
+<p><code>[1, 2, 3, 4, 5, 6, 7]</code> with k = 3: the last three elements <code>[5, 6, 7]</code> come to the front and the first four <code>[1, 2, 3, 4]</code> slide to the back.</p>
+<h3>Step 3: brute force</h3>
+<p>Do one rotation step, k times: take the last element off and insert it at the front.</p>
+<div class="codewrap"><pre><code class="py">def rotate(nums, k):
+    for _ in range(k % len(nums)):
+        nums.insert(0, nums.pop())      # insert at the front shifts everything: O(n)</code></pre></div>
+<p>Each step is O(n) and there are up to n steps: O(n × k), too slow at this size.</p>
+<h3>Step 4: optimise</h3>
+<p><strong>First idea: work out where each element lands.</strong> The element at index <code>i</code> ends up at index <code>(i + k) % n</code>. Build a new list using that formula and copy it back.</p>
+<div class="codewrap"><pre><code class="py">def rotate(nums, k):
+    n = len(nums)
+    result = [0] * n
+    for i in range(n):
+        result[(i + k) % n] = nums[i]
+    nums[:] = result                    # copy back into the same list object</code></pre></div>
+<p>O(n) time, but O(n) extra space. Good, and worth saying. The interviewer will usually ask next: "can you do it with O(1) extra space?"</p>
+<p><strong>Second idea: three reversals.</strong> Look at the example again, split where the rotation cuts:</p>
+<div class="ex">start:               [1, 2, 3, 4 | 5, 6, 7]
+wanted:              [5, 6, 7 | 1, 2, 3, 4]</div>
+<p>The two blocks swap places, but inside each block the order stays the same. Now reverse the <strong>whole</strong> list:</p>
+<div class="ex">reverse everything:  [7, 6, 5 | 4, 3, 2, 1]</div>
+<p>The blocks are now in the right places. They are just each backwards. So reverse each block on its own:</p>
+<div class="ex">reverse first k:     [5, 6, 7 | 4, 3, 2, 1]
+reverse the rest:    [5, 6, 7 | 1, 2, 3, 4]      done</div>
+<p><span class="insight">Reversing the whole list moves each block to the correct side; reversing each block again puts its contents back in order.</span></p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def rotate(nums, k):
+    n = len(nums)
+    if n == 0:
+        return
+    k %= n
+
+    def reverse(lo, hi):
+        while lo &lt; hi:
+            nums[lo], nums[hi] = nums[hi], nums[lo]
+            lo += 1
+            hi -= 1
+
+    reverse(0, n - 1)       # the whole list
+    reverse(0, k - 1)       # the first k elements
+    reverse(k, n - 1)       # everything after them</code></pre></div>
+<h3>Step 6: test</h3>
+<p><code>[1, 2, 3, 4, 5, 6, 7]</code>, k = 3: the three steps are shown above and give <code>[5, 6, 7, 1, 2, 3, 4]</code>.</p>
+<p>Edge cases. k = 0: <code>reverse(0, -1)</code> does nothing because <code>lo &lt; hi</code> is false at once, and the other two reversals cancel out, so the list is unchanged. k = 7 on a list of 7: <code>k %= n</code> makes it 0. A single element: nothing to swap.</p>
+<h3>Step 7: analyse</h3>
+<p>Each element is swapped at most twice: O(n) time. Only a few integers: O(1) extra space.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Time</th>
+<th>Extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rotate one step, k times</td>
+<td>O(n × k)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>New list with <code>(i + k) % n</code></td>
+<td>O(n)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Three reversals</td>
+<td>O(n)</td>
+<td>O(1)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Common mistakes.</strong> Forgetting <code>k %= n</code>, which breaks when k is larger than the list. Writing <code>nums = result</code> instead of <code>nums[:] = result</code>: the first only renames a local variable and leaves the caller's list untouched.</p><div class="notes"><label for="note-d2-w2">My notes: what did I miss?</label><textarea id="note-d2-w2" data-note="d2-w2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-remove-element">Remove Element</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d2-p1" data-key="d2-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: read and write pointers · <a href="https://leetcode.com/problems/remove-element/" target="_blank" rel="noopener">LeetCode 27</a></p><p><strong>The problem.</strong> Remove every occurrence of <code>val</code> from <code>nums</code>, in place. Return <code>k</code>, the number of elements left. The first <code>k</code> positions of <code>nums</code> must hold the elements that are not <code>val</code>. Their order does not matter, and neither does anything after position <code>k</code>.</p>
+<div class="ex">nums = [3, 2, 2, 3], val = 3               -&gt;  2, and nums starts with [2, 2]
+nums = [0, 1, 2, 2, 3, 0, 4, 2], val = 2   -&gt;  5, and nums starts with [0, 1, 3, 0, 4]</div>
+<p><strong>Before you code</strong>: which of today's techniques does "in place" point to, and what is the "keep this one" test?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Do not think about deleting. Think about which elements you want to <strong>keep</strong>, and where to put them.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Use a <code>write</code> index starting at 0. Scan every element. Each time you see an element that is not <code>val</code>, copy it to <code>nums[write]</code> and move <code>write</code> forward.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is Technique 2 with the test "is not equal to <code>val</code>".</p>
+<p><strong>Brute force.</strong> Call <code>nums.remove(val)</code> until it fails. Each call scans and then shifts the list, so removing many elements costs O(n²).</p>
+<p><strong>Optimal.</strong></p>
+<div class="codewrap"><pre><code class="py">def removeElement(nums, val):
+    write = 0
+    for x in nums:
+        if x != val:
+            nums[write] = x
+            write += 1
+    return write</code></pre></div>
+<p>Looping <code>for x in nums</code> is fine here even though we write into the same list, because <code>write</code> is never ahead of the position being read.</p>
+<p><strong>Trace</strong> <code>[3, 2, 2, 3]</code>, val = 3.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>x</th>
+<th>keep?</th>
+<th>list after</th>
+<th>write after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>no</td>
+<td>[3, 2, 2, 3]</td>
+<td>0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>yes</td>
+<td>[<strong>2</strong>, 2, 2, 3]</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>yes</td>
+<td>[2, <strong>2</strong>, 2, 3]</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>no</td>
+<td>[2, 2, 2, 3]</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p>Returns 2 and the list starts with <code>[2, 2]</code>.</p>
+<p><strong>Complexity.</strong> O(n) time, O(1) extra space.</p>
+<p><strong>Common mistakes.</strong> Returning the list instead of the count. Deleting inside a <code>for</code> loop over the same list, which skips elements because the indices shift under the loop.</p>
+<p><strong>Follow-up.</strong> "What if elements to remove are rare and the list is huge?" Then most copies are wasted. Instead, when you find <code>val</code> at position i, overwrite it with the <strong>last</strong> element and shrink the list by one. That does one write per removed element, and the problem allows any order.</p></div></details><div class="notes"><label for="note-d2-p1">My notes: what did I miss?</label><textarea id="note-d2-p1" data-note="d2-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-merge-sorted-array">Merge Sorted Array</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d2-p2" data-key="d2-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: fill from the back · <a href="https://leetcode.com/problems/merge-sorted-array/" target="_blank" rel="noopener">LeetCode 88</a></p><p><strong>The problem.</strong> <code>nums1</code> and <code>nums2</code> are both sorted. <code>nums1</code> has length <code>m + n</code>: its first <code>m</code> values are real, and the last <code>n</code> are zeros, which are empty room. <code>nums2</code> has <code>n</code> values. Merge <code>nums2</code> into <code>nums1</code> so that <code>nums1</code> is sorted. Do it in place; do not return anything.</p>
+<div class="ex">nums1 = [1, 2, 3, 0, 0, 0], m = 3,  nums2 = [2, 5, 6], n = 3   -&gt;  nums1 = [1, 2, 2, 3, 5, 6]
+nums1 = [1], m = 1,                 nums2 = [], n = 0          -&gt;  nums1 = [1]
+nums1 = [0], m = 0,                 nums2 = [1], n = 1         -&gt;  nums1 = [1]</div>
+<p><strong>Before you code</strong>: if you start by placing the smallest value at index 0, what goes wrong?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The empty room is at the <strong>end</strong> of <code>nums1</code>. Which value do you know for certain belongs in the very last position?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>The largest value overall belongs at the end, and it is either the last real value of <code>nums1</code> or the last value of <code>nums2</code>. Place it, step back, and repeat.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Use three indices: <code>i = m - 1</code> (last real value of <code>nums1</code>), <code>j = n - 1</code> (last value of <code>nums2</code>) and <code>write = m + n - 1</code>. Loop while <code>j &gt;= 0</code>. Think about why you can stop as soon as <code>nums2</code> is used up.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Filling from the front fails because writing a value from <code>nums2</code> into index 0 would destroy <code>nums1[0]</code> before you have used it. The free space is at the back, so write towards the back.</p>
+<p><strong>Brute force.</strong> Copy <code>nums2</code> into the empty part and sort: <code>nums1[m:] = nums2; nums1.sort()</code>. That is O((m + n) log(m + n)) and ignores the fact that both lists are already sorted. Say it, then improve.</p>
+<p><strong>Optimal.</strong> Compare the largest remaining value of each list and put the bigger one at the back.</p>
+<div class="codewrap"><pre><code class="py">def merge(nums1, m, nums2, n):
+    i = m - 1               # last real value in nums1
+    j = n - 1               # last value in nums2
+    write = m + n - 1       # last free position
+    while j &gt;= 0:
+        if i &gt;= 0 and nums1[i] &gt; nums2[j]:
+            nums1[write] = nums1[i]
+            i -= 1
+        else:
+            nums1[write] = nums2[j]
+            j -= 1
+        write -= 1</code></pre></div>
+<p><strong>Why stop when <code>j</code> runs out?</strong> If <code>nums2</code> is used up, whatever is left of <code>nums1</code> is already in its final place. If instead <code>nums1</code> runs out first (<code>i &lt; 0</code>), the <code>else</code> branch keeps copying the rest of <code>nums2</code>.</p>
+<p><strong>Why is nothing overwritten too early?</strong> <code>write</code> is always at least as far right as <code>i</code>. There are exactly as many free slots as values left in <code>nums2</code>, so <code>write</code> can only catch up with <code>i</code> at the moment <code>nums2</code> is empty.</p>
+<p><strong>Trace</strong> <code>nums1 = [1, 2, 3, 0, 0, 0]</code>, <code>nums2 = [2, 5, 6]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>j</th>
+<th>compare</th>
+<th>written</th>
+<th>nums1 after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>3 &gt; 6? no</td>
+<td>6 at index 5</td>
+<td>[1, 2, 3, 0, 0, <strong>6</strong>]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1</td>
+<td>3 &gt; 5? no</td>
+<td>5 at index 4</td>
+<td>[1, 2, 3, 0, <strong>5</strong>, 6]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0</td>
+<td>3 &gt; 2? yes</td>
+<td>3 at index 3</td>
+<td>[1, 2, 3, <strong>3</strong>, 5, 6]</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>2 &gt; 2? no</td>
+<td>2 at index 2</td>
+<td>[1, 2, <strong>2</strong>, 3, 5, 6]</td>
+</tr>
+</tbody>
+</table></div>
+<p>Now <code>j</code> is −1 and the loop ends.</p>
+<p><strong>Complexity.</strong> O(m + n) time, O(1) extra space.</p>
+<p><strong>Common mistakes.</strong> Forgetting the <code>i &gt;= 0</code> check, so that when <code>nums1</code> has no real values left, <code>nums1[-1]</code> silently reads from the wrong end of the list. Looping <code>while i &gt;= 0 and j &gt;= 0</code> and then forgetting to copy what is left of <code>nums2</code>.</p></div></details><div class="notes"><label for="note-d2-p2">My notes: what did I miss?</label><textarea id="note-d2-p2" data-note="d2-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-longest-common-prefix">Longest Common Prefix</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d2-p3" data-key="d2-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: scan column by column · <a href="https://leetcode.com/problems/longest-common-prefix/" target="_blank" rel="noopener">LeetCode 14</a></p><p><strong>The problem.</strong> Given a list of strings, return the longest string that every one of them starts with. If there is none, return an empty string.</p>
+<div class="ex">["flower", "flow", "flight"]   -&gt;  "fl"
+["dog", "racecar", "car"]      -&gt;  ""
+["alone"]                      -&gt;  "alone"</div>
+<p><strong>Before you code</strong>: work the first example by hand. What exactly are you comparing, and when do you stop?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Write the words one under another. Compare the first character of every word, then the second character of every word, and so on.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Stop at the first position where either some word has run out of characters or some word has a different character from the first word. Everything before that position is the answer.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Line the words up and read down each column.</p>
+<div class="ex">f l o w e r
+f l o w
+f l i g h t
+^ ^ ^
+| | third column differs: stop</div>
+<p><strong>Approach.</strong> Use the first word as the reference. For each position <code>i</code> in it, check every word.</p>
+<div class="codewrap"><pre><code class="py">def longestCommonPrefix(strs):
+    if not strs:
+        return ""
+    first = strs[0]
+    for i in range(len(first)):
+        for s in strs:
+            if i == len(s) or s[i] != first[i]:
+                return first[:i]        # everything before position i matched
+    return first                        # the whole first word is a prefix of all</code></pre></div>
+<p><strong>The order of the two checks matters.</strong> <code>i == len(s)</code> is tested first. If it is true, Python does not evaluate <code>s[i]</code>, which would be an error because the word is too short. This is called short-circuiting, and relying on it is normal.</p>
+<p><strong>Trace</strong> <code>["flower", "flow", "flight"]</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>i</th>
+<th>first[i]</th>
+<th>checks</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>f</td>
+<td>f, f, f</td>
+<td>all match</td>
+</tr>
+<tr>
+<td>1</td>
+<td>l</td>
+<td>l, l, l</td>
+<td>all match</td>
+</tr>
+<tr>
+<td>2</td>
+<td>o</td>
+<td>o, o, i</td>
+<td>"flight" differs: return <code>first[:2]</code> = "fl"</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> In the worst case every character of every word is looked at once: O(S) time, where S is the total number of characters. O(1) extra space apart from the returned string.</p>
+<p><strong>Common mistakes.</strong> Not handling a word that is shorter than the first one. Returning <code>first[:i + 1]</code>, which includes the mismatching position.</p>
+<p><strong>Another approach to mention.</strong> Sort the list; then only the first and last strings need comparing, because they are the most different. It is neat, but the sort costs more than the scan above.</p></div></details><div class="notes"><label for="note-d2-p3">My notes: what did I miss?</label><textarea id="note-d2-p3" data-note="d2-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-rotate-image">Rotate Image</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d2-p4" data-key="d2-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: transpose, then reverse rows · <a href="https://leetcode.com/problems/rotate-image/" target="_blank" rel="noopener">LeetCode 48</a></p><p><strong>The problem.</strong> Rotate an n × n grid by 90 degrees clockwise, in place.</p>
+<div class="ex">[[1, 2, 3],          [[7, 4, 1],
+ [4, 5, 6],    -&gt;     [8, 5, 2],
+ [7, 8, 9]]           [9, 6, 3]]</div>
+<p><strong>Before you code</strong>: where does the first <strong>row</strong> end up? Where does the first <strong>column</strong> end up?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>The first row <code>[1, 2, 3]</code> becomes the last column, read top to bottom. The first column <code>[1, 4, 7]</code> becomes the first row, but backwards: <code>[7, 4, 1]</code>.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Columns are turning into rows. One of today's grid ideas turns rows into columns and columns into rows. Apply it and see how far that gets you.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Transpose the grid (swap <code>grid[r][c]</code> with <code>grid[c][r]</code>). Each row is now the right row, but backwards. Reverse every row.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Using a second grid, the rule is simple: the cell at row r, column c moves to row c, column n − 1 − r. But that needs O(n²) extra memory. The question is how to do it in place.</p>
+<p><strong>Key idea.</strong> Break the rotation into two easy steps that can each be done in place.</p>
+<div class="ex">original        transpose        reverse each row
+1 2 3           1 4 7            7 4 1
+4 5 6     -&gt;    2 5 8      -&gt;    8 5 2
+7 8 9           3 6 9            9 6 3</div>
+<p>After transposing, the first column <code>[1, 4, 7]</code> has become the first row. We wanted <code>[7, 4, 1]</code>, which is that row reversed. The same is true for every row.</p>
+<div class="codewrap"><pre><code class="py">def rotate(matrix):
+    n = len(matrix)
+    for r in range(n):
+        for c in range(r + 1, n):       # only cells above the diagonal
+            matrix[r][c], matrix[c][r] = matrix[c][r], matrix[r][c]
+    for row in matrix:
+        row.reverse()</code></pre></div>
+<p><strong>Why <code>range(r + 1, n)</code>?</strong> The transpose swaps each pair of cells that mirror each other across the diagonal. If the inner loop ran over every column, each pair would be swapped twice and end up back where it started. Starting at <code>r + 1</code> visits each pair once.</p>
+<p><strong>Complexity.</strong> Every cell is touched a constant number of times: O(n²) time, which is the best possible since there are n² cells. O(1) extra space.</p>
+<p><strong>Common mistakes.</strong> Letting the inner loop start at 0, which undoes the transpose. Reversing the order of the rows instead of the contents of each row, which gives a counter-clockwise rotation.</p>
+<p><strong>Follow-ups.</strong> Counter-clockwise: transpose, then reverse the order of the rows (<code>matrix.reverse()</code>). 180 degrees: reverse the rows and reverse each row.</p></div></details><div class="notes"><label for="note-d2-p4">My notes: what did I miss?</label><textarea id="note-d2-p4" data-note="d2-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-spiral-matrix">Spiral Matrix</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d2-p5" data-key="d2-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: four boundaries moving inward · <a href="https://leetcode.com/problems/spiral-matrix/" target="_blank" rel="noopener">LeetCode 54</a></p><p><strong>The problem.</strong> Return all the values of a grid in spiral order: across the top, down the right side, back along the bottom, up the left side, then the same again on the inner part.</p>
+<div class="ex">[[1, 2, 3],
+ [4, 5, 6],        -&gt;  [1, 2, 3, 6, 9, 8, 7, 4, 5]
+ [7, 8, 9]]
+
+[[1,  2,  3,  4],
+ [5,  6,  7,  8],  -&gt;  [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]
+ [9, 10, 11, 12]]</div>
+<p>The grid is not always square.</p>
+<p><strong>Before you code</strong>: do not try to steer a single position around the grid. Think about what the outer ring consists of.</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Keep four numbers: <code>top</code>, <code>bottom</code>, <code>left</code> and <code>right</code>, the edges of the part of the grid you have not visited yet.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>One trip around the ring is four straight walks: the top row left to right, the right column top to bottom, the bottom row right to left, the left column bottom to top. After each walk, move that boundary inward by one.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>A grid with a single row or a single column left is the trap: after walking the top row and moving <code>top</code> down, there may be no bottom row left. Check <code>top &lt;= bottom</code> before the third walk and <code>left &lt;= right</code> before the fourth.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> This is the "layers" idea: peel the outer ring, shrink the boundaries, repeat.</p>
+<div class="codewrap"><pre><code class="py">def spiralOrder(matrix):
+    result = []
+    top, bottom = 0, len(matrix) - 1
+    left, right = 0, len(matrix[0]) - 1
+    while top &lt;= bottom and left &lt;= right:
+        for c in range(left, right + 1):            # along the top row
+            result.append(matrix[top][c])
+        top += 1
+        for r in range(top, bottom + 1):            # down the right column
+            result.append(matrix[r][right])
+        right -= 1
+        if top &lt;= bottom:
+            for c in range(right, left - 1, -1):    # back along the bottom row
+                result.append(matrix[bottom][c])
+            bottom -= 1
+        if left &lt;= right:
+            for r in range(bottom, top - 1, -1):    # up the left column
+                result.append(matrix[r][left])
+            left += 1
+    return result</code></pre></div>
+<p><strong>Reading the ranges.</strong> <code>range(left, right + 1)</code> includes <code>right</code>, because <code>range</code> stops one before its end. <code>range(right, left - 1, -1)</code> counts downward and includes <code>left</code>. These two shapes come up constantly; practise writing them without thinking.</p>
+<p><strong>Why the two <code>if</code> checks?</strong> Take a single row, <code>[[1, 2, 3]]</code>. The first walk collects 1, 2, 3 and moves <code>top</code> to 1, below <code>bottom</code>, which is 0. Without the check, the third walk would go back along row 0 and collect 2 and 1 a second time.</p>
+<p><strong>Trace</strong> the 3 × 3 example.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>walk</th>
+<th>collected</th>
+<th>boundaries after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>top row</td>
+<td>1, 2, 3</td>
+<td>top = 1</td>
+</tr>
+<tr>
+<td>right column</td>
+<td>6, 9</td>
+<td>right = 1</td>
+</tr>
+<tr>
+<td>bottom row</td>
+<td>8, 7</td>
+<td>bottom = 1</td>
+</tr>
+<tr>
+<td>left column</td>
+<td>4</td>
+<td>left = 1</td>
+</tr>
+<tr>
+<td>top row (second ring)</td>
+<td>5</td>
+<td>top = 2, so the loop ends after the remaining walks collect nothing</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> Each cell is appended once: O(rows × cols) time. O(1) extra space apart from the output.</p>
+<p><strong>Common mistakes.</strong> Missing the two <code>if</code> checks. Moving a boundary before finishing the walk that uses it.</p>
+<p><strong>Follow-up.</strong> Spiral Matrix II (LeetCode 59) asks you to <strong>fill</strong> a grid in spiral order. The loops are identical; you write instead of read.</p></div></details><div class="notes"><label for="note-d2-p5">My notes: what did I miss?</label><textarea id="note-d2-p5" data-note="d2-p5"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>An array is a row of equal-sized boxes. Index access is a calculation, so it is O(1). Inserting or deleting anywhere except the end shifts everything after it, so it is O(n).</li>
+<li>Strings cannot be changed in place. Convert to a list, work, and join.</li>
+<li><strong>One pass with running state</strong>: decide what you need to know about the past and carry exactly that.</li>
+<li><strong>Read and write pointers</strong>: to remove things in place, keep the good elements instead and pack them at the front.</li>
+<li><strong>Swap from both ends</strong> to reverse. Reversing parts of a list can rearrange whole blocks.</li>
+<li><strong>Write towards the free space</strong> when merging into a list with room at the end.</li>
+<li><strong>Grids</strong>: <code>grid[r][c]</code>, transpose for rotations, four boundaries for rings.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Technique</th>
+<th>Time / extra space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Remove Duplicates from Sorted Array</td>
+<td>Read and write pointers</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Rotate Array</td>
+<td>Three reversals</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Remove Element</td>
+<td>Read and write pointers</td>
+<td>O(n) / O(1)</td>
+</tr>
+<tr>
+<td>Merge Sorted Array</td>
+<td>Fill from the back</td>
+<td>O(m + n) / O(1)</td>
+</tr>
+<tr>
+<td>Longest Common Prefix</td>
+<td>Column-by-column scan</td>
+<td>O(total characters) / O(1)</td>
+</tr>
+<tr>
+<td>Rotate Image</td>
+<td>Transpose, reverse rows</td>
+<td>O(n²) / O(1)</td>
+</tr>
+<tr>
+<td>Spiral Matrix</td>
+<td>Four shrinking boundaries</td>
+<td>O(rows × cols) / O(1)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why is reading <code>a[i]</code> O(1)?</summary><div class="d-body"><p>The boxes are next to each other and the same size, so the position is <code>start + i × size</code>: one calculation, no searching.</p></div></details>
+<details class="q"><summary>What does "amortised O(1)" mean for <code>append</code>?</summary><div class="d-body"><p>Most appends are instant. Occasionally the list is full and everything is copied to a bigger block, but that happens rarely enough that the average cost per append is constant.</p></div></details>
+<details class="q"><summary>In the read and write technique, why is it safe to overwrite <code>nums[write]</code>?</summary><div class="d-body"><p><code>write</code> is never ahead of <code>read</code>, so the value being overwritten has already been examined and either kept (copied earlier) or rejected.</p></div></details>
+<details class="q"><summary>How do you rotate a list right by k using reversals?</summary><div class="d-body"><p>Take <code>k % n</code>. Reverse the whole list, reverse the first k elements, then reverse the rest.</p></div></details>
+<details class="q"><summary>In Merge Sorted Array, why fill from the back?</summary><div class="d-body"><p>The empty room is at the end of <code>nums1</code>. Writing there never destroys a value that is still needed. Filling from the front would overwrite real values.</p></div></details>
+<details class="q"><summary>What two steps rotate a square grid 90 degrees clockwise in place?</summary><div class="d-body"><p>Transpose it (swap across the diagonal), then reverse each row.</p></div></details>
+<details class="q"><summary>In Spiral Matrix, what do the two extra <code>if</code> checks prevent?</summary><div class="d-body"><p>Walking the same row or column twice when only a single row or single column is left.</p></div></details>
+<details class="q"><summary>What is the difference between <code>nums = result</code> and <code>nums[:] = result</code> inside a function?</summary><div class="d-body"><p><code>nums = result</code> makes the local name point at a different list and leaves the caller's list unchanged. <code>nums[:] = result</code> replaces the contents of the caller's list.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Re-code Remove Duplicates and Rotate Array from a blank file.</li>
+<li>Write the read and write template from memory, then change its test to solve Remove Element.</li>
+<li>Add to your mistake log.</li>
+<li>Tomorrow: hash maps and sets, the tool that removed the inner loop in three of yesterday's problems.</li>
+</ol>

@@ -1,0 +1,598 @@
+<header class="hero"><p class="kicker">Week 3 · Day 15 of 30</p><h1>Graphs I: BFS, DFS and grids</h1><p class="lead">Store a graph, walk through it without going in circles, treat a grid as a graph, and know when breadth-first search gives you the shortest path.</p></header><p>In a tree there is exactly one way from the root to each node. In a <strong>graph</strong> that promise is gone. Two roads can lead to the same place, and a road can lead back to where you started. The walks from Day 12 still work, but they need one new thing: a memory of where you have already been.</p>
+<p>Graph questions are very common, because so many things are graphs: maps, friendships, links between pages, and every grid.</p>
+<h2 id="today">Today's problems</h2>
+<div class="tbl"><table><tr><th></th><th>Problem</th><th>Level</th><th>Where to practise</th></tr><tr><td>Example 1</td><td>Number of Islands</td><td>Medium</td><td>LeetCode 200</td></tr><tr><td>Example 2</td><td>Clone Graph</td><td>Medium</td><td>LeetCode 133</td></tr><tr><td>Problem 1</td><td>Flood Fill</td><td>Easy</td><td>LeetCode 733</td></tr><tr><td>Problem 2</td><td>Max Area of Island</td><td>Medium</td><td>LeetCode 695</td></tr><tr><td>Problem 3</td><td>Rotting Oranges</td><td>Medium</td><td>LeetCode 994</td></tr><tr><td>Problem 4</td><td>Pacific Atlantic Water Flow</td><td>Medium</td><td>LeetCode 417</td></tr><tr><td>Problem 5</td><td>Surrounded Regions</td><td>Medium</td><td>LeetCode 130</td></tr><tr><td>Problem 6</td><td>Word Ladder</td><td>Hard</td><td>LeetCode 127</td></tr></table></div>
+<h2 id="store">Graphs and how to store them</h2>
+<div class="ex">A --- B --- D
+|     |
+C --- E          F</div>
+<ul>
+<li>A <strong>node</strong> (or <strong>vertex</strong>) is a point: A, B, C.</li>
+<li>An <strong>edge</strong> is a link between two nodes. Nodes joined by an edge are <strong>neighbours</strong>.</li>
+<li>A graph is <strong>undirected</strong> if edges work in both directions, like friendship, and <strong>directed</strong> if they have one direction, like following somebody.</li>
+<li>A <strong>cycle</strong> is a walk that returns to its start without using an edge twice: A, B, E, C, A.</li>
+<li>A <strong>connected component</strong> is a group of nodes that can all reach each other. The picture has two: {A, B, C, D, E} and {F}.</li>
+<li>In a <strong>weighted</strong> graph the edges have costs. Today all edges are equal. Costs come tomorrow.</li>
+</ul>
+<p>Problems often give a list of edges. That form is slow to use: to find the neighbours of A, you must read the whole list. So the first step is nearly always to build an <strong>adjacency list</strong>, a dictionary from each node to its neighbours.</p>
+<div class="codewrap"><pre><code class="py">def build_graph(nodes, edges):
+    graph = {node: [] for node in nodes}     # F has no edge, but it must be in the graph
+    for a, b in edges:
+        graph[a].append(b)
+        graph[b].append(a)                   # leave this line out if edges are directed
+    return graph
+
+graph = build_graph("ABCDEF", [("A", "B"), ("A", "C"), ("B", "D"), ("B", "E"), ("C", "E")])</code></pre></div>
+<p>Now <code>graph[&quot;B&quot;]</code> is <code>[&quot;A&quot;, &quot;D&quot;, &quot;E&quot;]</code>. Building it costs O(V + E), where <strong>V</strong> is the number of nodes and <strong>E</strong> is the number of edges. These two letters are the usual way to state graph costs.</p>
+<p>The other form is an <strong>adjacency matrix</strong>, a V × V table that says whether two nodes are linked. It always takes O(V²) memory, and most real graphs have few edges per node, so prefer the list.</p>
+<h2 id="visited">The visited set</h2>
+<p>Run the recursion from Day 12 on this graph and it never ends: A goes to B, B goes back to A, and so on. The cure is a set of nodes that have been seen.</p>
+<div class="codewrap"><pre><code class="py">def dfs(graph, node, seen):
+    seen.add(node)
+    for other in graph[node]:
+        if other not in seen:
+            dfs(graph, other, seen)</code></pre></div>
+<p><strong>Depth-first search</strong> follows one road as far as it goes, then steps back and tries the next one. After <code>dfs(graph, &quot;A&quot;, seen)</code>, the set contains exactly the component of A.</p>
+<p>The same walk with your own stack, which avoids Python&#39;s limit of about 1,000 nested calls:</p>
+<div class="codewrap"><pre><code class="py">def dfs_iterative(graph, start):
+    seen = {start}
+    stack = [start]
+    while stack:
+        node = stack.pop()
+        for other in graph[node]:
+            if other not in seen:
+                seen.add(other)              # mark now, when it is added
+                stack.append(other)
+    return seen</code></pre></div>
+<h3>When to mark a node</h3>
+<p><span class="insight">Mark a node when you add it to the stack or queue, not when you take it out.</span> Look at E. Both B and C are its neighbours. If you mark only when taking out, B adds E, and then C adds E again, because E is still waiting and not marked. In a large grid the same cell can be added many times, and the program becomes slow or runs out of memory.</p>
+<h3>To visit everything, start everywhere</h3>
+<p>One walk covers one component. To cover the whole graph, try every node as a start and skip those already seen. The number of walks that you really start is the number of components.</p>
+<div class="codewrap"><pre><code class="py">def count_components(graph):
+    seen = set()
+    count = 0
+    for node in graph:
+        if node not in seen:
+            count += 1                       # a part of the graph nobody has reached
+            dfs(graph, node, seen)
+    return count</code></pre></div>
+<p>For the graph above this gives 2.</p>
+<p><strong>Cost.</strong> Each node is marked once, and each undirected edge is looked at twice, once from each end. So a full walk is <strong>O(V + E)</strong> time and O(V) space. The loop over all starts does not change this, because the walks share one <code>seen</code> set.</p>
+<details class="check"><summary><b>Check yourself.</b> A walk visits V nodes, and at each one it loops over the neighbours. Why is that O(V + E) and not O(V × E)?</summary><div class="d-body"><p>The inner loop at a node runs only over that node&#39;s <strong>own</strong> edges. Added together over all nodes, that is every edge twice, 2E steps, not E steps for every node.</p></div></details>
+<h2 id="grid">A grid is a graph</h2>
+<p>Many graph problems never use the word graph. They give you a grid. Each cell is a node, and its neighbours are the cells above, below, left and right.</p>
+<div class="ex">      (r-1, c)
+          |
+(r, c-1)-(r, c)-(r, c+1)        you do not build an adjacency list:
+          |                      you compute the neighbours when you need them
+      (r+1, c)</div>
+<div class="codewrap"><pre><code class="py">DIRECTIONS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+
+def neighbours(grid, r, c):
+    for dr, dc in DIRECTIONS:
+        nr, nc = r + dr, c + dc
+        if 0 &lt;= nr &lt; len(grid) and 0 &lt;= nc &lt; len(grid[0]):
+            yield nr, nc</code></pre></div>
+<p><code>yield</code> hands out one neighbour at a time, so you can write <code>for nr, nc in neighbours(grid, r, c)</code>. The range check is essential. In Python, <code>grid[-1]</code> is not an error. It silently reads the <strong>last</strong> row.</p>
+<p>A grid with m rows and n columns has m × n nodes and fewer than 2 × m × n edges, so a full walk is <strong>O(m × n)</strong>.</p>
+<p><strong>Marking in a grid.</strong> Either keep a set of <code>(r, c)</code> pairs, or write a different value into the cell. The second way saves memory but changes the input. Ask before you do it.</p>
+<p>Also ask whether diagonal cells are neighbours. In today&#39;s problems they are not.</p>
+<h2 id="bfs">Breadth-first search and shortest paths</h2>
+<p><strong>Breadth-first search</strong> uses a queue. It visits the start, then everything one step away, then everything two steps away.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def bfs_distance(graph, start):
+    distance = {start: 0}                    # also serves as the visited set
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        for other in graph[node]:
+            if other not in distance:
+                distance[other] = distance[node] + 1
+                queue.append(other)
+    return distance</code></pre></div>
+<p>From A the result is A: 0, B: 1, C: 1, D: 2, E: 2. F is missing, because it cannot be reached.</p>
+<p><strong>Why is this the shortest distance?</strong> The queue always holds nodes in order of distance: some at distance d, followed by some at distance d + 1. So all nodes at distance d are handled before any at d + 1. When a node is found for the first time, it is found from the nearest possible neighbour. A later road to it cannot be shorter.</p>
+<p><span class="insight">In a graph where every step costs the same, the first time BFS reaches a node is by a shortest path.</span> DFS gives no such promise. From A it may go A, C, E, B and reach B after three steps, although B is next to A.</p>
+<div class="note warn"><p class="lbl">Only when all steps cost the same</p><p>If edges have different costs, few steps can be more expensive than many. Then you need Dijkstra&#39;s algorithm, which is tomorrow&#39;s topic.</p></div>
+<h3>Level by level</h3>
+<p>Often you do not need a distance for each node, only the number of rounds. Use the level loop from Day 12: read <code>len(queue)</code>, handle that many nodes, then add 1 to the step counter.</p>
+<h3>Several starting points</h3>
+<p>&quot;How far is every cell from the <strong>nearest</strong> hospital?&quot; One BFS per hospital is slow. Instead, put <strong>all</strong> hospitals into the queue at the beginning, at distance 0. The walk spreads from all of them together, and each cell is reached first by the nearest one. This is <strong>multi-source BFS</strong>.</p>
+<div class="codewrap"><pre><code class="py">def distance_to_nearest(grid, target):
+    distance = {}
+    queue = deque()
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if grid[r][c] == target:
+                distance[(r, c)] = 0         # every source starts at 0
+                queue.append((r, c))
+    while queue:
+        r, c = queue.popleft()
+        for nr, nc in neighbours(grid, r, c):
+            if (nr, nc) not in distance:
+                distance[(nr, nc)] = distance[(r, c)] + 1
+                queue.append((nr, nc))
+    return distance</code></pre></div>
+<p>It is the same as a normal BFS from one extra node that is linked to every hospital, which is why it is correct. The cost is still O(m × n), however many sources there are.</p>
+<details class="check"><summary><b>Check yourself.</b> You need the distance from each of 500 shops to one single warehouse. How many BFS walks do you need in an undirected graph?</summary><div class="d-body"><p>One, starting from the warehouse. The distance is the same in both directions. Turning the question round is a very useful trick, and you will need it twice today.</p></div></details>
+<h2 id="choose">Which walk should I use?</h2>
+<div class="tbl"><table>
+<thead>
+<tr><th>The question</th><th>Use</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td>Can I reach it? Which group does it belong to?</td><td>DFS or BFS</td><td>Both visit the whole component</td></tr>
+<tr><td>How large is each area?</td><td>DFS or BFS</td><td>Count while you visit</td></tr>
+<tr><td>Fewest steps, least time, nearest</td><td>BFS</td><td>It works in order of distance</td></tr>
+<tr><td>Distance to the nearest of many</td><td>Multi-source BFS</td><td>All sources start together</td></tr>
+<tr><td>Steps with different costs</td><td>Dijkstra (Day 16)</td><td>BFS counts steps, not costs</td></tr>
+</tbody>
+</table></div>
+<p><strong>How to recognise a graph problem</strong>: things and links between them; a grid with regions or moves; &quot;connected&quot;, &quot;reach&quot;, &quot;spread&quot;; or states with moves between them, such as words that differ in one letter. <span class="insight">Ask two questions: what is a node, and what is an edge?</span> Once these are answered, the code is one of today&#39;s templates.</p>
+<h2 id="examples">Worked examples</h2>
+<section class="problem worked" id="w1"><div class="p-head"><span class="p-num">Example 1</span><h2 id="s-number-of-islands">Number of Islands</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d15-w1" data-key="d15-w1"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: count the walks you start · <a href="https://leetcode.com/problems/number-of-islands/" target="_blank" rel="noopener">LeetCode 200</a></p><p><strong>The problem.</strong> A map is a grid of the strings <code>&quot;1&quot;</code> (land) and <code>&quot;0&quot;</code> (water). An island is a group of land cells joined up, down, left or right. Return the number of islands.</p>
+<div class="ex">1 1 0 0
+0 1 0 1
+0 0 0 1        -&gt;  3
+1 0 0 0</div>
+<p>The grid has up to 300 × 300 cells.</p>
+<h3>Step 1: clarify</h3>
+<p>Do diagonal cells join? No. Is everything outside the map water? Yes. Are the values strings or numbers? Strings, so compare with <code>&quot;1&quot;</code>. May I change the grid? Assume yes, and say what you would do if not.</p>
+<h3>Step 2: examples</h3>
+<p>In the picture, the cells (0, 0), (0, 1) and (1, 1) are one island, (1, 3) and (2, 3) are the second, and (3, 0) is the third. A map with only water gives 0.</p>
+<h3>Step 3: brute force</h3>
+<p>For every land cell, walk its whole island and store the set of cells, then count the different sets. An island of k cells is walked k times: O((m × n)²) for a map that is all land.</p>
+<h3>Step 4: optimise</h3>
+<p>Node: a land cell. Edge: two land cells side by side. The question is then &quot;how many connected components are there?&quot;, which is the counting template.</p>
+<p>The waste is walking the same island again. When you find a land cell, count one island and <strong>sink</strong> all of it by turning its cells into water. The scan will not start there again.</p>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def numIslands(grid):
+    rows, cols = len(grid), len(grid[0])
+
+    def sink(r, c):
+        if not (0 &lt;= r &lt; rows and 0 &lt;= c &lt; cols) or grid[r][c] != "1":
+            return
+        grid[r][c] = "0"                 # mark before going on
+        sink(r + 1, c)
+        sink(r - 1, c)
+        sink(r, c + 1)
+        sink(r, c - 1)
+
+    islands = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "1":        # land that no earlier walk has reached
+                islands += 1
+                sink(r, c)
+    return islands</code></pre></div>
+<p>Here the check happens at the start of the call instead of before it. Both styles are correct.</p>
+<h3>Step 6: test</h3>
+<div class="tbl"><table>
+<thead>
+<tr><th>scan reaches</th><th>value</th><th>action</th><th>islands</th></tr>
+</thead>
+<tbody>
+<tr><td>(0, 0)</td><td>1</td><td>sink (0, 0), (0, 1), (1, 1)</td><td>1</td></tr>
+<tr><td>(0, 1), (1, 1)</td><td>0</td><td>already sunk</td><td>1</td></tr>
+<tr><td>(1, 3)</td><td>1</td><td>sink (1, 3), (2, 3)</td><td>2</td></tr>
+<tr><td>(3, 0)</td><td>1</td><td>sink (3, 0)</td><td>3</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: one cell, only water, only land.</p>
+<h3>Step 7: analyse</h3>
+<p>Each cell is scanned once and sunk at most once, with four checks: <strong>O(m × n) time</strong>. The recursion can be as deep as the largest island: <strong>O(m × n) space</strong> in the worst case.</p>
+<p>That depth matters. A full 300 × 300 island can need a depth of tens of thousands, and Python stops at about 1,000. Say this, and write the walk with your own stack:</p>
+<div class="codewrap"><pre><code class="py">def numIslands(grid):
+    rows, cols = len(grid), len(grid[0])
+    islands = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] != "1":
+                continue
+            islands += 1
+            grid[r][c] = "0"
+            stack = [(r, c)]
+            while stack:
+                cr, cc = stack.pop()
+                for nr, nc in ((cr + 1, cc), (cr - 1, cc), (cr, cc + 1), (cr, cc - 1)):
+                    if 0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols and grid[nr][nc] == "1":
+                        grid[nr][nc] = "0"       # mark when adding
+                        stack.append((nr, nc))
+    return islands</code></pre></div>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;Each land cell is a node, and neighbouring land cells are connected, so I&#39;m counting connected components. I scan the grid, and each time I find land I haven&#39;t visited, I count one island and sink all of it. Every cell is handled a constant number of times, so it&#39;s linear in the size of the grid.&quot;</p></div><div class="notes"><label for="note-d15-w1">My notes: what did I miss?</label><textarea id="note-d15-w1" data-note="d15-w1"></textarea><div class="saved"></div></div></section>
+<section class="problem worked" id="w2"><div class="p-head"><span class="p-num">Example 2</span><h2 id="s-clone-graph">Clone Graph</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d15-w2" data-key="d15-w2"> Done</label></div><p class="pattern">Worked example: read it, then re-code it from a blank file · Pattern: DFS with a map from old to new · <a href="https://leetcode.com/problems/clone-graph/" target="_blank" rel="noopener">LeetCode 133</a></p><p><strong>The problem.</strong> You get one node of a connected, undirected graph. Each node has a value and a list of its neighbours. Return a <strong>deep copy</strong>: new nodes with the same values, linked in the same way, sharing nothing with the original.</p>
+<p>LeetCode gives you this class:</p>
+<div class="codewrap"><pre><code class="py">class Node:
+    def __init__(self, val=0, neighbors=None):
+        self.val = val
+        self.neighbors = neighbors if neighbors is not None else []</code></pre></div>
+<div class="ex">1 --- 2
+ \   /
+   3 --- 4        -&gt;  four new nodes with the same links
+
+None              -&gt;  None</div>
+<p>There are up to 100 nodes, with distinct values.</p>
+<h3>Step 1: clarify</h3>
+<p>Can the input be empty? Yes: return <code>None</code>. Can the graph have cycles? Yes, and that is the difficulty. Is every node reachable from the given one? Yes, the graph is connected.</p>
+<h3>Step 2: examples</h3>
+<p>In the picture, node 3 is a neighbour of 1, 2 and 4. The copy must contain <strong>one</strong> new node 3 that all three copies point to, not three of them.</p>
+<h3>Step 3: brute force</h3>
+<p>Copy the node, then copy each neighbour with recursion. Without a memory this never ends: 1 copies 2, 2 copies 1, 1 copies 2.</p>
+<h3>Step 4: optimise</h3>
+<p>We need a visited set, but &quot;yes, I have seen this&quot; is not enough. When we meet a node again, we need <strong>its copy</strong> in order to link to it. So replace the set with a dictionary from each original node to its copy. You used the same idea on Day 9 for a list with random pointers.</p>
+<ul>
+<li><strong>What one call returns</strong>: the copy of <code>node</code>, with everything reachable from it copied too.</li>
+<li><strong>Already in the dictionary</strong>: return the stored copy.</li>
+</ul>
+<h3>Step 5: code</h3>
+<div class="codewrap"><pre><code class="py">def cloneGraph(node):
+    copies = {}                              # original node -&gt; its copy
+
+    def clone(original):
+        if original in copies:
+            return copies[original]
+        copy = Node(original.val)
+        copies[original] = copy              # store it before visiting the neighbours
+        for other in original.neighbors:
+            copy.neighbors.append(clone(other))
+        return copy
+
+    return clone(node) if node else None</code></pre></div>
+<p><span class="insight">Store the copy before you visit the neighbours.</span> If you store it afterwards, the cycle 1, 2, 1 finds nothing in the dictionary and runs forever.</p>
+<h3>Step 6: test</h3>
+<p>The neighbour lists are 1: [2, 3], 2: [1, 3], 3: [1, 2, 4], 4: [3].</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>call</th><th>in the dictionary?</th><th>effect</th></tr>
+</thead>
+<tbody>
+<tr><td>clone(1)</td><td>no</td><td>create 1&#39;, go to 2</td></tr>
+<tr><td>clone(2)</td><td>no</td><td>create 2&#39;</td></tr>
+<tr><td>clone(1) from 2</td><td>yes</td><td>2&#39; links to 1&#39;</td></tr>
+<tr><td>clone(3) from 2</td><td>no</td><td>create 3&#39;, which links to 1&#39; and 2&#39;</td></tr>
+<tr><td>clone(4) from 3</td><td>no</td><td>create 4&#39;, which links to 3&#39;</td></tr>
+<tr><td>back in 2</td><td></td><td>2&#39; links to 3&#39;</td></tr>
+<tr><td>back in 1</td><td></td><td>1&#39; links to 2&#39;</td></tr>
+<tr><td>clone(3) from 1</td><td>yes</td><td>1&#39; links to 3&#39;</td></tr>
+</tbody>
+</table></div>
+<p>Edge cases: <code>None</code>, and a single node with no neighbours.</p>
+<h3>Step 7: analyse</h3>
+<p>Each node is created once and each edge is followed from both ends: <strong>O(V + E) time</strong>. The dictionary and the call stack take <strong>O(V) space</strong>.</p>
+<p><strong>Common mistakes.</strong> Using values as keys, which breaks if values repeat. Putting an original node into a copy&#39;s neighbour list: then the &quot;deep&quot; copy still points into the old graph.</p>
+<div class="note say"><p class="lbl">Say it out loud</p><p>&quot;I&#39;ll keep a dictionary from each original node to its clone. It serves as the visited set, and it also lets me link to a clone that already exists. I store each clone before visiting its neighbours, so cycles end.&quot;</p></div><div class="notes"><label for="note-d15-w2">My notes: what did I miss?</label><textarea id="note-d15-w2" data-note="d15-w2"></textarea><div class="saved"></div></div></section>
+<h2 id="practice">Practice</h2>
+<p>For each problem, first say what a node is and what an edge is. Then choose DFS or BFS.</p>
+<section class="problem" id="p1"><div class="p-head"><span class="p-num">Problem 1</span><h2 id="s-flood-fill">Flood Fill</h2><span class="diff easy">Easy</span><label class="done"><input type="checkbox" id="done-d15-p1" data-key="d15-p1"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: walk one region · <a href="https://leetcode.com/problems/flood-fill/" target="_blank" rel="noopener">LeetCode 733</a></p><p><strong>The problem.</strong> An image is a grid of numbers, one per pixel. Starting from the pixel at row <code>sr</code> and column <code>sc</code>, repaint the whole area of the same colour that is connected to it (up, down, left, right) with a new <code>color</code>. Return the image.</p>
+<div class="ex">3 3 7                          5 5 7
+3 7 7      sr = 0, sc = 0      5 7 7
+3 3 3      color = 5       -&gt;  5 5 5</div>
+<p>The image has at most 50 × 50 pixels.</p>
+<p><strong>Before you code</strong>: how do you know that a pixel has already been handled? Is there a case where this fails?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Remember the starting pixel&#39;s <strong>old</strong> colour. Walk from the start, and step only on pixels that have the old colour.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Painting a pixel also marks it, because it no longer has the old colour. But what if the new colour is equal to the old one?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Node: a pixel. Edge: two neighbouring pixels of the old colour. We need one component, the one that contains the start.</p>
+<p><strong>Brute force.</strong> Paint the start, then scan the whole image again and again, painting each pixel of the old colour that touches a painted one, until nothing changes. This can take as many scans as there are pixels: O((m × n)²).</p>
+<p><strong>Key idea.</strong> Only the neighbours of a freshly painted pixel can change, so walk from pixel to pixel.</p>
+<div class="codewrap"><pre><code class="py">def floodFill(image, sr, sc, color):
+    old = image[sr][sc]
+    if old == color:
+        return image                     # nothing to do, and the walk would never end
+
+    def paint(r, c):
+        if not (0 &lt;= r &lt; len(image) and 0 &lt;= c &lt; len(image[0])) or image[r][c] != old:
+            return
+        image[r][c] = color
+        paint(r + 1, c)
+        paint(r - 1, c)
+        paint(r, c + 1)
+        paint(r, c - 1)
+
+    paint(sr, sc)
+    return image</code></pre></div>
+<p><strong>Why it works.</strong> The walk reaches exactly the pixels that are joined to the start through the old colour. A painted pixel no longer matches <code>old</code>, so it is never entered again.</p>
+<p><strong>Trace</strong> the example. The table shows the pixels in the order in which they are painted.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>painted</th><th>reached from</th></tr>
+</thead>
+<tbody>
+<tr><td>(0, 0)</td><td>start</td></tr>
+<tr><td>(1, 0)</td><td>(0, 0)</td></tr>
+<tr><td>(2, 0)</td><td>(1, 0)</td></tr>
+<tr><td>(2, 1)</td><td>(2, 0)</td></tr>
+<tr><td>(2, 2)</td><td>(2, 1)</td></tr>
+<tr><td>(0, 1)</td><td>(0, 0)</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(m × n) time and space.</p>
+<p><strong>Common mistakes.</strong> Forgetting the case where the new colour is the old one. Comparing with <code>image[sr][sc]</code> during the walk, after that pixel has been repainted.</p>
+<p><strong>Follow-up.</strong> &quot;The image is huge.&quot; Use your own stack instead of recursion, because the depth can be as large as the area.</p></div></details><div class="notes"><label for="note-d15-p1">My notes: what did I miss?</label><textarea id="note-d15-p1" data-note="d15-p1"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p2"><div class="p-head"><span class="p-num">Problem 2</span><h2 id="s-max-area-of-island">Max Area of Island</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d15-p2" data-key="d15-p2"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: let each walk return a size · <a href="https://leetcode.com/problems/max-area-of-island/" target="_blank" rel="noopener">LeetCode 695</a></p><p><strong>The problem.</strong> A grid holds 1 for land and 0 for water. The area of an island is its number of cells. Return the area of the largest island, or 0 if there is none.</p>
+<div class="ex">0 1 1 0
+1 0 1 0        -&gt;  4     (0,1), (0,2), (1,2), (2,2)
+1 0 1 0
+0 0 0 1</div>
+<p>The grid has at most 50 × 50 cells.</p>
+<p><strong>Before you code</strong>: you have the code for counting islands. What must the walk give back now?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Change <code>sink</code> so that it returns how many cells it has sunk.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Water, and cells outside the grid, return 0. A land cell returns 1 plus the results of its four neighbours. It is the <code>count</code> function from Day 12, with a visited mark.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The same components as in Number of Islands. This time we want the size of the largest.</p>
+<p><strong>Brute force.</strong> Measure the island again from every land cell: O((m × n)²).</p>
+<p><strong>Key idea.</strong> Sink each island once, and let the walk report its size.</p>
+<div class="codewrap"><pre><code class="py">def maxAreaOfIsland(grid):
+    rows, cols = len(grid), len(grid[0])
+
+    def sink(r, c):                      # returns the number of cells it has sunk
+        if not (0 &lt;= r &lt; rows and 0 &lt;= c &lt; cols) or grid[r][c] == 0:
+            return 0
+        grid[r][c] = 0
+        return 1 + sink(r + 1, c) + sink(r - 1, c) + sink(r, c + 1) + sink(r, c - 1)
+
+    best = 0
+    for r in range(rows):
+        for c in range(cols):
+            best = max(best, sink(r, c))
+    return best</code></pre></div>
+<p><strong>Why it works.</strong> Each cell is sunk before its neighbours are asked, so it is counted exactly once.</p>
+<p><strong>Trace.</strong> Only the calls from the scan that start on land are shown.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>scan at</th><th>returns</th><th>best</th></tr>
+</thead>
+<tbody>
+<tr><td>(0, 1)</td><td>4</td><td>4</td></tr>
+<tr><td>(1, 0)</td><td>2</td><td>4</td></tr>
+<tr><td>(3, 3)</td><td>1</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(m × n) time and space.</p>
+<p><strong>Common mistakes.</strong> Counting with a variable that is not reset for each island. Marking after the four calls, so that two neighbours call each other forever.</p>
+<p><strong>Follow-up.</strong> &quot;You may turn one water cell into land. What is the largest possible island?&quot; (LeetCode 827.) Give each island a number and store its area. For each water cell, add the areas of the <strong>different</strong> islands around it, plus 1.</p></div></details><div class="notes"><label for="note-d15-p2">My notes: what did I miss?</label><textarea id="note-d15-p2" data-note="d15-p2"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p3"><div class="p-head"><span class="p-num">Problem 3</span><h2 id="s-rotting-oranges">Rotting Oranges</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d15-p3" data-key="d15-p3"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: multi-source BFS, count the rounds · <a href="https://leetcode.com/problems/rotting-oranges/" target="_blank" rel="noopener">LeetCode 994</a></p><p><strong>The problem.</strong> In a grid, 0 is an empty cell, 1 is a fresh orange and 2 is a rotten one. Every minute, each fresh orange next to a rotten one (up, down, left, right) also becomes rotten. Return the number of minutes until no fresh orange is left, or −1 if that never happens.</p>
+<div class="ex">2 1 0 1
+0 1 1 1        -&gt;  2
+0 0 1 2
+
+2 0 1          -&gt;  -1     (the empty cell stops it)</div>
+<p>The grid has at most 10 × 10 cells.</p>
+<p><strong>Before you code</strong>: there are two rotten oranges at the start. Do they spread one after the other or at the same time?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>&quot;Every minute, one step further&quot; is a walk in order of distance. Which walk works that way?</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Put all rotten oranges into the queue before you start. One round of the level loop is one minute.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Count the fresh oranges first, and subtract one each time an orange turns rotten. At the end, this number tells you whether some could not be reached.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> The time at which an orange turns rotten is its distance to the <strong>nearest</strong> rotten one. The answer is the largest of these distances.</p>
+<p><strong>Brute force.</strong> For each minute, scan the whole grid and mark the oranges that turn. There can be about m × n minutes, so O((m × n)²).</p>
+<p><strong>Find the waste.</strong> Only the oranges that turned in the last minute can infect new ones. The queue holds exactly those.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def orangesRotting(grid):
+    rows, cols = len(grid), len(grid[0])
+    queue = deque()
+    fresh = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 2:
+                queue.append((r, c))
+            elif grid[r][c] == 1:
+                fresh += 1
+
+    minutes = 0
+    while queue and fresh &gt; 0:           # stop as soon as nothing is fresh
+        minutes += 1
+        for _ in range(len(queue)):
+            r, c = queue.popleft()
+            for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols and grid[nr][nc] == 1:
+                    grid[nr][nc] = 2     # mark when adding
+                    fresh -= 1
+                    queue.append((nr, nc))
+    return minutes if fresh == 0 else -1</code></pre></div>
+<p><strong>Why it works.</strong> Every source starts at time 0, so the walk reaches each orange from its nearest source. One round of the <code>while</code> loop is one minute.</p>
+<p><strong>Trace</strong> the first example, with 6 fresh oranges.</p>
+<div class="tbl"><table>
+<thead>
+<tr><th>minute</th><th>turned in this minute</th><th>fresh left</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>(0, 1), (2, 2), (1, 3)</td><td>3</td></tr>
+<tr><td>2</td><td>(1, 1), (1, 2), (0, 3)</td><td>0</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> O(m × n) time and space.</p>
+<p><strong>Common mistakes.</strong> Leaving out <code>fresh &gt; 0</code>: the last oranges then get a round of their own, in which nothing happens, and the answer is 1 too large. Starting a separate BFS from each rotten orange. Forgetting that a grid with no fresh oranges gives 0.</p>
+<p><strong>Follow-up.</strong> &quot;Rot also spreads diagonally.&quot; Add the four diagonal neighbours. Nothing else changes.</p></div></details><div class="notes"><label for="note-d15-p3">My notes: what did I miss?</label><textarea id="note-d15-p3" data-note="d15-p3"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p4"><div class="p-head"><span class="p-num">Problem 4</span><h2 id="s-pacific-atlantic-water-flow">Pacific Atlantic Water Flow</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d15-p4" data-key="d15-p4"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: walk backwards from the goal · <a href="https://leetcode.com/problems/pacific-atlantic-water-flow/" target="_blank" rel="noopener">LeetCode 417</a></p><p><strong>The problem.</strong> A rectangular island is given as a grid of heights. The Pacific Ocean touches the top and left edges, and the Atlantic Ocean touches the bottom and right edges. Rain flows from a cell to a neighbour (up, down, left, right) of <strong>equal or lower</strong> height, and from an edge cell into the ocean next to it. Return all cells <code>[r, c]</code> from which water can reach <strong>both</strong> oceans, in any order.</p>
+<div class="ex">         Pacific
+        1  2  3
+Pacific 8  9  4  Atlantic     -&gt;  [0,2], [1,0], [1,1], [1,2], [2,0], [2,1], [2,2]
+        7  6  5
+         Atlantic</div>
+<p>The grid has up to 200 × 200 cells.</p>
+<p><strong>Before you code</strong>: starting one walk from every cell is slow. What did you do with the 500 shops and the warehouse?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Turn the question round. Instead of &quot;which ocean can this cell reach?&quot;, ask &quot;which cells can this ocean be reached from?&quot;</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Start at the cells next to the Pacific and walk <strong>uphill</strong>, to neighbours of equal or greater height. Everything you visit can send water to the Pacific. Do the same for the Atlantic.</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Now you have two sets of cells. What do you do with them?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Understand.</strong> Node: a cell. Edge: from a cell to a neighbour that is not higher. This is a directed graph.</p>
+<p><strong>Brute force.</strong> From each cell, walk downhill and see which oceans you reach: O((m × n)²). For 40,000 cells that is up to 1.6 billion steps.</p>
+<p><strong>Find the waste.</strong> Neighbouring cells follow the same rivers. There are only two goals, so walk from the goals with the edges reversed. &quot;Downhill or level&quot; becomes &quot;uphill or level&quot;.</p>
+<div class="codewrap"><pre><code class="py">def pacificAtlantic(heights):
+    rows, cols = len(heights), len(heights[0])
+
+    def climb(starts):                   # all cells whose water can reach these cells
+        seen = set(starts)
+        stack = list(starts)
+        while stack:
+            r, c = stack.pop()
+            for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if (0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols
+                        and (nr, nc) not in seen
+                        and heights[nr][nc] &gt;= heights[r][c]):
+                    seen.add((nr, nc))
+                    stack.append((nr, nc))
+        return seen
+
+    pacific = climb([(0, c) for c in range(cols)] + [(r, 0) for r in range(rows)])
+    atlantic = climb([(rows - 1, c) for c in range(cols)] + [(r, cols - 1) for r in range(rows)])
+    return [[r, c] for r, c in pacific &amp; atlantic]</code></pre></div>
+<p><strong>Why it works.</strong> A path uphill from the ocean, read backwards, is a path downhill to the ocean. So <code>climb</code> finds exactly the cells that drain into that ocean. <code>&amp;</code> keeps the cells that are in both sets.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>ocean</th><th>edge cells</th><th>added by climbing</th></tr>
+</thead>
+<tbody>
+<tr><td>Pacific</td><td>(0,0), (0,1), (0,2), (1,0), (2,0)</td><td>(1,1), (1,2), (2,1), (2,2)</td></tr>
+<tr><td>Atlantic</td><td>(2,0), (2,1), (2,2), (0,2), (1,2)</td><td>(1,0), (1,1)</td></tr>
+</tbody>
+</table></div>
+<p>The Pacific gets all nine cells. The Atlantic misses (0, 0) and (0, 1). The answer has seven cells.</p>
+<p><strong>Complexity.</strong> Two walks: O(m × n) time and space.</p>
+<p><strong>Common mistakes.</strong> Keeping <code>&lt;=</code> after turning the direction round. Using one <code>seen</code> set for both oceans. Starting a separate walk from each edge cell without sharing the set.</p>
+<p><strong>Follow-up.</strong> &quot;Water cannot flow between cells of equal height.&quot; Change <code>&gt;=</code> to <code>&gt;</code>.</p></div></details><div class="notes"><label for="note-d15-p4">My notes: what did I miss?</label><textarea id="note-d15-p4" data-note="d15-p4"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p5"><div class="p-head"><span class="p-num">Problem 5</span><h2 id="s-surrounded-regions">Surrounded Regions</h2><span class="diff medium">Medium</span><label class="done"><input type="checkbox" id="done-d15-p5" data-key="d15-p5"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: mark what must stay, from the border · <a href="https://leetcode.com/problems/surrounded-regions/" target="_blank" rel="noopener">LeetCode 130</a></p><p><strong>The problem.</strong> A board contains <code>&quot;X&quot;</code> and <code>&quot;O&quot;</code>. A region of joined <code>&quot;O&quot;</code> cells (up, down, left, right) is captured if <strong>no</strong> cell of it lies on the border. Turn all captured cells into <code>&quot;X&quot;</code>, in place.</p>
+<div class="ex">X X X X            X X X X
+X O O X            X X X X
+X X X O     -&gt;     X X X O
+O O X X            O O X X</div>
+<p>The board has up to 200 × 200 cells.</p>
+<p><strong>Before you code</strong>: deciding whether a region is captured means looking at all of it. Is it easier to find the regions that are <strong>not</strong> captured?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>A region that survives touches the border. So each surviving region can be found by starting from a border cell.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Walk from every <code>&quot;O&quot;</code> on the border and give the visited cells a temporary mark, such as <code>&quot;S&quot;</code> for safe. What do you then know about each <code>&quot;O&quot;</code> that is left?</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> For each region, collect its cells and check whether one of them is on the border. If not, turn them. With a visited set this is already O(m × n), but you must store the cells of each region until you know the result.</p>
+<p><strong>Key idea.</strong> <span class="insight">When the rule is hard to check directly, look for everything that breaks it.</span> Mark the safe cells from the border. Everything else is captured.</p>
+<div class="codewrap"><pre><code class="py">def solve(board):
+    rows, cols = len(board), len(board[0])
+    stack = []
+
+    def add(r, c):
+        if 0 &lt;= r &lt; rows and 0 &lt;= c &lt; cols and board[r][c] == "O":
+            board[r][c] = "S"            # safe
+            stack.append((r, c))
+
+    for r in range(rows):
+        add(r, 0)
+        add(r, cols - 1)
+    for c in range(cols):
+        add(0, c)
+        add(rows - 1, c)
+    while stack:
+        r, c = stack.pop()
+        add(r + 1, c)
+        add(r - 1, c)
+        add(r, c + 1)
+        add(r, c - 1)
+
+    for r in range(rows):
+        for c in range(cols):
+            board[r][c] = "O" if board[r][c] == "S" else "X"</code></pre></div>
+<p><strong>Why it works.</strong> A cell gets the mark <code>S</code> exactly when it is joined to an <code>O</code> on the border. In the last loop only those cells become <code>O</code> again.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>step</th><th>cells</th></tr>
+</thead>
+<tbody>
+<tr><td>border cells marked S</td><td>(2, 3), (3, 0), (3, 1)</td></tr>
+<tr><td>marked by the walk</td><td>none</td></tr>
+<tr><td>still O, so captured</td><td>(1, 1), (1, 2)</td></tr>
+</tbody>
+</table></div>
+<p>(1, 2) and (2, 3) touch only at a corner, so they are not joined.</p>
+<p><strong>Complexity.</strong> O(m × n) time. The stack takes O(m × n) space at worst.</p>
+<p><strong>Common mistakes.</strong> Turning cells during the walk, before you know whether the region touches the border. Forgetting to change <code>S</code> back.</p>
+<p><strong>Follow-up.</strong> &quot;Count the captured regions.&quot; After the marking step, count the components of the remaining <code>&quot;O&quot;</code> cells, as in Number of Islands.</p></div></details><div class="notes"><label for="note-d15-p5">My notes: what did I miss?</label><textarea id="note-d15-p5" data-note="d15-p5"></textarea><div class="saved"></div></div></section>
+<section class="problem" id="p6"><div class="p-head"><span class="p-num">Problem 6</span><h2 id="s-word-ladder">Word Ladder</h2><span class="diff hard">Hard</span><label class="done"><input type="checkbox" id="done-d15-p6" data-key="d15-p6"> Done</label></div><p class="pattern">Practice problem: try it before opening any hint · Pattern: BFS over words · <a href="https://leetcode.com/problems/word-ladder/" target="_blank" rel="noopener">LeetCode 127</a></p><p>This is a stretch problem. The code is ordinary BFS. The hard part is seeing the graph.</p>
+<p><strong>The problem.</strong> You have two words of the same length and a list of allowed words. In each step you change exactly one letter, and every new word must be in the list. Return the number of words in the shortest chain from <code>beginWord</code> to <code>endWord</code>, counting both, or 0 if there is none. The first word does not have to be in the list.</p>
+<div class="ex">beginWord = "cold", endWord = "warm"
+wordList = ["cord", "card", "word", "ward", "warm", "bold"]
+-&gt;  5     (cold, cord, card, ward, warm)
+
+the same without "warm"   -&gt;  0</div>
+<p>There are up to 5,000 words of up to 10 letters.</p>
+<p><strong>Before you code</strong>: what is a node, what is an edge, and which word in the question tells you which walk to use?</p>
+<details class="hint"><summary>Hint 1</summary><div class="d-body"><p>Each word is a node. Two words are linked if they differ in exactly one letter. &quot;Shortest&quot; with equal steps means BFS.</p></div></details>
+<details class="hint"><summary>Hint 2</summary><div class="d-body"><p>Comparing every pair of words is about 12.5 million comparisons, with up to 10 letters each. How could you <strong>produce</strong> the neighbours of one word instead of searching for them?</p></div></details>
+<details class="hint"><summary>Hint 3</summary><div class="d-body"><p>Replace each position with each of the 26 letters and check whether the result is in a <strong>set</strong> of allowed words. Remove a word from the set when you add it to the queue: that is your visited mark.</p></div></details>
+<details class="sol"><summary>Show solution</summary><div class="d-body"><p><strong>Brute force.</strong> Build the whole graph by comparing all pairs, then run BFS: O(N² × L) for N words of length L.</p>
+<p><strong>Find the waste.</strong> Most pairs are not linked. A word of length L has only 25 × L possible neighbours, at most 250. Produce them and look them up.</p>
+<div class="codewrap"><pre><code class="py">from collections import deque
+
+def ladderLength(beginWord, endWord, wordList):
+    allowed = set(wordList)
+    if endWord not in allowed:
+        return 0
+    allowed.discard(beginWord)
+    queue = deque([beginWord])
+    length = 1                               # words in the chain so far
+    while queue:
+        for _ in range(len(queue)):
+            word = queue.popleft()
+            if word == endWord:
+                return length
+            for i in range(len(word)):
+                for letter in "abcdefghijklmnopqrstuvwxyz":
+                    candidate = word[:i] + letter + word[i + 1:]
+                    if candidate in allowed:
+                        allowed.remove(candidate)    # visited
+                        queue.append(candidate)
+        length += 1
+    return 0</code></pre></div>
+<p><strong>Why it works.</strong> Every step costs the same, so BFS reaches each word first by a shortest chain. Removing a word when it is added is safe: a later chain to it cannot be shorter.</p>
+<p><strong>Trace.</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr><th>length</th><th>words in the queue</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>cold</td></tr>
+<tr><td>2</td><td>bold, cord</td></tr>
+<tr><td>3</td><td>word, card</td></tr>
+<tr><td>4</td><td>ward</td></tr>
+<tr><td>5</td><td>warm: return 5</td></tr>
+</tbody>
+</table></div>
+<p><strong>Complexity.</strong> For each of N words we build 26 × L candidates, and building one costs O(L): O(26 × N × L²) time. The set and the queue take O(N × L) space.</p>
+<p><strong>Common mistakes.</strong> Returning the number of <strong>steps</strong> (4) instead of the number of words (5). Checking membership in the list instead of a set. Using DFS, which finds a chain, but not always the shortest.</p>
+<p><strong>Follow-up.</strong> &quot;Make it faster.&quot; Search from both ends and always extend the smaller side. Two small searches that meet in the middle usually visit far fewer words than one large one.</p></div></details><div class="notes"><label for="note-d15-p6">My notes: what did I miss?</label><textarea id="note-d15-p6" data-note="d15-p6"></textarea><div class="saved"></div></div></section>
+<h2 id="recap">Recap</h2>
+<ul>
+<li>A graph is nodes and edges. Build an adjacency list first, unless it is a grid.</li>
+<li>Unlike a tree, a graph can have cycles, so you need a visited mark. Set it <strong>when you add</strong> a node.</li>
+<li>DFS and BFS both cost O(V + E), or O(m × n) in a grid.</li>
+<li>The number of walks you have to start is the number of components.</li>
+<li>BFS gives the fewest steps when every step costs the same. For &quot;nearest of many&quot;, put all sources in the queue at the start.</li>
+<li>If there are many starts and few goals, walk backwards from the goals.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr><th>Problem</th><th>Node and edge</th><th>Walk</th><th>Time</th></tr>
+</thead>
+<tbody>
+<tr><td>Number of Islands</td><td>land cells side by side</td><td>DFS, count the starts</td><td>O(m × n)</td></tr>
+<tr><td>Clone Graph</td><td>given</td><td>DFS, old to new dictionary</td><td>O(V + E)</td></tr>
+<tr><td>Flood Fill</td><td>pixels of the old colour</td><td>DFS from one start</td><td>O(m × n)</td></tr>
+<tr><td>Max Area of Island</td><td>land cells</td><td>DFS that returns a size</td><td>O(m × n)</td></tr>
+<tr><td>Rotting Oranges</td><td>cells with oranges</td><td>multi-source BFS, rounds</td><td>O(m × n)</td></tr>
+<tr><td>Pacific Atlantic Water Flow</td><td>cells, uphill</td><td>one walk per ocean</td><td>O(m × n)</td></tr>
+<tr><td>Surrounded Regions</td><td><code>&quot;O&quot;</code> cells</td><td>from the border</td><td>O(m × n)</td></tr>
+<tr><td>Word Ladder</td><td>words, one letter apart</td><td>BFS, produce neighbours</td><td>O(26 × N × L²)</td></tr>
+</tbody>
+</table></div>
+<h2 id="quiz">Self-quiz</h2>
+<details class="q"><summary>Why does a graph walk need a visited set when a tree walk does not?</summary><div class="d-body"><p>A graph can have cycles and several roads to the same node. Without a mark, the walk can go round forever or repeat work.</p></div></details>
+<details class="q"><summary>When do you mark a node as visited, and why then?</summary><div class="d-body"><p>When you add it to the stack or queue. If you wait until you take it out, several neighbours can add it in the meantime.</p></div></details>
+<details class="q"><summary>What do V and E mean, and what does a full walk cost?</summary><div class="d-body"><p>V is the number of nodes and E the number of edges. DFS and BFS cost O(V + E): each node is handled once, and each edge is looked at once from each end.</p></div></details>
+<details class="q"><summary>Why does BFS find shortest paths when all steps cost the same?</summary><div class="d-body"><p>It handles all nodes at distance d before any node at distance d + 1. So a node is first reached from the nearest possible neighbour.</p></div></details>
+<details class="q"><summary>When does BFS not give the cheapest path?</summary><div class="d-body"><p>When edges have different costs. The path with the fewest steps may be more expensive than a longer one.</p></div></details>
+<details class="q"><summary>What changes in the code for multi-source BFS?</summary><div class="d-body"><p>Only the start: all sources go into the queue at distance 0. The rest is ordinary BFS.</p></div></details>
+<details class="q"><summary>In Clone Graph, why is the copy stored before the neighbours are visited?</summary><div class="d-body"><p>Because of cycles. A neighbour may lead back to this node, and it must find the existing copy instead of starting a new one.</p></div></details>
+<details class="q"><summary>In Pacific Atlantic Water Flow, why do we start from the oceans?</summary><div class="d-body"><p>There are many cells and only two oceans. Walking uphill from each ocean finds all the cells that drain into it in one walk, instead of one walk for every cell.</p></div></details>
+<h2 id="next">Before tomorrow</h2>
+<ol>
+<li>Write three templates from memory: DFS with a stack, BFS with distances, and the grid neighbours with the range check.</li>
+<li>Re-code Number of Islands in both versions, and Clone Graph.</li>
+<li>For every problem today, write one line: &quot;a node is ..., an edge is ...&quot;.</li>
+<li>Add to your mistake log, and redo one tree problem from Day 12.</li>
+<li>Tomorrow: putting tasks in order when some depend on others, joining groups quickly, and shortest paths when steps have different costs.</li>
+</ol>
